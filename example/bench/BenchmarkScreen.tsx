@@ -5,17 +5,18 @@
  * (rotated: A B C, B C A, C A B, …) to cancel drift. Results are written to
  * Documents/bench-<timestamp>.json and `[perf]` markers are logged for the host script.
  */
+import { Book } from 'expo-epub-reader';
 import { File, Paths } from 'expo-file-system';
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Book } from 'expo-epub-reader';
 
-import { BOOKS, bookBytes, runOpen, runPipeline, runSearch, type Metrics } from './compute';
 import { ReaderHarness } from './ReaderHarness';
+import { BOOKS, bookBytes, runOpen, runPipeline, runSearch, type Metrics } from './compute';
+import { runCoverage, type QaIssue } from './coverage';
 import { calibrate, median } from './stats';
 import { flagsFor } from './variants';
 
-export type Phase = 'open' | 'pipeline' | 'reader' | 'scroll' | 'search';
+export type Phase = 'open' | 'pipeline' | 'reader' | 'scroll' | 'search' | 'coverage';
 
 export interface BenchConfig {
   variants: string[];
@@ -47,7 +48,7 @@ export function parseBenchUrl(url: string): BenchConfig | null {
 }
 
 function log(tag: string, data: object = {}) {
-  // eslint-disable-next-line no-console
+   
   console.log(`[perf] ${JSON.stringify({ tag, ...data })}`);
 }
 
@@ -86,6 +87,7 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
     cancelled.current = false;
     (async () => {
       const results: Record<string, VariantResult> = {};
+      let qa: QaIssue[] = [];
       for (const v of config.variants) results[v] = { flags: flagsFor(v), fingerprint: {}, runs: [] };
       log('start', { config, platform: Platform.OS, osVersion: String(Platform.Version), dev: __DEV__, width, readerHeight });
       for (const b of BOOKS) await bookBytes(b.id);
@@ -129,6 +131,11 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
             book.destroy();
             Object.assign(metrics, m);
           });
+          await phase('coverage', async () => {
+            const r = await runCoverage(width, readerHeight);
+            Object.assign(metrics, r.metrics);
+            qa = r.issues;
+          });
           await phase('search', async () => {
             Object.assign(metrics, await runSearch(READER_BOOK, flags));
           });
@@ -148,6 +155,8 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
         window: { width, height, readerHeight },
         config,
         results,
+        qa: qa.slice(0, 600),
+        qaTotal: qa.length,
       };
       const name = `bench-${Date.now()}.json`;
       const file = new File(Paths.document, name);
@@ -183,7 +192,7 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
     return () => {
       cancelled.current = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   return (

@@ -1,0 +1,4910 @@
+{
+  "report": {
+    "excluded": {
+      "baseline": "1/1"
+    },
+    "calFloor": 24.85608399985358,
+    "device": "emulator-5554",
+    "platform": "android",
+    "osVersion": "34",
+    "dev": false,
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 1,
+      "phases": [
+        "coverage"
+      ],
+      "label": "android-coverage"
+    },
+    "baseline": "baseline",
+    "metrics": {
+      "env.calibrationMs": {
+        "baseline": {
+          "med": 24.85608399985358,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.graphicsAfter_coverageMB": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.pssAfter_coverageMB": {
+        "baseline": {
+          "med": 238.3935546875,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.lineGap": {
+        "baseline": {
+          "med": 23,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pages": {
+        "baseline": {
+          "med": 232,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.clippedLine": {
+        "baseline": {
+          "med": 1,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.lineGap": {
+        "baseline": {
+          "med": 23,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pageDup": {
+        "baseline": {
+          "med": 1,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pages": {
+        "baseline": {
+          "med": 390,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.missingImages": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.missingWords": {
+        "baseline": {
+          "med": 6844,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.sourceWords": {
+        "baseline": {
+          "med": 30331,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.unsupported.svg": {
+        "baseline": {
+          "med": 1,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.lineGap": {
+        "baseline": {
+          "med": 1,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pages": {
+        "baseline": {
+          "med": 1314,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.lineGap": {
+        "baseline": {
+          "med": 1,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pages": {
+        "baseline": {
+          "med": 2339,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.missingImages": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.missingWords": {
+        "baseline": {
+          "med": 36096,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.sourceWords": {
+        "baseline": {
+          "med": 206782,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.unsupported.svg": {
+        "baseline": {
+          "med": 1,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pages": {
+        "baseline": {
+          "med": 753,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pages": {
+        "baseline": {
+          "med": 1336,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.missingImages": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.missingWords": {
+        "baseline": {
+          "med": 7284,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.sourceWords": {
+        "baseline": {
+          "med": 119058,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "baseline": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T19:23:59.500Z",
+    "platform": "android",
+    "osVersion": "34",
+    "dev": false,
+    "window": {
+      "width": 411.42857142857144,
+      "height": 914.2857142857143,
+      "readerHeight": 734.2857142857143
+    },
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 1,
+      "phases": [
+        "coverage"
+      ],
+      "label": "android-coverage"
+    },
+    "results": {
+      "baseline": {
+        "flags": {},
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "qa.alice.18pt.pages": 232,
+              "qa.alice.18pt.pageGap": 0,
+              "qa.alice.18pt.pageDup": 0,
+              "qa.alice.18pt.clippedLine": 0,
+              "qa.alice.18pt.clippedBlock": 0,
+              "qa.alice.18pt.lineGap": 23,
+              "qa.alice.18pt.scroll": 0,
+              "qa.alice.24pt.pages": 390,
+              "qa.alice.24pt.pageGap": 0,
+              "qa.alice.24pt.pageDup": 1,
+              "qa.alice.24pt.clippedLine": 1,
+              "qa.alice.24pt.clippedBlock": 0,
+              "qa.alice.24pt.lineGap": 23,
+              "qa.alice.24pt.scroll": 0,
+              "qa.alice.sourceWords": 30331,
+              "qa.alice.missingWords": 6844,
+              "qa.alice.missingImages": 0,
+              "qa.alice.unsupported.svg": 1,
+              "qa.wuthering.18pt.pages": 753,
+              "qa.wuthering.18pt.pageGap": 0,
+              "qa.wuthering.18pt.pageDup": 0,
+              "qa.wuthering.18pt.clippedLine": 0,
+              "qa.wuthering.18pt.clippedBlock": 0,
+              "qa.wuthering.18pt.lineGap": 0,
+              "qa.wuthering.18pt.scroll": 0,
+              "qa.wuthering.24pt.pages": 1336,
+              "qa.wuthering.24pt.pageGap": 0,
+              "qa.wuthering.24pt.pageDup": 0,
+              "qa.wuthering.24pt.clippedLine": 0,
+              "qa.wuthering.24pt.clippedBlock": 0,
+              "qa.wuthering.24pt.lineGap": 0,
+              "qa.wuthering.24pt.scroll": 0,
+              "qa.wuthering.sourceWords": 119058,
+              "qa.wuthering.missingWords": 7284,
+              "qa.wuthering.missingImages": 0,
+              "qa.crime.18pt.pages": 1314,
+              "qa.crime.18pt.pageGap": 0,
+              "qa.crime.18pt.pageDup": 0,
+              "qa.crime.18pt.clippedLine": 0,
+              "qa.crime.18pt.clippedBlock": 0,
+              "qa.crime.18pt.lineGap": 1,
+              "qa.crime.18pt.scroll": 0,
+              "qa.crime.24pt.pages": 2339,
+              "qa.crime.24pt.pageGap": 0,
+              "qa.crime.24pt.pageDup": 0,
+              "qa.crime.24pt.clippedLine": 0,
+              "qa.crime.24pt.clippedBlock": 0,
+              "qa.crime.24pt.lineGap": 1,
+              "qa.crime.24pt.scroll": 0,
+              "qa.crime.sourceWords": 206782,
+              "qa.crime.missingWords": 36096,
+              "qa.crime.missingImages": 0,
+              "qa.crime.unsupported.svg": 1,
+              "env.calibrationMs": 24.85608399985358,
+              "native.pssAfter_coverageMB": 238.3935546875,
+              "native.graphicsAfter_coverageMB": 0
+            }
+          }
+        ],
+        "excludedRuns": []
+      }
+    },
+    "qa": [
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/wrap0000.xhtml",
+        "kind": "unsupported",
+        "detail": "1 × <svg>"
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "lineGap",
+        "block": 20,
+        "detail": "line 1: 19→18 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "lineGap",
+        "block": 22,
+        "detail": "line 19: 529→528 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "lineGap",
+        "block": 23,
+        "detail": "line 2: 16→15 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "lineGap",
+        "block": 24,
+        "detail": "line 51: 1280→1279 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…this eBook or online at\": \"www.gutenberg.org .\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…located before using this eBook.\": \"Title :\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…: Alice's Adventures in Wonderland\": \"Author :\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Wonderland Author : Lewis Carroll\": \"Contributor :\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Carroll Contributor : Austin Dobson\": \"Illustrator :\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Illustrator : Arthur Rackham Release\": \"date :\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…recently updated: January 5, 2021\": \"Language :\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…: English Other information and\": \"formats :\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…information and formats : www.gutenberg.org/ebooks/28885\": \"Credits :\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…part Half-comic and half-tragic. Enchanting\": \"Alice !\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Can part you now from\": \"Tenniel ;\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…In Truth, like Lear and\": \"Hamlet ;\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…The rags of Rip Van\": \"Winkle !\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-1.htm.xhtml",
+        "kind": "lineGap",
+        "block": 8,
+        "detail": "line 45: 992→991 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-1.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…a watch out of its\": \"waistcoat-pocket ,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-1.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…her head through the doorway;\": \"\" even\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-1.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"and see whether it's marked\": \"'poison '\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-2.htm.xhtml",
+        "kind": "lineGap",
+        "block": 5,
+        "detail": "line 4: 74→73 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-2.htm.xhtml",
+        "kind": "lineGap",
+        "block": 15,
+        "detail": "line 9: 235→234 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-2.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…and say 'How doth the\": \"little—— '\"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "lineGap",
+        "block": 40,
+        "detail": "line 49: 417→416 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Canterbury, found it advisable—'\" \"Found\": \"what? \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…said the Duck. \"Found it\": \",\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Duck. \"Found it ,\" the\": \"Mouse replied rather crossly: \"of course\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…rather crossly: \"of course you\": \"know what 'it' means.\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…what 'it' means.\" \"I know\": \"what 'it' means well enough, when\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…means well enough, when I\": \"find\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…enough, when I find a\": \"thing,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…find a thing,\" said the\": \"Duck; \"it's generally\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Duck; \"it's generally a\": \"frog or\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…generally a frog or a\": \"worm. The question is, what did\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…question is, what did the\": \"archbishop find?\" The Mouse did not notice this question, but hurriedly went on, \"'—found\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…hurriedly went on, \"'—found it\": \"advisable\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…on, \"'—found it advisable to\": \"go with Edgar Atheling\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…go with Edgar Atheling to\": \"meet William\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Atheling to meet William and\": \"offer him\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…William and offer him the\": \"crown. William's conduct at first\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…William's conduct at first was\": \"moderate. But\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…first was moderate. But the\": \"insolence\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…moderate. But the insolence of\": \"his Normans—' How are\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…his Normans—' How are you\": \"getting on now, my dear?\" it continued, turning\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…turning to Alice as it\": \"spoke. \"As wet as ever,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…wet as ever,\" said Alice\": \"in a melancholy tone; \"doesn't seem to dry me at all.\" \"In\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…me at all.\" \"In that\": \"case,\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"In that case,\" said the\": \"Dodo solemnly, rising\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Dodo solemnly, rising to\": \"its feet, \"I move\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…feet, \"I move that the\": \"meeting adjourn, for\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the meeting adjourn, for the\": \"immediate adoption of more energetic remedies——\" \"Speak English!\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…remedies——\" \"Speak English!\" said the\": \"Eaglet. \"I don't know\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Eaglet. \"I don't know the\": \"meaning\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…don't know the meaning of\": \"half those long words, and, what's more,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…words, and, what's more, I\": \"don't believe you do either!\" And\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…you do either!\" And the\": \"Eaglet bent down its head\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…bent down its head to\": \"hide\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…its head to hide a\": \"smile: some of\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…a smile: some of the\": \"other birds tittered audibly.\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…birds tittered audibly. \"What I\": \"was going\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"What I was going to\": \"say,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…going to say,\" said the\": \"Dodo\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…said the Dodo in an\": \"offended tone, \"was that\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…offended tone, \"was that the\": \"best thing\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…that the best thing to\": \"get us dry would\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…us dry would be a\": \"Caucus-race.\" \"What\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…a Caucus-race.\" \"What is a\": \"Caucus-race?\" said Alice; not that she much wanted to know, but\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…wanted to know, but the\": \"Dodo had paused\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Dodo had paused as\": \"if it thought that somebody ought\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…thought that somebody ought to\": \"speak,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…somebody ought to speak, and\": \"no one else seemed inclined\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…one else seemed inclined to\": \"say anything. \"Why,\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…say anything. \"Why,\" said the\": \"Dodo, \"the\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…said the Dodo, \"the best\": \"way\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Dodo, \"the best way to\": \"explain it is\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…to explain it is to\": \"do it.\" (And, as you might like to try the thing yourself some winter day, I will tell you how\" (+742)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Please come back and finish\": \"your story!\" Alice called after it. And the others all joined in chorus, \"Yes, please do!\" but the Mouse only\" (+327)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Mouse had changed his\": \"mind, and was coming back to finish his\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-4.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…what are you doing out\": \"here? \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-4.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…to grow up any more\": \"here .\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-4.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…learn! Oh, I shouldn't like\": \"that! \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-4.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Why, there's hardly room for\": \"you ,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-4.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…and help me out of\": \"this! \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-4.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Sure, it's an arm, yer\": \"honour. \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-4.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…begin with.\" \"A barrowful of\": \"what? \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "lineGap",
+        "block": 31,
+        "detail": "line 55: 1412→1411 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…languid, sleepy voice. \"Who are\": \"you? \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…yourself!\" \"I can't explain myself\": \", I'm afraid, sir,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…I'm afraid, sir,\" said Alice,\": \"\"because I'm not myself,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"because I'm not myself, you\": \"see.\" \"I don't see,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…don't see,\" said the Caterpillar.\": \"\"I'm afraid\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Caterpillar. \"I'm afraid I\": \"can't put\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…afraid I can't put it\": \"more clearly,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…put it more clearly,\" Alice\": \"replied\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…more clearly,\" Alice replied very\": \"politely, \"for I can't understand it myself\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…can't understand it myself to\": \"begin with;\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…myself to begin with; and\": \"being so many different sizes\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…many different sizes in a\": \"day is\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…in a day is very\": \"confusing.\" \"It isn't,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"It isn't,\" said the Caterpillar.\": \"\"Well,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Caterpillar. \"Well, perhaps you\": \"haven't found\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…perhaps you haven't found it\": \"so yet,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…found it so yet,\" said\": \"Alice, \"but when\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Alice, \"but when you have\": \"to turn into\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…have to turn into a\": \"chrysalis—you will some day,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…chrysalis—you will some day, you\": \"know—and then after that into\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…then after that into a\": \"butterfly, I should think you'll feel it a little queer, won't you?\" \"Not a bit,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Not a bit,\" said the\": \"Caterpillar. \"Well, perhaps\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Caterpillar. \"Well, perhaps your\": \"feelings may be different,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…feelings may be different,\" said\": \"Alice; \"all I know is,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…I know is, it would\": \"feel very queer\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…would feel very queer to\": \"me .\" \"You!\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"….\" \"You!\" said the Caterpillar\": \"contemptuously. \"Who are you? \" Which brought them back again\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…them back again to the\": \"beginning of\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…to the beginning of the\": \"conversation.\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…beginning of the conversation. Alice\": \"felt\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the conversation. Alice felt a\": \"little irritated at\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…a little irritated at the\": \"Caterpillar's making such very short remarks,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…such very short remarks, and\": \"she drew herself up\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…she drew herself up and\": \"said, very gravely, \"I think\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…very gravely, \"I think you\": \"ought\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"I think you ought to\": \"tell me who you are, first.\" \"Why?\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…are, first.\" \"Why?\" said the\": \"Caterpillar. Advice from\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Caterpillar. Advice from a\": \"Caterpillar Here\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…from a Caterpillar Here was\": \"another puzzling question;\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…was another puzzling question; and\": \"as Alice could not think\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Alice could not think of\": \"any\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…not think of any good\": \"reason, and\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…good reason, and as the\": \"Caterpillar seemed\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Caterpillar seemed to be\": \"in\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…seemed to be in a\": \"very unpleasant state\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…a very unpleasant state of\": \"mind,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…unpleasant state of mind, she\": \"turned away. \"Come back!\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…turned away. \"Come back!\" the\": \"Caterpillar called after her. \"I've something important\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…her. \"I've something important to\": \"say!\" This sounded promising, certainly: Alice turned\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…promising, certainly: Alice turned and\": \"came back again. \"Keep your temper,\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Keep your temper,\" said the\": \"Caterpillar. \"Is that all?\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Caterpillar. \"Is that all?\" said\": \"Alice, swallowing down her anger as well as she could. \"No,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…she could. \"No,\" said the\": \"Caterpillar.\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…said the Caterpillar. Alice thought\": \"she might as well wait, as she\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…well wait, as she had\": \"nothing else\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…she had nothing else to\": \"do, and perhaps after all it might\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…after all it might tell\": \"her something worth hearing. For some minutes it puffed away without speaking, but at last it unfolded its arms, took\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…unfolded its arms, took the\": \"hookah out\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…took the hookah out of\": \"its mouth again,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…of its mouth again, and\": \"said, \"So\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…again, and said, \"So you\": \"think you're changed, do you?\" \"I'm afraid\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…do you?\" \"I'm afraid I\": \"am, sir,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…afraid I am, sir,\" said\": \"Alice; \"I can't remember things\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…can't remember things as I\": \"used—and\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…as I used—and I don't\": \"keep\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…used—and I don't keep the\": \"same size\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…keep the same size for\": \"ten minutes together!\" \"Can't remember what things?\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…remember what things?\" said the\": \"Caterpillar. \"Well, I've tried\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Caterpillar. \"Well, I've tried to\": \"say 'How doth\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…to say 'How doth the\": \"little busy bee ,' but\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…,' but it all came\": \"different!\" Alice replied\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…came different!\" Alice replied in\": \"a very melancholy voice. \"Repeat 'You are old, Father William ,'\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Father William ,'\" said the\": \"Caterpillar. Alice folded her hands,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Alice folded her hands, and\": \"began:— \"You are old, Father William,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…are old, Father William,\" the\": \"young man said, \"And your hair has become very white; And yet you incessantly stand on your head— Do you\" (+13)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…youth,\" Father William replied to\": \"his son, \"I feared it might injure the brain; But, now that I'm perfectly sure I have none, Why, I\" (+343)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…mind,\" said Alice: \"three inches\": \"is such a wretched height to be.\" \"It is a very good height indeed!\" said the Caterpillar angrily, rearing itself\" (+1210)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…it about four feet high.\": \"\"Whoever lives there,\" thought Alice, \"it'll never do to come upon them this size: why, I should frighten them out\" (+31)"
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "lineGap",
+        "block": 41,
+        "detail": "line 4: 120→119 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "lineGap",
+        "block": 42,
+        "detail": "line 4: 66→65 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "lineGap",
+        "block": 44,
+        "detail": "line 4: 114→113 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "lineGap",
+        "block": 45,
+        "detail": "line 3: 26→25 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…For instance, if you were\": \"inside ,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…twelve? I——\" \"Oh, don't bother\": \"me ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…so long as I get\": \"somewhere ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "lineGap",
+        "block": 54,
+        "detail": "line 2: 61→60 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "lineGap",
+        "block": 58,
+        "detail": "line 3: 78→77 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…is just the case with\": \"mine ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"you wouldn't talk about wasting\": \"it .\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…about wasting it . It's\": \"him .\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…its sleep \"Twinkle, twinkle, twinkle,\": \"twinkle ——\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"You mean you can't take\": \"less ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…say there may be one\": \".\" \"One, indeed!\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"One, indeed!\" said the Dormouse\": \"indignantly. However, he consented to go on. \"And so these three little sisters—they were learning to draw, you know——\" \"What\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…you know——\" \"What did they\": \"draw?\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"What did they draw?\" said\": \"Alice, quite forgetting her promise. \"Treacle,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Treacle,\" said the Dormouse, without\": \"considering at\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…without considering at all this\": \"time. \"I want\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…this time. \"I want a\": \"clean cup,\" interrupted\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…a clean cup,\" interrupted the\": \"Hatter: \"let's all move one place on.\" He moved\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…place on.\" He moved as\": \"he spoke,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…as he spoke, and the\": \"Dormouse followed him:\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Dormouse followed him: the\": \"March Hare moved into\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…March Hare moved into the\": \"Dormouse's place,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Dormouse's place, and Alice\": \"rather unwillingly took\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Alice rather unwillingly took the\": \"place\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…took the place of the\": \"March Hare. The Hatter was\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Hare. The Hatter was the\": \"only one who got any advantage from\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…got any advantage from the\": \"change:\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…advantage from the change: and\": \"Alice\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…change: and Alice was a\": \"good deal worse off than before, as\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…off than before, as the\": \"March Hare had just upset\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Hare had just upset the\": \"milk-jug into his plate. Alice did not wish to offend\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…not wish to offend the\": \"Dormouse again, so she began very cautiously: \"But I don't understand. Where did they draw\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Where did they draw the\": \"treacle from?\" \"You can draw water out of a water-well,\" said the Hatter; \"so I should think you could draw\" (+422)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-8.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…of them!\" \"And who are\": \"these? \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-8.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…courage. \"It's no business of\": \"mine .\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…pepper in my kitchen at\": \"all .\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…things!\" \"It's a mineral, I\": \"think ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…fun?\" said Alice. \"Why, she\": \",\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Why, she ,\" said the\": \"Gryphon.\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…said the Gryphon. \"It's all\": \"her\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…all her fancy, that: they\": \"never executes nobody, you know. Come on!\" \"Everybody says 'come on!' here,\" thought Alice, as\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…here,\" thought Alice, as she\": \"went slowly after it:\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…went slowly after it: \"I\": \"never\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…it: \"I never was so\": \"ordered about\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…was so ordered about in\": \"my life, never!\" They had not gone far before they saw\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…they saw the Mock Turtle\": \"in\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Mock Turtle in the\": \"distance, sitting sad\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the distance, sitting sad and\": \"lonely\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…sitting sad and lonely on\": \"a little ledge\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…on a little ledge of\": \"rock, and,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…of rock, and, as they\": \"came nearer, Alice could hear him sighing as if his heart would break. She pitied him deeply.\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…pitied him deeply. \"What is\": \"his sorrow?\" she asked\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…his sorrow?\" she asked the\": \"Gryphon,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…asked the Gryphon, and the\": \"Gryphon answered, very nearly\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…answered, very nearly in the\": \"same words as before, \"It's all his fancy, that:\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…all his fancy, that: he\": \"hasn't got no sorrow,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…hasn't got no sorrow, you\": \"know. Come on!\" So\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Come on!\" So they went\": \"up to\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…they went up to the\": \"Mock Turtle, who looked at them with large eyes full of tears, but said nothing. \"This here young lady,\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-9.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…here young lady,\" said the\": \"Gryphon, \"she wants to know your history, she do.\" \"I'll tell it her,\" said the Mock Turtle in a deep,\" (+789)"
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 26,
+        "detail": "line 38: 1159→1158 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 60,
+        "detail": "line 16: 401→400 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 70,
+        "detail": "line 14: 383→382 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 77,
+        "detail": "line 19: 543→542 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 81,
+        "detail": "line 2: 57→56 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…does the boots and shoes\": \",\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…shoes ,\" the Gryphon replied\": \"very solemnly. Alice was thoroughly puzzled. \"Does\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…was thoroughly puzzled. \"Does the\": \"boots and shoes!\" she repeated\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…shoes!\" she repeated in a\": \"wondering\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…repeated in a wondering tone.\": \"\"Why, what are\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…tone. \"Why, what are your\": \"shoes done with?\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…shoes done with?\" said the\": \"Gryphon. \"I mean, what makes\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…mean, what makes them so\": \"shiny?\" Alice looked down at them,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…looked down at them, and\": \"considered\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…at them, and considered a\": \"little before she gave\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…little before she gave her\": \"answer. \"They're done with blacking, I believe.\" \"Boots\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…blacking, I believe.\" \"Boots and\": \"shoes under\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Boots and shoes under the\": \"sea,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…shoes under the sea,\" the\": \"Gryphon went on in a deep voice, \"are done with whiting. Now you know.\" \"And\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…you know.\" \"And what are\": \"they made of?\" Alice asked\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…of?\" Alice asked in a\": \"tone of great curiosity. \"Soles\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…of great curiosity. \"Soles and\": \"eels, of course,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…and eels, of course,\" the\": \"Gryphon replied rather impatiently: \"any shrimp could\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…impatiently: \"any shrimp could have\": \"told\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…shrimp could have told you\": \"that.\" \"If I'd been\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…that.\" \"If I'd been the\": \"whiting,\" said Alice, whose thoughts were still running\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…were still running on the\": \"song, \"I'd have said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"I'd have said to the\": \"porpoise, 'Keep back, please: we don't want you\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…we don't want you with\": \"us!'\" \"They were obliged\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…us!'\" \"They were obliged to\": \"have him with them,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…with them,\" the Mock Turtle\": \"said: \"no wise fish\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…said: \"no wise fish would\": \"go anywhere without\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…would go anywhere without a\": \"porpoise.\" \"Wouldn't it really?\" said Alice\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…really?\" said Alice in a\": \"tone\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Alice in a tone of\": \"great surprise. \"Of course not,\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Of course not,\" said the\": \"Mock Turtle: \"why, if a fish came to me , and told me he was going a journey, I should\" (+15)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…mean what I say,\" the\": \"Mock Turtle replied in an offended tone. And\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…an offended tone. And the\": \"Gryphon added, \"Come, let's hear some\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Come, let's hear some of\": \"your adventures.\" The\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…your adventures.\" The Mock Turtle\": \"drew\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…The Mock Turtle drew a\": \"long breath\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…drew a long breath and\": \"said, \"That's very curious\" \"I could tell you my adventures—beginning from this morning,\" said Alice a little timidly: \"but it's\" (+17)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Explain all that,\" said the\": \"Mock Turtle. \"No, no! The adventures first,\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…The adventures first,\" said the\": \"Gryphon in an impatient tone: \"explanations take such a dreadful time.\" So Alice began telling them her adventures from\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…them her adventures from the\": \"time when she first saw\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…when she first saw the\": \"White Rabbit. She was a little nervous about it just at first, the two creatures got so close to her,\" (+653)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Soup of the evening, beautiful\": \"Soup! Soup of the evening, beautiful Soup! Beau—ootiful Soo—oop! Beau—ootiful Soo—oop! Soo—oop of the e—e—evening, Beautiful, beautiful Soup! \"Beautiful Soup!\" (+129)"
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-11.htm.xhtml",
+        "kind": "lineGap",
+        "block": 16,
+        "detail": "line 5: 134→133 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-11.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…isn't mine,\" said the Hatter.\": \"\"Stolen! \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-11.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"You've no right to grow\": \"here ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-11.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the tea——\" \"The twinkling of\": \"what? \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-11.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…began. \"You're a very poor\": \"speaker ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-11.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…they haven't got much evidence\": \"yet ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "lineGap",
+        "block": 42,
+        "detail": "line 29: 718→717 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@18",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "lineGap",
+        "block": 73,
+        "detail": "line 7: 138→137 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…are back in their proper\": \"places—all ,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…Alice. \"Nothing,\" said Alice. \"Nothing\": \"whatever? \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…when the White Rabbit interrupted:\": \"\"Un important,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…at him as he spoke.\": \"\"Un important,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…mile high to leave the\": \"court. \"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…there's nothing written on the\": \"outside .\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…'——said I could not swim\": \"—' you can't swim\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…said. (Which he certainly did\": \"not ,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"'We know it to be\": \"true —'\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…should push the matter on\": \"'—that must\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…on '—that must be the\": \"Queen—'What would become of you? '—What, indeed!—'I gave her one, they gave him two —' why,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…him two —' why, that\": \"must be what he did\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…what he did with the\": \"tarts, you know——\" \"But it goes on 'they all returned from him to you ,'\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…to you ,'\" said Alice.\": \"\"Why, there they are!\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…there they are!\" said the\": \"King triumphantly, pointing\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…King triumphantly, pointing to the\": \"tarts on\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…to the tarts on the\": \"table. \"Nothing can be clearer than\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…can be clearer than that\": \". Then again—'before\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…. Then again—'before she had\": \"this fit —' you never\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…fit —' you never had\": \"fits , my dear, I think?\" he said to\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…think?\" he said to the\": \"Queen. \"Never!\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the Queen. \"Never!\" said the\": \"Queen furiously, throwing an inkstand at\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…throwing an inkstand at the\": \"Lizard\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…at the Lizard as she\": \"spoke. (The unfortunate\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…she spoke. (The unfortunate little\": \"Bill had left\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…little Bill had left off\": \"writing\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…had left off writing on\": \"his slate\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…writing on his slate with\": \"one finger, as he found it made no mark;\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…it made no mark; but\": \"he now hastily began\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…he now hastily began again,\": \"using\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…hastily began again, using the\": \"ink, that was trickling down his face, as long as it lasted.) At this\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…it lasted.) At this the\": \"whole pack rose up into\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…pack rose up into the\": \"air,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…up into the air, and\": \"came flying down upon her \"Then\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…down upon her \"Then the\": \"words don't fit you,\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…don't fit you,\" said the\": \"King, looking round\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the King, looking round the\": \"court with a smile. There was a dead silence. \"It's a pun!\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…silence. \"It's a pun!\" the\": \"King added\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…pun!\" the King added in\": \"an angry tone,\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…in an angry tone, and\": \"everybody laughed. \"Let\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…and everybody laughed. \"Let the\": \"jury consider\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Let the jury consider their\": \"verdict,\"\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…jury consider their verdict,\" the\": \"King said, for about\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…King said, for about the\": \"twentieth time that day. \"No, no!\" said\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…day. \"No, no!\" said the\": \"Queen. \"Sentence first—verdict afterwards.\" \"Stuff\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"Sentence first—verdict afterwards.\" \"Stuff and\": \"nonsense!\" said Alice loudly. \"The idea of having\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…\"The idea of having the\": \"sentence first!\" \"Hold your tongue!\" said the Queen, turning purple. \"I won't!\" said Alice. \"Off with her head!\" the Queen\" (+679)"
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…and the original text will\": \"appear .\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-13.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…this eBook or online at\": \"www.gutenberg.org .\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-13.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…for any particular state visit\": \"www.gutenberg.org/donate .\""
+      },
+      {
+        "book": "alice",
+        "size": "-",
+        "chapter": "OEBPS/1781599176097211875_28885-h-13.htm.xhtml",
+        "kind": "parserMissing",
+        "detail": "after \"…the main PG search facility:\": \"www.gutenberg.org .\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "lineGap",
+        "block": 20,
+        "detail": "line 1: 19→18 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "lineGap",
+        "block": 22,
+        "detail": "line 27: 529→528 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "lineGap",
+        "block": 23,
+        "detail": "line 2: 16→15 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-0.htm.xhtml",
+        "kind": "lineGap",
+        "block": 24,
+        "detail": "line 64: 1280→1279 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-1.htm.xhtml",
+        "kind": "lineGap",
+        "block": 8,
+        "detail": "line 54: 992→991 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-2.htm.xhtml",
+        "kind": "lineGap",
+        "block": 5,
+        "detail": "line 4: 74→73 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-2.htm.xhtml",
+        "kind": "lineGap",
+        "block": 15,
+        "detail": "line 10: 235→234 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-3.htm.xhtml",
+        "kind": "lineGap",
+        "block": 40,
+        "detail": "line 49: 417→416 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-5.htm.xhtml",
+        "kind": "lineGap",
+        "block": 31,
+        "detail": "line 66: 1412→1411 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "lineGap",
+        "block": 41,
+        "detail": "line 5: 120→119 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "lineGap",
+        "block": 42,
+        "detail": "line 5: 66→65 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "lineGap",
+        "block": 44,
+        "detail": "line 4: 114→113 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-6.htm.xhtml",
+        "kind": "lineGap",
+        "block": 45,
+        "detail": "line 3: 26→25 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "lineGap",
+        "block": 54,
+        "detail": "line 2: 61→60 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "lineGap",
+        "block": 58,
+        "detail": "line 3: 78→77 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "pageDup",
+        "page": 14,
+        "block": 54,
+        "detail": "p13→p14: 61→60 \"\n\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-7.htm.xhtml",
+        "kind": "clippedLine",
+        "page": 13,
+        "block": 54,
+        "detail": "line 60-61 [72,108] outside slice [0,72]"
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 26,
+        "detail": "line 50: 1159→1158 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 60,
+        "detail": "line 16: 401→400 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 70,
+        "detail": "line 16: 383→382 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 77,
+        "detail": "line 27: 543→542 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-10.htm.xhtml",
+        "kind": "lineGap",
+        "block": 81,
+        "detail": "line 2: 57→56 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-11.htm.xhtml",
+        "kind": "lineGap",
+        "block": 16,
+        "detail": "line 6: 134→133 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "lineGap",
+        "block": 42,
+        "detail": "line 37: 718→717 \"\""
+      },
+      {
+        "book": "alice",
+        "size": "411x734@24",
+        "chapter": "OEBPS/1781599176097211875_28885-h-12.htm.xhtml",
+        "kind": "lineGap",
+        "block": 73,
+        "detail": "line 7: 138→137 \"\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-0.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…this eBook or online at\": \"www.gutenberg.org .\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-0.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…located before using this eBook.\": \"Title :\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-0.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…eBook. Title : Wuthering Heights\": \"Author :\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-0.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Author : Emily Brontë Release\": \"date :\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-0.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…recently updated: May 6, 2026\": \"Language :\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-0.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…: English Other information and\": \"formats :\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-0.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…information and formats : www.gutenberg.org/ebooks/768\": \"Credits :\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-2.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…end of the garden wall.”\": \"“You !\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-3.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…of characters, large and small—Catherine\": \"Earnshaw ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-3.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and there varied to Catherine\": \"Heathcliff ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-3.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and then again to Catherine\": \"Linton .\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-3.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…reached the “First of the\": \"Seventy-First .”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-3.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…no more!” “Thou art the\": \"Man! ”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-3.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…(why did I think of\": \"Linton ?\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-3.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…talking in this way to\": \"me! ”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-3.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…was performing his orison sotto\": \"voce ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-7.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Hush, Isabella! Has anybody hurt\": \"you? ”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…easy: where is the obstacle?”\": \"“Here !\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…the obstacle?” “Here ! and\": \"here !”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…speak to him, and I\": \"must ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…less hard o’ hearing wi’\": \"ye !”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…going, and I seed yah\": \"” (directing his discourse\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…” (directing his discourse to\": \"me), “yah gooid fur nowt, slattenly witch! nip up and bolt into th’ house, t’ minute yah heard t’ maister’s\" (+10)"
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…eavesdropper!” cried Catherine; “none of\": \"your insolence before me! Edgar Linton came yesterday by chance, Hindley;\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…yesterday by chance, Hindley; and\": \"it was\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Hindley; and it was I\": \"who told\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…I who told him to\": \"be off: because\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…to be off: because I\": \"knew you would not like\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…you would not like to\": \"have met him\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…to have met him as\": \"you were.” “You lie, Cathy, no doubt,” answered\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Cathy, no doubt,” answered her\": \"brother, “and you are\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…brother, “and you are a\": \"confounded simpleton! But never mind Linton at present: tell me, were you\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…tell me, were you not\": \"with Heathcliff last night? Speak\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Heathcliff last night? Speak the\": \"truth, now. You need not be afraid of harming him:\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…afraid of harming him: though\": \"I hate him\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…though I hate him as\": \"much\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…hate him as much as\": \"ever, he did me\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…ever, he did me a\": \"good turn a short time since that will make my conscience tender\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…make my conscience tender of\": \"breaking his neck. To prevent it,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…neck. To prevent it, I\": \"shall send him about\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…shall send him about his\": \"business this very morning;\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…business this very morning; and\": \"after he’s gone, I’d advise you\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…I’d advise you all to\": \"look sharp: I shall only\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…sharp: I shall only have\": \"the more humour\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…have the more humour for\": \"you.” “I never saw Heathcliff last night,” answered Catherine, beginning\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…night,” answered Catherine, beginning to\": \"sob bitterly: “and if you do turn him out\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…do turn him out of\": \"doors, I’ll go\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…of doors, I’ll go with\": \"him. But, perhaps, you’ll never\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…But, perhaps, you’ll never have\": \"an opportunity: perhaps, he’s gone.” Here she burst into uncontrollable grief,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…into uncontrollable grief, and the\": \"remainder of\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and the remainder of her\": \"words\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…remainder of her words were\": \"inarticulate. Hindley lavished on\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…inarticulate. Hindley lavished on her\": \"a torrent of scornful abuse,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…torrent of scornful abuse, and\": \"bade her get\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and bade her get to\": \"her room immediately, or she shouldn’t cry for nothing!\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…shouldn’t cry for nothing! I\": \"obliged her\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…nothing! I obliged her to\": \"obey;\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…obliged her to obey; and\": \"I shall never forget what\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…shall never forget what a\": \"scene\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…forget what a scene she\": \"acted when we reached\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…acted when we reached her\": \"chamber: it terrified me.\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…chamber: it terrified me. I\": \"thought she was going mad,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-9.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…she was going mad, and\": \"I begged Joseph to run for the doctor. It proved the commencement of delirium: Mr. Kenneth, as soon as he\" (+741)"
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…this morning.” Mr. Earnshaw invited\": \"him !\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…no laughing matter to her\": \". She did laugh as\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…She did laugh as she\": \"saw Heathcliff pass\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…she saw Heathcliff pass the\": \"window.\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Heathcliff pass the window. I\": \"was sweeping\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…window. I was sweeping the\": \"hearth,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…sweeping the hearth, and I\": \"noticed\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…hearth, and I noticed a\": \"mischievous smile on\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…a mischievous smile on her\": \"lips. Isabella, absorbed\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…lips. Isabella, absorbed in her\": \"meditations, or\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…in her meditations, or a\": \"book, remained till\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…a book, remained till the\": \"door opened; and it was too late\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…it was too late to\": \"attempt an escape, which\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…attempt an escape, which she\": \"would gladly have done had it been practicable. “Come in, that’s right!” exclaimed\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…in, that’s right!” exclaimed the\": \"mistress, gaily, pulling a\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…pulling a chair to the\": \"fire. “Here are two people sadly\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…are two people sadly in\": \"need\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…people sadly in need of\": \"a third\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…need of a third to\": \"thaw\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…a third to thaw the\": \"ice between them;\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…the ice between them; and\": \"you are\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…them; and you are the\": \"very one we should both\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…one we should both of\": \"us choose. Heathcliff, I’m proud\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…choose. Heathcliff, I’m proud to\": \"show you, at last, somebody\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…you, at last, somebody that\": \"dotes on\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…somebody that dotes on you\": \"more than myself.\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…you more than myself. I\": \"expect\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…myself. I expect you to\": \"feel flattered. Nay, it’s not Nelly; don’t look at her! My poor little sister-in-law is breaking\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…little sister-in-law is breaking her\": \"heart by mere contemplation\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…heart by mere contemplation of\": \"your physical\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…contemplation of your physical and\": \"moral beauty. It lies in\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…beauty. It lies in your\": \"own power\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…your own power to be\": \"Edgar’s brother! No, no, Isabella,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…brother! No, no, Isabella, you\": \"sha’n’t run off,” she continued, arresting, with feigned playfulness,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…arresting, with feigned playfulness, the\": \"confounded girl, who\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…the confounded girl, who had\": \"risen indignantly. “We were quarrelling like cats about you, Heathcliff;\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…about you, Heathcliff; and I\": \"was fairly beaten\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…I was fairly beaten in\": \"protestations\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…fairly beaten in protestations of\": \"devotion\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…in protestations of devotion and\": \"admiration:\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…of devotion and admiration: and,\": \"moreover,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…admiration: and, moreover, I was\": \"informed\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…moreover, I was informed that\": \"if I would but have\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…I would but have the\": \"manners\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…but have the manners to\": \"stand aside, my rival, as she will have herself\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…she will have herself to\": \"be, would shoot a shaft into your soul that would fix you for ever,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-10.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…fix you for ever, and\": \"send my image into eternal oblivion!” “Catherine!” said Isabella, calling up her dignity, and disdaining to struggle from the tight\" (+844)"
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-12.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…have, I’m positive; the people\": \"here .\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-12.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and going back to his\": \"books !\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-12.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…has he to do with\": \"books ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-12.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…here!” I insisted. “It was\": \"yourself ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-13.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…* * * * DEAR\": \"ELLEN ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-13.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Catherine! I can’t follow it\": \"though —(these\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-13.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…murderess! Am I to lose\": \"all ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-13.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…place you call a parlour?”\": \"“Parlour !”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-13.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…“Parlour !” he echoed, sneeringly,\": \"“parlour !\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-13.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…“parlour ! Nay, we’ve noa\": \"parlours .\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-13.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…wish to see my bed-room.”\": \"“Bed-rume !”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-13.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…expect you every day—don’t disappoint\": \"me!—ISABELLA .\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-14.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…say that I am not\": \"angry ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-14.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Catherine to his duty and\": \"humanity ?\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-14.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…would comprehend my future—death and\": \"hell :\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-14.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…attending her from duty and\": \"humanity !\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-14.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…humanity ! From pity and\": \"charity !\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-14.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…you are. My history is\": \"dree ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…shall be sorry for you\": \".\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…sorry for you . I\": \"shall\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…you . I shall be\": \"incomparably beyond\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…shall be incomparably beyond and\": \"above you all.\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and above you all. I\": \"wonder\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…you all. I wonder he\": \"won’t\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…I wonder he won’t be\": \"near me!” She went\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…me!” She went on to\": \"herself. “I thought\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…to herself. “I thought he\": \"wished it. Heathcliff, dear! you should\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Heathcliff, dear! you should not\": \"be sullen now. Do come\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…sullen now. Do come to\": \"me, Heathcliff.” In\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…to me, Heathcliff.” In her\": \"eagerness she rose\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…her eagerness she rose and\": \"supported herself on the arm\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…on the arm of the\": \"chair. At\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…of the chair. At that\": \"earnest appeal he turned\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…earnest appeal he turned to\": \"her, looking absolutely desperate. His eyes, wide and wet, at last flashed fiercely on her; his breast heaved convulsively. An\" (+9)"
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…then how they met I\": \"hardly saw, but Catherine made a spring,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…made a spring, and he\": \"caught her,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and he caught her, and\": \"they\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…caught her, and they were\": \"locked in an embrace\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…locked in an embrace from\": \"which\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…an embrace from which I\": \"thought my mistress would\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…thought my mistress would never\": \"be released alive: in fact, to my eyes, she seemed directly insensible. He flung\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…directly insensible. He flung himself\": \"into\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…He flung himself into the\": \"nearest seat,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…into the nearest seat, and\": \"on my approaching hurriedly\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…on my approaching hurriedly to\": \"ascertain\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…hurriedly to ascertain if she\": \"had fainted,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…if she had fainted, he\": \"gnashed at me,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…he gnashed at me, and\": \"foamed like a\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and foamed like a mad\": \"dog, and gathered\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…mad dog, and gathered her\": \"to him\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…gathered her to him with\": \"greedy jealousy.\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…him with greedy jealousy. I\": \"did\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…greedy jealousy. I did not\": \"feel as if\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…not feel as if I\": \"were in\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…if I were in the\": \"company\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…in the company of a\": \"creature of my own species: it appeared that\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…species: it appeared that he\": \"would not understand, though\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…would not understand, though I\": \"spoke\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…understand, though I spoke to\": \"him; so\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…spoke to him; so I\": \"stood off,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…so I stood off, and\": \"held my tongue,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and held my tongue, in\": \"great perplexity. A movement\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…great perplexity. A movement of\": \"Catherine’s relieved me\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…of Catherine’s relieved me a\": \"little presently: she put up her hand to clasp\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-15.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…her hand to clasp his\": \"neck, and bring her cheek to his as he held her; while he, in return, covering her with frantic caresses,\" (+921)"
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-16.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…end! Where is she? Not\": \"there —not\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-17.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…it? I’d rather he suffered\": \"less ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-17.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…my bonny lad, you are\": \"mine !\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-18.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and to hear about the\": \"fairishes ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-18.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…the lad. “You’ll see me\": \"what? ”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-18.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…villagers affirmed Mr. Heathcliff was\": \"near ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-20.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…being his successor. Besides, he’s\": \"mine ,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…hair. “Oh, I’ll ask you\": \", uncle,” cried Miss Cathy, recollecting\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…cried Miss Cathy, recollecting the\": \"housekeeper’s assertion. “That\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…housekeeper’s assertion. “That is not\": \"my cousin, is he?” “Yes,” he replied, “your mother’s nephew. Don’t\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…“your mother’s nephew. Don’t you\": \"like him?”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Don’t you like him?” Catherine\": \"looked queer. “Is he\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…queer. “Is he not a\": \"handsome lad?”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…not a handsome lad?” he\": \"continued. The uncivil little thing stood on tiptoe,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…thing stood on tiptoe, and\": \"whispered\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…on tiptoe, and whispered a\": \"sentence\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and whispered a sentence in\": \"Heathcliff’s ear. He laughed; Hareton darkened:\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…He laughed; Hareton darkened: I\": \"perceived he was very sensitive\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…he was very sensitive to\": \"suspected slights,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…to suspected slights, and had\": \"obviously a dim notion\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…a dim notion of his\": \"inferiority. But\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…of his inferiority. But his\": \"master or guardian chased\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…master or guardian chased the\": \"frown by exclaiming— “You’ll be\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…by exclaiming— “You’ll be the\": \"favourite among us, Hareton! She says you are a—What\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…says you are a—What was\": \"it? Well, something very flattering. Here!\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…something very flattering. Here! you\": \"go\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Here! you go with her\": \"round\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…go with her round the\": \"farm. And behave\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…farm. And behave like a\": \"gentleman, mind! Don’t use any bad words; and don’t stare when\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and don’t stare when the\": \"young lady\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…the young lady is not\": \"looking\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…lady is not looking at\": \"you, and be ready to hide your face when she is; and, when\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…she is; and, when you\": \"speak, say your words slowly, and keep your hands out\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…keep your hands out of\": \"your pockets. Be off, and entertain her\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…off, and entertain her as\": \"nicely as\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…her as nicely as you\": \"can.”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…nicely as you can.” He\": \"watched\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…you can.” He watched the\": \"couple walking past\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…the couple walking past the\": \"window. Earnshaw had his countenance completely averted from his companion. He seemed studying\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…companion. He seemed studying the\": \"familiar landscape with\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…the familiar landscape with a\": \"stranger’s\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…landscape with a stranger’s and\": \"an artist’s interest. Catherine took\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…artist’s interest. Catherine took a\": \"sly\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Catherine took a sly look\": \"at him, expressing small admiration. She then turned her attention\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…then turned her attention to\": \"seeking out objects\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…to seeking out objects of\": \"amusement for herself, and tripped merrily on, lilting a tune to supply\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…a tune to supply the\": \"lack\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…to supply the lack of\": \"conversation. “I’ve tied his tongue,” observed Heathcliff. “He’ll not venture\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Heathcliff. “He’ll not venture a\": \"single syllable all\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…a single syllable all the\": \"time! Nelly, you recollect me at his age—nay, some years younger. Did\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…some years younger. Did I\": \"ever look so stupid: so ‘gaumless,’ as Joseph calls it?” “Worse,”\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…Joseph calls it?” “Worse,” I\": \"replied, “because\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…“Worse,” I replied, “because more\": \"sullen\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…replied, “because more sullen with\": \"it.” “I’ve a pleasure\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…it.” “I’ve a pleasure in\": \"him,” he continued, reflecting aloud. “He has satisfied\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…aloud. “He has satisfied my\": \"expectations. If he were\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…expectations. If he were a\": \"born fool I should not enjoy\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…I should not enjoy it\": \"half so much. But he’s no fool;\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…he’s no fool; and I\": \"can sympathise\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…and I can sympathise with\": \"all his feelings, having felt them myself.\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…having felt them myself. I\": \"know what\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…myself. I know what he\": \"suffers now,\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…what he suffers now, for\": \"instance, exactly: it is merely a beginning of what\""
+      },
+      {
+        "book": "wuthering",
+        "size": "-",
+        "chapter": "OEBPS/8704007506411716380_768-h-21.htm.html",
+        "kind": "parserMissing",
+        "detail": "after \"…a beginning of what he\": \"shall suffer, though.\""
+      }
+    ],
+    "qaTotal": 2174
+  },
+  "samples": [
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "coverage",
+      "state": "start",
+      "pssMB": 147.9638671875,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "coverage",
+      "state": "end",
+      "pssMB": 237.5263671875,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "coverage",
+      "state": "start",
+      "pssMB": 237.8583984375,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "coverage",
+      "state": "end",
+      "pssMB": 238.3935546875,
+      "graphicsMB": 0
+    }
+  ]
+}
