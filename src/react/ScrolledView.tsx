@@ -1,0 +1,447 @@
+/**
+ * Scrolled flow: the book as one continuous vertical column. Each chapter is a strip
+ * (ChapterLayout.scrollHeight) cut into viewport-high tiles; a virtualized FlatList shows
+ * the tiles, each a Skia canvas with a recorded picture. Neighbouring chapters are
+ * appended / prepended as the reader approaches them.
+ */
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { Canvas, Picture } from 'react-native-skia';
+
+import { tileCount } from '../layout/flow';
+import { now } from '../perf';
+import type { ReaderLocation } from './engine';
+import type { ViewHandle, ViewProps } from './viewTypes';
+
+interface Chapter {
+  section: number;
+  height: number;
+}
+
+interface Item {
+  key: string;
+  section: number;
+  tile: number;
+  offset: number;
+  length: number;
+}
+
+interface PendingScroll {
+  offset: number;
+  anchored: boolean;
+  listKey: number;
+}
+
+const TAP_SLOP = 10;
+const REPORT_INTERVAL_MS = 80;
+
+export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledView(props, ref) {
+  const { engine, theme, width, height, version, jump } = props;
+  const renderStart = now();
+  const tileHeight = Math.max(200, Math.round(height));
+  const cb = useRef(props);
+  cb.current = props;
+
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [listKey, setListKey] = useState(0);
+  const [tick, setTick] = useState(0);
+  const bump = useCallback(() => setTick((v) => v + 1), []);
+
+  const listRef = useRef<FlatList<Item>>(null);
+  const scrollY = useRef(0);
+  /** Position was set programmatically by an anchored jump and the user hasn't moved since. */
+  const anchored = useRef(false);
+  const pendingScroll = useRef<PendingScroll | null>(null);
+  const extending = useRef(false);
+  const readyFired = useRef(false);
+  const lastLoc = useRef<ReaderLocation | undefined>(undefined);
+  const lastReportAt = useRef(0);
+  const relayoutRequested = useRef(new Set<number>());
+  /** Content height of the current list (0 until the list has measured its content). */
+  const contentHeight = useRef(0);
+  /** Last offset reported by the native scroll view (-1 = none yet for this list). */
+  const nativeY = useRef(-1);
+
+  // ---- items: tiles of every chapter, with absolute offsets ---------------------------
+  const items = useMemo(() => {
+    const out: Item[] = [];
+    let y = 0;
+    for (const c of chapters) {
+      const n = tileCount(c.height, tileHeight);
+      for (let k = 0; k < n; k++) {
+        const length = k === n - 1 ? c.height - k * tileHeight : tileHeight;
+        out.push({ key: `${c.section}:${k}`, section: c.section, tile: k, offset: y, length });
+        y += length;
+      }
+    }
+    return out;
+  }, [chapters, tileHeight]);
+
+  const chapterStarts = useMemo(() => {
+    const starts = new Map<number, number>();
+    let y = 0;
+    for (const c of chapters) {
+      starts.set(c.section, y);
+      y += c.height;
+    }
+    return starts;
+  }, [chapters]);
+
+  const chaptersRef = useRef(chapters);
+  chaptersRef.current = chapters;
+  const startsRef = useRef(chapterStarts);
+  startsRef.current = chapterStarts;
+
+  /** Chapter containing absolute offset y, with the local offset inside it. */
+  const chapterAt = useCallback((y: number): { section: number; local: number; index: number } | null => {
+    const list = chaptersRef.current;
+    let acc = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (y < acc + list[i].height || i === list.length - 1) return { section: list[i].section, local: Math.max(0, y - acc), index: i };
+      acc += list[i].height;
+    }
+    return null;
+  }, []);
+
+  // ---- location reporting -------------------------------------------------------------
+  const reportAt = useCallback(
+    (y: number, force = false) => {
+      const at = chapterAt(y);
+      if (!at) return;
+      if (!engine.peekLayout(at.section)) return;
+      const t = now();
+      if (!force && t - lastReportAt.current < REPORT_INTERVAL_MS) return;
+      lastReportAt.current = t;
+      const loc = engine.scrollLocation(at.section, at.local, height);
+      if (!loc) return;
+      lastLoc.current = loc;
+      cb.current.report(loc, anchored.current);
+    },
+    [engine, chapterAt, height],
+  );
+
+  const reportAtRef = useRef(reportAt);
+  reportAtRef.current = reportAt;
+
+  // ---- jumps from the shell (initial location, display(), relayout, mode switch) -----
+  useEffect(() => {
+    if (!jump) return;
+    let cancelled = false;
+    (async () => {
+      const s = jump.target.section;
+      await engine.layout(s);
+      const prevIndex = engine.prevLinear(s);
+      const nextIndex = engine.nextLinear(s);
+      const [prev, next] = await Promise.all([
+        prevIndex !== undefined ? engine.layout(prevIndex).catch(() => null) : null,
+        nextIndex !== undefined ? engine.layout(nextIndex).catch(() => null) : null,
+      ]);
+      if (cancelled) return;
+      // the target layout may have been evicted while the neighbours were laid out
+      const target = engine.peekLayout(s) ?? (await engine.layout(s));
+      if (cancelled) return;
+      const list: Chapter[] = [];
+      if (prev && prevIndex !== undefined) list.push({ section: prevIndex, height: prev.scrollHeight });
+      list.push({ section: s, height: target.scrollHeight });
+      if (next && nextIndex !== undefined) list.push({ section: nextIndex, height: next.scrollHeight });
+      let local: number;
+      if (jump.target.pos) local = target.offsetForPosition(jump.target.pos);
+      else if (jump.target.page < 0) local = Math.max(0, target.scrollHeight - height);
+      else {
+        const page = target.pages[Math.min(jump.target.page, target.pageCount - 1)];
+        local = page ? target.offsetForPosition(page.start) : 0;
+      }
+      const base = prev ? prev.scrollHeight : 0;
+      const maxOffset = Math.max(0, list.reduce((a, c) => a + c.height, 0) - height);
+      const offset = Math.min(base + local, maxOffset);
+      const key = jump.id;
+      pendingScroll.current = { offset, anchored: jump.anchored, listKey: key };
+      anchored.current = jump.anchored;
+      scrollY.current = offset;
+      contentHeight.current = 0;
+      nativeY.current = -1;
+      setListKey(key);
+      setChapters(list);
+    })().catch((e) => cb.current.onError(e));
+    return () => {
+      cancelled = true;
+    };
+  }, [jump, engine, height]);
+
+  useEffect(() => {
+    bump();
+  }, [version, bump]);
+
+  // Some native scroll views (Android) drop or clamp a scroll issued before their content
+  // is mounted. Re-issue it on the next frames until the native offset matches, as long
+  // as the user hasn't started scrolling and no newer jump replaced the list.
+  const listKeyRef = useRef(listKey);
+  listKeyRef.current = listKey;
+  const settle = useCallback((offset: number, key: number) => {
+    let frames = 0;
+    const check = () => {
+      if (key !== listKeyRef.current || !anchored.current || !listRef.current) return;
+      const done = Math.abs(nativeY.current - offset) <= 2;
+      if (done || ++frames > 30) {
+        // report what is really on screen (a dropped scroll then shows up as drift)
+        // (within tolerance, report the exact target: sub-pixel rounding must not skip a line)
+        if (!done && nativeY.current >= 0) reportAtRef.current(nativeY.current, true);
+        return;
+      }
+      listRef.current.scrollToOffset({ offset, animated: false });
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  }, []);
+
+  // Apply the pending programmatic scroll once the new list has measured its content.
+  // The list also starts at `contentOffset` (exact offset, not the tile start that
+  // initialScrollIndex alone would scroll to); this re-applies it in case the native
+  // view clamped it before the content size was known.
+  const applyPending = useCallback(() => {
+    const p = pendingScroll.current;
+    if (!p || p.listKey !== listKey || !listRef.current) return;
+    if (p.offset > 0 && contentHeight.current < p.offset + 1) return;
+    listRef.current.scrollToOffset({ offset: p.offset, animated: false });
+    scrollY.current = p.offset;
+    pendingScroll.current = null;
+    settle(p.offset, p.listKey);
+    reportAt(p.offset, true);
+    if (!readyFired.current) {
+      readyFired.current = true;
+      const at = chapterAt(p.offset);
+      cb.current.ready(at?.section ?? 0);
+    }
+  }, [listKey, reportAt, chapterAt, settle]);
+
+  useLayoutEffect(() => {
+    applyPending();
+  }, [chapters, applyPending]);
+
+  // ---- extend the column with neighbouring chapters -------------------------------------
+  const maybeExtend = useCallback(
+    (y: number) => {
+      if (extending.current) return;
+      const list = chaptersRef.current;
+      if (!list.length) return;
+      const total = list.reduce((a, c) => a + c.height, 0);
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (total - (y + height) < height * 1.5) {
+        const next = engine.nextLinear(last.section);
+        if (next !== undefined && !list.some((c) => c.section === next)) {
+          extending.current = true;
+          engine
+            .layout(next)
+            .then((l) => {
+              setChapters((cur) => (cur.some((c) => c.section === next) ? cur : [...cur, { section: next, height: l.scrollHeight }]));
+            })
+            .catch((e) => cb.current.onError(e))
+            .finally(() => {
+              extending.current = false;
+            });
+          return;
+        }
+      }
+      if (y < height * 1.5) {
+        const prev = engine.prevLinear(first.section);
+        if (prev !== undefined && !list.some((c) => c.section === prev)) {
+          extending.current = true;
+          engine
+            .layout(prev)
+            .then((l) => {
+              // maintainVisibleContentPosition keeps the visible tile in place
+              setChapters((cur) => (cur.some((c) => c.section === prev) ? cur : [{ section: prev, height: l.scrollHeight }, ...cur]));
+            })
+            .catch((e) => cb.current.onError(e))
+            .finally(() => {
+              extending.current = false;
+            });
+        }
+      }
+    },
+    [engine, height],
+  );
+
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const y = e.nativeEvent.contentOffset.y;
+      scrollY.current = y;
+      nativeY.current = y;
+      reportAt(y);
+      maybeExtend(y);
+    },
+    [reportAt, maybeExtend],
+  );
+
+  const onUserScroll = useCallback(() => {
+    anchored.current = false; // the reader moved: the anchor follows them again
+  }, []);
+
+  const onScrollEnd = useCallback(() => {
+    reportAt(scrollY.current, true);
+  }, [reportAt]);
+
+  // ---- imperative API -------------------------------------------------------------------
+  const scrollBy = useCallback(
+    (dir: 1 | -1) => {
+      anchored.current = false;
+      const total = chaptersRef.current.reduce((a, c) => a + c.height, 0);
+      const offset = Math.max(0, Math.min(total - height, scrollY.current + dir * height * 0.9));
+      listRef.current?.scrollToOffset({ offset, animated: true });
+    },
+    [height],
+  );
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      next: () => scrollBy(1),
+      prev: () => scrollBy(-1),
+      getLocation: () => lastLoc.current,
+    }),
+    [scrollBy],
+  );
+
+  // ---- taps -------------------------------------------------------------------------------
+  // Handled per tile row (the row knows its strip offset), so no window measuring needed.
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null);
+  const momentum = useRef(false);
+
+  const onTouchStart = useCallback((e: GestureResponderEvent) => {
+    touch.current = momentum.current ? null : { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, t: now() };
+  }, []);
+
+  const onRowTouchEnd = useCallback(
+    (item: Item, e: GestureResponderEvent) => {
+      const start = touch.current;
+      touch.current = null;
+      if (!start) return;
+      const { pageX, pageY, locationX, locationY } = e.nativeEvent;
+      if (Math.abs(pageX - start.x) > TAP_SLOP || Math.abs(pageY - start.y) > TAP_SLOP || now() - start.t > 400) return;
+      const at = chapterAt(item.offset + locationY);
+      const hit = at ? engine.peekLayout(at.section)?.hitTestAt(locationX, at.local) : undefined;
+      if (hit?.href) cb.current.onLink(hit.href);
+      else cb.current.onPress();
+    },
+    [engine, chapterAt],
+  );
+  const onRowTouchEndRef = useRef(onRowTouchEnd);
+  onRowTouchEndRef.current = onRowTouchEnd;
+
+  // Render + commit duration (works in production, unlike React.Profiler).
+  useLayoutEffect(() => {
+    props.onMetric({ name: 'commit', section: -1, ms: now() - renderStart });
+  });
+
+  // ---- render -------------------------------------------------------------------------------
+  const renderItem = useCallback(
+    ({ item }: { item: Item }) => {
+      let picture = engine.tile(item.section, item.tile, tileHeight);
+      if (!picture && !relayoutRequested.current.has(item.section)) {
+        // layout was evicted while the chapter was off screen: lay it out again
+        relayoutRequested.current.add(item.section);
+        engine
+          .layout(item.section)
+          .then(() => {
+            relayoutRequested.current.delete(item.section);
+            bump();
+          })
+          .catch((e) => cb.current.onError(e));
+        picture = undefined;
+      }
+      return (
+        <View
+          style={{ width, height: item.length, backgroundColor: theme.backgroundColor }}
+          onTouchStart={onTouchStart}
+          onTouchEnd={(e) => onRowTouchEndRef.current(item, e)}
+        >
+          <Canvas style={{ width, height: item.length }} pointerEvents="none">
+            {picture ? <Picture picture={picture} /> : null}
+          </Canvas>
+        </View>
+      );
+    },
+     
+    [engine, tileHeight, width, theme.backgroundColor, tick, bump, onTouchStart],
+  );
+
+  const getItemLayout = useCallback(
+    (data: ArrayLike<Item> | null | undefined, index: number) => {
+      const it = data?.[index];
+      return { length: it?.length ?? tileHeight, offset: it?.offset ?? index * tileHeight, index };
+    },
+    [tileHeight],
+  );
+
+  // initial window of the list: the tile containing the pending offset (stable per list)
+  const initial = useMemo(() => {
+    const p = pendingScroll.current;
+    if (!p || !items.length) return { index: 0, offset: 0 };
+    let i = 0;
+    while (i + 1 < items.length && items[i + 1].offset <= p.offset) i++;
+    return { index: i, offset: p.offset };
+  }, [listKey, items.length > 0]);
+  const initialContentOffset = useMemo(() => ({ x: 0, y: initial.offset }), [initial]);
+
+  const onContentSizeChange = useCallback(
+    (_w: number, h: number) => {
+      contentHeight.current = h;
+      applyPending();
+    },
+    [applyPending],
+  );
+
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.backgroundColor }]}>
+      {items.length ? (
+        <FlatList
+          key={listKey}
+          ref={listRef}
+          data={items}
+          extraData={tick}
+          keyExtractor={(it) => it.key}
+          renderItem={renderItem}
+          getItemLayout={getItemLayout}
+          initialScrollIndex={initial.index}
+          contentOffset={initialContentOffset}
+          onContentSizeChange={onContentSizeChange}
+          initialNumToRender={3}
+          maxToRenderPerBatch={2}
+          windowSize={5}
+          removeClippedSubviews
+          showsVerticalScrollIndicator={false}
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+          onLayout={applyPending}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          onScrollBeginDrag={onUserScroll}
+          onMomentumScrollBegin={() => {
+            momentum.current = true;
+          }}
+          onMomentumScrollEnd={() => {
+            momentum.current = false;
+            onScrollEnd();
+          }}
+          onScrollEndDrag={onScrollEnd}
+        />
+      ) : (
+        <View style={styles.loading} pointerEvents="none">
+          <ActivityIndicator color={theme.mutedColor} />
+        </View>
+      )}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  loading: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+});

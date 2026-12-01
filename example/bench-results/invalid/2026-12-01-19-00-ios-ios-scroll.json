@@ -1,0 +1,554 @@
+{
+  "report": {
+    "excluded": {
+      "baseline": "2/2"
+    },
+    "calFloor": 32.30666700005531,
+    "device": "42157EA0-A46F-4720-8565-6528D4BE3554",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 2,
+      "phases": [
+        "reader",
+        "scroll"
+      ],
+      "label": "ios-scroll"
+    },
+    "baseline": "baseline",
+    "metrics": {
+      "env.calibrationMs": {
+        "baseline": {
+          "med": 32.4245835095644,
+          "spread": 0.23583301901817322,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.max": {
+        "baseline": {
+          "med": 33.048958003520966,
+          "spread": 1.9090840220451355,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.over16pct": {
+        "baseline": {
+          "med": 11.101416130388502,
+          "spread": 15.685815606178888,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.over33pct": {
+        "baseline": {
+          "med": 0.036205648081100654,
+          "spread": 0.07241129616220131,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.p50": {
+        "baseline": {
+          "med": 16.667228996753693,
+          "spread": 0.0017920136451721191,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.p95": {
+        "baseline": {
+          "med": 17.811966034770013,
+          "spread": 0.8073501050472274,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "mode.roundTrips": {
+        "baseline": {
+          "med": 8,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "mode.switchDriftCount": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "mode.switchMsMax": {
+        "baseline": {
+          "med": 6425.377207994461,
+          "spread": 16.036665976047516,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "mode.switchMsP50": {
+        "baseline": {
+          "med": 416.63112500309944,
+          "spread": 0.022334009408950806,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.footprintAfter_readerMB": {
+        "baseline": {
+          "med": 76.5,
+          "spread": 3,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.cfiRestoreMs": {
+        "baseline": {
+          "med": 21.068937510252,
+          "spread": 0.3782070279121399,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.tocColdMs": {
+        "baseline": {
+          "med": 35.73537449538708,
+          "spread": 9.025666981935501,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.tocWarmMs": {
+        "baseline": {
+          "med": 2.721249982714653,
+          "spread": 0.2215839922428131,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.firstPageMs": {
+        "baseline": {
+          "med": 28.158396020531654,
+          "spread": 0.06504198908805847,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.gcCount": {
+        "baseline": {
+          "med": 22,
+          "spread": 2,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.gcMs": {
+        "baseline": {
+          "med": 12.5655,
+          "spread": 1.5389999999999926,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.heapMB": {
+        "baseline": {
+          "med": 24,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.back18Ms": {
+        "baseline": {
+          "med": 20.47810450196266,
+          "spread": 1.6763749718666077,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to14Ms": {
+        "baseline": {
+          "med": 19.41779199242592,
+          "spread": 1.2484999895095825,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to18Ms": {
+        "baseline": {
+          "med": 16.777478992938995,
+          "spread": 4.125458002090454,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to24Ms": {
+        "baseline": {
+          "med": 23.781562507152557,
+          "spread": 0.7667909860610962,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.chaptersCrossed": {
+        "baseline": {
+          "med": 1,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.frameMax": {
+        "baseline": {
+          "med": 18.85656251013279,
+          "spread": 2.5027929842472076,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.frameP95": {
+        "baseline": {
+          "med": 17.473791494965553,
+          "spread": 0.9421669840812683,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.over16pct": {
+        "baseline": {
+          "med": 4.4056919048936765,
+          "spread": 7.893952617126802,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.over33pct": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.tileP50": {
+        "baseline": {
+          "med": 0.1611977517604828,
+          "spread": 0.07577148079872131,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.tileP95": {
+        "baseline": {
+          "med": 0.24486166089773173,
+          "spread": 0.08603570759296414,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.tilesRecorded": {
+        "baseline": {
+          "med": 18,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.commitP50": {
+        "baseline": {
+          "med": 1.6619269847869873,
+          "spread": 0.27177101373672485,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.commitP95": {
+        "baseline": {
+          "med": 2.2874303601682184,
+          "spread": 0.4794767543673517,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.count": {
+        "baseline": {
+          "med": 50,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossingLatencyMax": {
+        "baseline": {
+          "med": 31.204208001494408,
+          "spread": 3.4483340084552765,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossingMisses": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossings": {
+        "baseline": {
+          "med": 2,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyMax": {
+        "baseline": {
+          "med": 33.205541998147964,
+          "spread": 0.19983398914337158,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyP50": {
+        "baseline": {
+          "med": 16.190937489271164,
+          "spread": 0.753250002861023,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyP95": {
+        "baseline": {
+          "med": 32.9873904004693,
+          "spread": 0.2560602009296389,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.recordedPerTurn": {
+        "baseline": {
+          "med": 0.82,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "baseline": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T19:00:56.993Z",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "window": {
+      "width": 402,
+      "height": 874,
+      "readerHeight": 694
+    },
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 2,
+      "phases": [
+        "reader",
+        "scroll"
+      ],
+      "label": "ios-scroll"
+    },
+    "results": {
+      "baseline": {
+        "flags": {},
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 28.125875025987625,
+              "turn.count": 50,
+              "turn.latencyP50": 15.814312487840652,
+              "turn.latencyP95": 32.85936030000448,
+              "turn.latencyMax": 33.10562500357628,
+              "turn.commitP50": 1.5260414779186249,
+              "turn.commitP95": 2.0476919829845426,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 29.48004099726677,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.666332989931107,
+              "frame.p95": 18.215641087293626,
+              "frame.max": 32.0944159924984,
+              "frame.over16pct": 18.944323933477946,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 31.222541004419327,
+              "nav.tocWarmMs": 2.6104579865932465,
+              "nav.cfiRestoreMs": 21.25804102420807,
+              "relayout.to14Ms": 20.04204198718071,
+              "relayout.to18Ms": 14.714749991893768,
+              "relayout.to24Ms": 23.39816701412201,
+              "relayout.back18Ms": 21.316291987895966,
+              "scroll.frameP95": 17.944874987006187,
+              "scroll.frameMax": 20.107959002256393,
+              "scroll.over16pct": 8.352668213457077,
+              "scroll.over33pct": 0,
+              "scroll.tilesRecorded": 18,
+              "scroll.tileP50": 0.12331201136112213,
+              "scroll.tileP95": 0.20184380710124966,
+              "scroll.chaptersCrossed": 1,
+              "mode.roundTrips": 8,
+              "mode.switchDriftCount": 0,
+              "mode.switchMsP50": 416.61995799839497,
+              "mode.switchMsMax": 6417.358875006437,
+              "reader.gcCount": 23,
+              "reader.gcMs": 13.334999999999996,
+              "reader.heapMB": 24,
+              "env.calibrationMs": 32.542500019073486,
+              "native.footprintAfter_readerMB": 75
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 28.190917015075684,
+              "turn.count": 50,
+              "turn.latencyP50": 16.567562490701675,
+              "turn.latencyP95": 33.11542050093412,
+              "turn.latencyMax": 33.30545899271965,
+              "turn.commitP50": 1.7978124916553497,
+              "turn.commitP95": 2.5271687373518943,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 32.928375005722046,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66812500357628,
+              "frame.p95": 17.4082909822464,
+              "frame.max": 34.00350001454353,
+              "frame.over16pct": 3.2585083272990585,
+              "frame.over33pct": 0.07241129616220131,
+              "nav.tocColdMs": 40.24820798635483,
+              "nav.tocWarmMs": 2.8320419788360596,
+              "nav.cfiRestoreMs": 20.87983399629593,
+              "relayout.to14Ms": 18.793541997671127,
+              "relayout.to18Ms": 18.840207993984222,
+              "relayout.to24Ms": 24.164958000183105,
+              "relayout.back18Ms": 19.639917016029358,
+              "scroll.frameP95": 17.00270800292492,
+              "scroll.frameMax": 17.605166018009186,
+              "scroll.over16pct": 0.45871559633027525,
+              "scroll.over33pct": 0,
+              "scroll.tilesRecorded": 18,
+              "scroll.tileP50": 0.19908349215984344,
+              "scroll.tileP95": 0.2878795146942138,
+              "scroll.chaptersCrossed": 1,
+              "mode.roundTrips": 8,
+              "mode.switchDriftCount": 0,
+              "mode.switchMsP50": 416.6422920078039,
+              "mode.switchMsMax": 6433.395540982485,
+              "reader.gcCount": 21,
+              "reader.gcMs": 11.796000000000003,
+              "reader.heapMB": 24,
+              "env.calibrationMs": 32.30666700005531,
+              "native.footprintAfter_readerMB": 78
+            }
+          }
+        ],
+        "excludedRuns": []
+      }
+    }
+  },
+  "samples": [
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 93
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 62
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 62
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 75
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 78
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 78
+    }
+  ]
+}

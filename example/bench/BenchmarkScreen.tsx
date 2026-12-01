@@ -15,7 +15,7 @@ import { ReaderHarness } from './ReaderHarness';
 import { calibrate, median } from './stats';
 import { flagsFor } from './variants';
 
-export type Phase = 'open' | 'pipeline' | 'reader' | 'search';
+export type Phase = 'open' | 'pipeline' | 'reader' | 'scroll' | 'search';
 
 export interface BenchConfig {
   variants: string[];
@@ -69,7 +69,14 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
   const { width, height } = useWindowDimensions();
   const readerHeight = height - 180;
   const [status, setStatus] = useState('Starting…');
-  const [harness, setHarness] = useState<{ key: string; book: Book; flags: object; resolve: (m: Metrics) => void; reject: (e: unknown) => void } | null>(
+  const [harness, setHarness] = useState<{
+    key: string;
+    book: Book;
+    flags: object;
+    scroll: boolean;
+    resolve: (m: Metrics) => void;
+    reject: (e: unknown) => void;
+  } | null>(
     null,
   );
   const [summary, setSummary] = useState<string>('');
@@ -115,7 +122,7 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
           await phase('reader', async () => {
             const book = await Book.open(await bookBytes(READER_BOOK), { experiments: flags });
             const m = await new Promise<Metrics>((resolve, reject) =>
-              setHarness({ key: `${variant}-${iter}`, book, flags, resolve, reject }),
+              setHarness({ key: `${variant}-${iter}`, book, flags, scroll: config.phases.includes('scroll'), resolve, reject }),
             );
             setHarness(null);
             await sleep(300);
@@ -194,6 +201,7 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
           key={harness.key}
           book={harness.book}
           flags={harness.flags}
+          scroll={harness.scroll}
           height={readerHeight}
           onDone={harness.resolve}
           onError={harness.reject}

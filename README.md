@@ -11,8 +11,10 @@ EPUB parsing and a paginated reader for Expo / React Native, rendered with
   paragraphs, bold/italic, links, lists, blockquotes, tables, images, inline CSS).
 - **`layout/`** – typesets blocks with Skia's Paragraph API and paginates them
   (line-level page splits, widows/orphans, keep-headings-with-next, full-page images).
-- **`react/`** – `<EpubReader>` (swipe / tap to turn pages, internal links, themes,
-  CFI locations) and `useEpub()`.
+- **`react/`** – `<EpubReader>` with two reading modes: paginated (swipe / tap to
+  turn pages) and continuous vertical scrolling across chapters (`flow="scrolled"`).
+  Switching modes keeps the exact reading position. Plus internal links, themes, CFI
+  locations, and `useEpub()`.
 
 ## Install
 
@@ -41,6 +43,7 @@ export function Reader({ uri }: { uri: string }) {
     <EpubReader
       ref={reader}
       book={book}
+      flow={scrolled ? 'scrolled' : 'paginated'}       // switch any time; position is kept
       theme={{ ...sepiaTheme, fontSize: 20 }}
       initialLocation={savedCfi}                       // CFI, href#fragment or spine index
       onLocationChange={(loc) => save(loc.cfi)}       // { cfi, sectionIndex, page, totalPagesInSection, progress }
@@ -50,7 +53,7 @@ export function Reader({ uri }: { uri: string }) {
   );
 }
 
-// Navigation
+// Navigation (paginated: next page · scrolled: one screen down)
 reader.current?.next();
 reader.current?.display(book.navigation.toc[3].href);
 ```
@@ -115,5 +118,3 @@ illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
 
 TODO:
 [] - Test archetual cjahnges and test.
-[] - Add vetical (continues scroll)
-[] - check / test there si not missing conect between a pages adn that foirmating is correct. 

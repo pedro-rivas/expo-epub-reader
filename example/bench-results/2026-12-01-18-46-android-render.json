@@ -1,0 +1,2931 @@
+{
+  "report": {
+    "excluded": {
+      "legacy": "3/3",
+      "legacy+pageImage": "3/3",
+      "legacy+prerecord2": "2/3",
+      "legacy+cacheSmall": "3/3",
+      "legacy+cacheLarge": "3/3",
+      "legacy+prefetchNearEnd": "3/3"
+    },
+    "calFloor": 22.499833000008948,
+    "device": "emulator-5554",
+    "platform": "android",
+    "osVersion": "34",
+    "dev": false,
+    "config": {
+      "variants": [
+        "legacy",
+        "legacy+pageImage",
+        "legacy+prerecord2",
+        "legacy+cacheSmall",
+        "legacy+cacheLarge",
+        "legacy+prefetchNearEnd"
+      ],
+      "iterations": 3,
+      "phases": [
+        "reader"
+      ],
+      "label": "render"
+    },
+    "baseline": "legacy",
+    "metrics": {
+      "env.calibrationMs": {
+        "legacy": {
+          "med": 23.156457999954,
+          "spread": 1.3758739999029785,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 23.611625000019558,
+          "spread": 6.217625999939628,
+          "n": 3,
+          "delta": 1.9656158125152898,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 23.28691699996125,
+          "spread": 1.2757500000298023,
+          "n": 2,
+          "delta": 0.5633806344973337,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 22.622332999948412,
+          "spread": 0.4631250000093132,
+          "n": 3,
+          "delta": -2.3065919667275927,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 23.732499999925494,
+          "spread": 0.45204100001137704,
+          "n": 3,
+          "delta": 2.487608424279043,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 23.67508399998769,
+          "spread": 0.25674900005105883,
+          "n": 3,
+          "delta": 2.2396603143482556,
+          "mark": ""
+        }
+      },
+      "frame.max": {
+        "legacy": {
+          "med": 31.142875000019558,
+          "spread": 5.099041000008583,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 38.68895799992606,
+          "spread": 4.5754580000648275,
+          "n": 3,
+          "delta": 24.230527849152537,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 31.358854000049178,
+          "spread": 0.36479199992027134,
+          "n": 2,
+          "delta": 0.6935101528984853,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 27.698958999942988,
+          "spread": 2.511250000097789,
+          "n": 3,
+          "delta": -11.0584395309502,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 28.23083300003782,
+          "spread": 14.780708000063896,
+          "n": 3,
+          "delta": -9.350588216341329,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 37.157416000030935,
+          "spread": 6.116249000071548,
+          "n": 3,
+          "delta": 19.312735256483545,
+          "mark": ""
+        }
+      },
+      "frame.over16pct": {
+        "legacy": {
+          "med": 18.454935622317596,
+          "spread": 1.0021474588403727,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 17.96707229778096,
+          "spread": 0.9312320916905463,
+          "n": 3,
+          "delta": -2.643538479465961,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 16.977077363896846,
+          "spread": 0.2865329512893986,
+          "n": 2,
+          "delta": -8.007929632838014,
+          "mark": "✅"
+        },
+        "legacy+cacheSmall": {
+          "med": 17.550143266475644,
+          "spread": 0.6693811367420714,
+          "n": 3,
+          "delta": -4.90271206770174,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 17.537580529706513,
+          "spread": 2.018190842841701,
+          "n": 3,
+          "delta": -4.970784571590283,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 17.693409742120345,
+          "spread": 0.6446991404011477,
+          "n": 3,
+          "delta": -4.126407676417662,
+          "mark": ""
+        }
+      },
+      "frame.over33pct": {
+        "legacy": {
+          "med": 0,
+          "spread": 0.07158196134574088,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 0.07163323782234957,
+          "spread": 0.00005127647660868595,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 0,
+          "spread": 0.07163323782234957,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 0.07163323782234957,
+          "spread": 0.07163323782234957,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.p50": {
+        "legacy": {
+          "med": 16.64324999996461,
+          "spread": 0.03987449989654124,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 16.642665999999736,
+          "spread": 0.028436500171665102,
+          "n": 3,
+          "delta": -0.003508929835671997,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 16.663281249959255,
+          "spread": 0.0215205000131391,
+          "n": 2,
+          "delta": 0.12035660099251942,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 16.648374999989755,
+          "spread": 0.03752049995819107,
+          "n": 3,
+          "delta": 0.03079326468782604,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 16.646542000002228,
+          "spread": 0.03093750000698492,
+          "n": 3,
+          "delta": 0.019779790831868663,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 16.645687499956694,
+          "spread": 0.030021000013221055,
+          "n": 3,
+          "delta": 0.014645576988202071,
+          "mark": ""
+        }
+      },
+      "frame.p95": {
+        "legacy": {
+          "med": 19.033509750000665,
+          "spread": 0.34043240000028163,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 19.11351639991626,
+          "spread": 0.2690209999564104,
+          "n": 3,
+          "delta": 0.42034627857110396,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 18.910151125019183,
+          "spread": 0.2170097500202246,
+          "n": 2,
+          "delta": -0.6481128630597255,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 19.24415809996426,
+          "spread": 0.4578427000436953,
+          "n": 3,
+          "delta": 1.1067236296951883,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 19.164600199996496,
+          "spread": 0.044637750036784496,
+          "n": 3,
+          "delta": 0.6887350347763718,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 19.158697749953717,
+          "spread": 0.32929149994743057,
+          "n": 3,
+          "delta": 0.657724201145025,
+          "mark": ""
+        }
+      },
+      "native.gpuP50": {
+        "legacy": {
+          "med": 16,
+          "spread": 1,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 16,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 15.5,
+          "spread": 1,
+          "n": 2,
+          "delta": -3.125,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 16,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 16,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 15,
+          "spread": 0,
+          "n": 3,
+          "delta": -6.25,
+          "mark": ""
+        }
+      },
+      "native.graphicsAfter_readerMB": {
+        "legacy": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.pssAfter_readerMB": {
+        "legacy": {
+          "med": 187.8330078125,
+          "spread": 38.921875,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 166.7607421875,
+          "spread": 7.421875,
+          "n": 3,
+          "delta": -11.218616935546763,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 183.794921875,
+          "spread": 33.037109375,
+          "n": 2,
+          "delta": -2.149827649851046,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 176.94921875,
+          "spread": 37.7509765625,
+          "n": 3,
+          "delta": -5.794396410541694,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 180.55859375,
+          "spread": 31.7080078125,
+          "n": 3,
+          "delta": -3.872809229441461,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 180.9111328125,
+          "spread": 41.6455078125,
+          "n": 3,
+          "delta": -3.6851217369151668,
+          "mark": ""
+        }
+      },
+      "native.uiFrameP50": {
+        "legacy": {
+          "med": 16,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 16,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 16.5,
+          "spread": 1,
+          "n": 2,
+          "delta": 3.125,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 16,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 16,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 16,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      },
+      "native.uiFrameP90": {
+        "legacy": {
+          "med": 17,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 17,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 17,
+          "spread": 0,
+          "n": 2,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 17,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 17,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 17,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      },
+      "native.uiFrameP99": {
+        "legacy": {
+          "med": 19,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 19,
+          "spread": 13,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 19,
+          "spread": 0,
+          "n": 2,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 19,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 19,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 19,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      },
+      "native.uiFrames": {
+        "legacy": {
+          "med": 881,
+          "spread": 16,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 890,
+          "spread": 18,
+          "n": 3,
+          "delta": 1.0215664018161181,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 878.5,
+          "spread": 19,
+          "n": 2,
+          "delta": -0.28376844494892167,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 878,
+          "spread": 16,
+          "n": 3,
+          "delta": -0.340522133938706,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 883,
+          "spread": 5,
+          "n": 3,
+          "delta": 0.22701475595913734,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 871,
+          "spread": 15,
+          "n": 3,
+          "delta": -1.1350737797956867,
+          "mark": ""
+        }
+      },
+      "native.uiJankPct": {
+        "legacy": {
+          "med": 11.35,
+          "spread": 2.1400000000000006,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 9.44,
+          "spread": 4.16,
+          "n": 3,
+          "delta": -16.82819383259912,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 10.42,
+          "spread": 0.33999999999999986,
+          "n": 2,
+          "delta": -8.19383259911894,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 10.25,
+          "spread": 1.3199999999999985,
+          "n": 3,
+          "delta": -9.691629955947134,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 10.19,
+          "spread": 1.1899999999999995,
+          "n": 3,
+          "delta": -10.220264317180618,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 10.56,
+          "spread": 1.1899999999999995,
+          "n": 3,
+          "delta": -6.960352422907482,
+          "mark": ""
+        }
+      },
+      "nav.cfiRestoreMs": {
+        "legacy": {
+          "med": 19.966875000158325,
+          "spread": 11.498958999989554,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 40.25666600000113,
+          "spread": 25.81141700001899,
+          "n": 3,
+          "delta": 101.6172585829376,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 21.452749499992933,
+          "spread": 11.578916999860667,
+          "n": 2,
+          "delta": 7.441697811113788,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 21.917958000092767,
+          "spread": 14.213583000004292,
+          "n": 3,
+          "delta": 9.771599210787725,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 19.74666599999182,
+          "spread": 12.56733300013002,
+          "n": 3,
+          "delta": -1.1028716319642382,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 19.0907920000609,
+          "spread": 4.720208000158891,
+          "n": 3,
+          "delta": -4.387682098928735,
+          "mark": ""
+        }
+      },
+      "nav.tocColdMs": {
+        "legacy": {
+          "med": 35.95658399979584,
+          "spread": 15.863291000016034,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 41.64287499990314,
+          "spread": 28.604499999899417,
+          "n": 3,
+          "delta": 15.814324853939379,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 38.90862450003624,
+          "spread": 14.307666999986395,
+          "n": 2,
+          "delta": 8.210013777329799,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 41.580208999919705,
+          "spread": 16.622416999889538,
+          "n": 3,
+          "delta": 15.640042447179622,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 39.10933300002944,
+          "spread": 7.058541000005789,
+          "n": 3,
+          "delta": 8.768210573761676,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 30.029916999978013,
+          "spread": 7.303332999930717,
+          "n": 3,
+          "delta": -16.482842196164903,
+          "mark": ""
+        }
+      },
+      "nav.tocWarmMs": {
+        "legacy": {
+          "med": 1.2638749999459833,
+          "spread": 1.9711660000029951,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 2.4172920000273734,
+          "spread": 1.6775829999241978,
+          "n": 3,
+          "delta": 91.26036990451477,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 1.6713130000280216,
+          "spread": 1.929291999898851,
+          "n": 2,
+          "delta": 32.23720701014356,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 1.110666999942623,
+          "spread": 2.2186250000959262,
+          "n": 3,
+          "delta": -12.122084858859315,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 2.6943329999921843,
+          "spread": 0.6214170000748709,
+          "n": 3,
+          "delta": 113.18033825396793,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 1.5490839999401942,
+          "spread": 1.0670000000391155,
+          "n": 3,
+          "delta": 22.566234794295355,
+          "mark": ""
+        }
+      },
+      "reader.firstPageMs": {
+        "legacy": {
+          "med": 34.381832999992184,
+          "spread": 13.137791999964975,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 37.25500000000466,
+          "spread": 22.786333000054583,
+          "n": 3,
+          "delta": 8.356642881760044,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 33.974332999961916,
+          "spread": 11.126083999988623,
+          "n": 2,
+          "delta": -1.1852189498749546,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 38.89229200000409,
+          "spread": 21.097583999973722,
+          "n": 3,
+          "delta": 13.11872755595355,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 39.42350000003353,
+          "spread": 23.04320800001733,
+          "n": 3,
+          "delta": 14.663752802366556,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 42.40537499997299,
+          "spread": 5.441040999954566,
+          "n": 3,
+          "delta": 23.33657428905152,
+          "mark": ""
+        }
+      },
+      "reader.gcCount": {
+        "legacy": {
+          "med": 15,
+          "spread": 1,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 145,
+          "spread": 4,
+          "n": 3,
+          "delta": 866.6666666666666,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 15,
+          "spread": 0,
+          "n": 2,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 15,
+          "spread": 1,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 15,
+          "spread": 1,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 11,
+          "spread": 0,
+          "n": 3,
+          "delta": -26.666666666666668,
+          "mark": "✅"
+        }
+      },
+      "reader.gcMs": {
+        "legacy": {
+          "med": 9.367999999999967,
+          "spread": 2.993000000000052,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 69.04400000000032,
+          "spread": 13.604000000000255,
+          "n": 3,
+          "delta": 637.0196413322008,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 8.27800000000002,
+          "spread": 0.11000000000001364,
+          "n": 2,
+          "delta": -11.635354397949941,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 9.232999999999976,
+          "spread": 3.3289999999999793,
+          "n": 3,
+          "delta": -1.441076003415792,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 9.512000000000057,
+          "spread": 1.7980000000000018,
+          "n": 3,
+          "delta": 1.5371477369779167,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 7.5470000000000255,
+          "spread": 1.0860000000000696,
+          "n": 3,
+          "delta": -19.43851409052036,
+          "mark": ""
+        }
+      },
+      "reader.heapMB": {
+        "legacy": {
+          "med": 36,
+          "spread": 28,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 16,
+          "spread": 8,
+          "n": 3,
+          "delta": -55.55555555555556,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 28,
+          "spread": 24,
+          "n": 2,
+          "delta": -22.22222222222222,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 24,
+          "spread": 24,
+          "n": 3,
+          "delta": -33.33333333333333,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 24,
+          "spread": 24,
+          "n": 3,
+          "delta": -33.33333333333333,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 28,
+          "spread": 28,
+          "n": 3,
+          "delta": -22.22222222222222,
+          "mark": ""
+        }
+      },
+      "relayout.back18Ms": {
+        "legacy": {
+          "med": 29.057874999940395,
+          "spread": 8.683666000026278,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 47.83104199997615,
+          "spread": 32.395166000002064,
+          "n": 3,
+          "delta": 64.60612484592994,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 21.477896000025794,
+          "spread": 14.590708000119776,
+          "n": 2,
+          "delta": -26.08579946031893,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 28.88170899997931,
+          "spread": 17.676084000151604,
+          "n": 3,
+          "delta": -0.6062590604490073,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 28.462416999973357,
+          "spread": 10.734416999970563,
+          "n": 3,
+          "delta": -2.0492138532781907,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 19.760541000054218,
+          "spread": 8.248917000018992,
+          "n": 3,
+          "delta": -31.995918489928282,
+          "mark": "✅"
+        }
+      },
+      "relayout.to14Ms": {
+        "legacy": {
+          "med": 20.29170799977146,
+          "spread": 7.766083000111394,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 44.50662499992177,
+          "spread": 18.477084000012837,
+          "n": 3,
+          "delta": 119.33405014709966,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 20.637770499975886,
+          "spread": 17.201625000103377,
+          "n": 2,
+          "delta": 1.7054380055553868,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 23.22791600006167,
+          "spread": 17.156457999954,
+          "n": 3,
+          "delta": 14.469989417959678,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 23.308666000026278,
+          "spread": 11.085582999978215,
+          "n": 3,
+          "delta": 14.86793521909933,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 21.23470799997449,
+          "spread": 17.38262599997688,
+          "n": 3,
+          "delta": 4.647218460928223,
+          "mark": ""
+        }
+      },
+      "relayout.to18Ms": {
+        "legacy": {
+          "med": 22.938958000042476,
+          "spread": 3.7227079999865964,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 47.589249999960884,
+          "spread": 40.432665999862365,
+          "n": 3,
+          "delta": 107.46038246319978,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 23.307499999995343,
+          "spread": 15.160750000039116,
+          "n": 2,
+          "delta": 1.6066204923178518,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 23.971625000005588,
+          "spread": 19.628207999980077,
+          "n": 3,
+          "delta": 4.501804310209732,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 19.821375000057742,
+          "spread": 11.824791999883018,
+          "n": 3,
+          "delta": -13.59077862202355,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 18.22216699994169,
+          "spread": 11.357208000030369,
+          "n": 3,
+          "delta": -20.562359458925947,
+          "mark": ""
+        }
+      },
+      "relayout.to24Ms": {
+        "legacy": {
+          "med": 22.838791999965906,
+          "spread": 10.85225100000389,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 50.22645900002681,
+          "spread": 65.26487499999348,
+          "n": 3,
+          "delta": 119.91731874479959,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 17.120270500076003,
+          "spread": 5.546541000017896,
+          "n": 2,
+          "delta": -25.038633829225464,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 30.669249999918975,
+          "spread": 16.049875000026077,
+          "n": 3,
+          "delta": 34.28578008838978,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 25.08870899991598,
+          "spread": 13.779417999903671,
+          "n": 3,
+          "delta": 9.851295987780055,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 19.698666999931447,
+          "spread": 12.084833999862894,
+          "n": 3,
+          "delta": -13.749085328327112,
+          "mark": ""
+        }
+      },
+      "turn.commitP50": {
+        "legacy": {
+          "med": 1.7447289999690838,
+          "spread": 0.24687500001164153,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 6.130686999997124,
+          "spread": 2.3255209999042563,
+          "n": 3,
+          "delta": 251.3833380488178,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 1.0796044999733567,
+          "spread": 0.7480839999625459,
+          "n": 2,
+          "delta": -38.12193756208058,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 1.3507920000120066,
+          "spread": 0.48352050001267344,
+          "n": 3,
+          "delta": -22.57869273474893,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 1.6781254999223165,
+          "spread": 0.23110400000587106,
+          "n": 3,
+          "delta": -3.8174123344053714,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 1.6611669999547303,
+          "spread": 0.47504149994347245,
+          "n": 3,
+          "delta": -4.789397093521931,
+          "mark": ""
+        }
+      },
+      "turn.commitP95": {
+        "legacy": {
+          "med": 2.7179792000213636,
+          "spread": 0.24268925007199815,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 9.376043900026703,
+          "spread": 1.4903501500666625,
+          "n": 3,
+          "delta": 244.9637841214166,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 2.0452260249934624,
+          "spread": 0.8822889500879685,
+          "n": 2,
+          "delta": -24.751961862791788,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 2.197314949973952,
+          "spread": 1.1131021999462956,
+          "n": 3,
+          "delta": -19.15630002037246,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 2.3759357500588516,
+          "spread": 0.3953251500497563,
+          "n": 3,
+          "delta": -12.58447636243219,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 2.68016845001839,
+          "spread": 0.2838911500177348,
+          "n": 3,
+          "delta": -1.3911346342413586,
+          "mark": ""
+        }
+      },
+      "turn.count": {
+        "legacy": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 50,
+          "spread": 0,
+          "n": 2,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      },
+      "turn.crossingLatencyMax": {
+        "legacy": {
+          "med": 20.871124999946915,
+          "spread": 3.994626000057906,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 28.07750000001397,
+          "spread": 12.467833000002429,
+          "n": 3,
+          "delta": 34.5279662695968,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 20.058500499930233,
+          "spread": 4.15133300004527,
+          "n": 2,
+          "delta": -3.8935347280932326,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 20.53258299990557,
+          "spread": 2.7122509999899194,
+          "n": 3,
+          "delta": -1.6220591848412786,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 19.161917000077665,
+          "spread": 3.013292000046931,
+          "n": 3,
+          "delta": -8.189342931315858,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 13.237791999941692,
+          "spread": 2.321667000069283,
+          "n": 3,
+          "delta": -36.57365379213932,
+          "mark": "✅"
+        }
+      },
+      "turn.crossingMisses": {
+        "legacy": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossings": {
+        "legacy": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 2,
+          "spread": 0,
+          "n": 2,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      },
+      "turn.latencyMax": {
+        "legacy": {
+          "med": 20.871124999946915,
+          "spread": 3.994626000057906,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 28.07750000001397,
+          "spread": 12.279415999888442,
+          "n": 3,
+          "delta": 34.5279662695968,
+          "mark": ""
+        },
+        "legacy+prerecord2": {
+          "med": 20.058500499930233,
+          "spread": 4.15133300004527,
+          "n": 2,
+          "delta": -3.8935347280932326,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 20.53258299990557,
+          "spread": 2.7122509999899194,
+          "n": 3,
+          "delta": -1.6220591848412786,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 19.161917000077665,
+          "spread": 2.0897499999264255,
+          "n": 3,
+          "delta": -8.189342931315858,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 22.565791999921203,
+          "spread": 2.6331240000436082,
+          "n": 3,
+          "delta": 8.119672513956955,
+          "mark": ""
+        }
+      },
+      "turn.latencyP50": {
+        "legacy": {
+          "med": 14.815562500036322,
+          "spread": 1.0736869999673218,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 18.585813000041526,
+          "spread": 2.0776670000632294,
+          "n": 3,
+          "delta": 25.447906550938992,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 14.803739750001114,
+          "spread": 1.376437500002794,
+          "n": 2,
+          "delta": -0.07979953535465652,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 13.684583500027657,
+          "spread": 2.0109374999883585,
+          "n": 3,
+          "delta": -7.633722985582844,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 14.339562500012107,
+          "spread": 0.03041750006377697,
+          "n": 3,
+          "delta": -3.2128378522452152,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 15.157583000021987,
+          "spread": 0.7086460000136867,
+          "n": 3,
+          "delta": 2.30852186668462,
+          "mark": ""
+        }
+      },
+      "turn.latencyP95": {
+        "legacy": {
+          "med": 17.242839699966133,
+          "spread": 1.5059168499137705,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 23.453356249979695,
+          "spread": 2.9371791000710807,
+          "n": 3,
+          "delta": 36.0179451765463,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 17.327164824982173,
+          "spread": 2.359995349892415,
+          "n": 2,
+          "delta": 0.48904430177011715,
+          "mark": ""
+        },
+        "legacy+cacheSmall": {
+          "med": 17.36804984995979,
+          "spread": 3.4983645500498817,
+          "n": 3,
+          "delta": 0.7261573625480128,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 17.24685449998942,
+          "spread": 1.0707020500674886,
+          "n": 3,
+          "delta": 0.02328386793096575,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 17.97015054996009,
+          "spread": 0.6409793499915395,
+          "n": 3,
+          "delta": 4.218045650539707,
+          "mark": ""
+        }
+      },
+      "turn.recordedPerTurn": {
+        "legacy": {
+          "med": 0.82,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "legacy+pageImage": {
+          "med": 1.64,
+          "spread": 0,
+          "n": 3,
+          "delta": 100,
+          "mark": "❌"
+        },
+        "legacy+prerecord2": {
+          "med": 0.04,
+          "spread": 0,
+          "n": 2,
+          "delta": -95.1219512195122,
+          "mark": "✅"
+        },
+        "legacy+cacheSmall": {
+          "med": 0.94,
+          "spread": 0,
+          "n": 3,
+          "delta": 14.634146341463413,
+          "mark": ""
+        },
+        "legacy+cacheLarge": {
+          "med": 0.8,
+          "spread": 0,
+          "n": 3,
+          "delta": -2.4390243902438913,
+          "mark": ""
+        },
+        "legacy+prefetchNearEnd": {
+          "med": 0.82,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "legacy": true,
+      "legacy+pageImage": true,
+      "legacy+prerecord2": true,
+      "legacy+cacheSmall": true,
+      "legacy+cacheLarge": true,
+      "legacy+prefetchNearEnd": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T18:46:10.516Z",
+    "platform": "android",
+    "osVersion": "34",
+    "dev": false,
+    "window": {
+      "width": 411.42857142857144,
+      "height": 914.2857142857143,
+      "readerHeight": 734.2857142857143
+    },
+    "config": {
+      "variants": [
+        "legacy",
+        "legacy+pageImage",
+        "legacy+prerecord2",
+        "legacy+cacheSmall",
+        "legacy+cacheLarge",
+        "legacy+prefetchNearEnd"
+      ],
+      "iterations": 3,
+      "phases": [
+        "reader"
+      ],
+      "label": "render"
+    },
+    "results": {
+      "legacy": {
+        "flags": {
+          "builderReuse": false,
+          "styleCache": false,
+          "fontResolution": "list",
+          "archiveIndex": "unzipFilter",
+          "xhtmlParser": "xmldom",
+          "pageSurface": "picture",
+          "prerecord": 0,
+          "maxLayouts": 3,
+          "maxPictures": 12,
+          "prefetchPolicy": "always"
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 34.381832999992184,
+              "turn.count": 50,
+              "turn.latencyP50": 15.705083000008017,
+              "turn.latencyP95": 18.524456249969077,
+              "turn.latencyMax": 19.69891599996481,
+              "turn.commitP50": 1.5661875000223517,
+              "turn.commitP95": 2.7179792000213636,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 19.69891599996481,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.655291500035673,
+              "frame.p95": 19.033509750000665,
+              "frame.max": 31.142875000019558,
+              "frame.over16pct": 18.454935622317596,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 49.914040999952704,
+              "nav.tocWarmMs": 2.500499999965541,
+              "nav.cfiRestoreMs": 24.33533399994485,
+              "relayout.to14Ms": 26.336583000025712,
+              "relayout.to18Ms": 24.492124999989755,
+              "relayout.to24Ms": 22.838791999965906,
+              "relayout.back18Ms": 29.057874999940395,
+              "reader.gcCount": 16,
+              "reader.gcMs": 9.367999999999967,
+              "reader.heapMB": 36,
+              "env.calibrationMs": 23.156457999954,
+              "native.pssAfter_readerMB": 185.3095703125,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 881,
+              "native.uiJankPct": 11.35,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 43.96795800002292,
+              "turn.count": 50,
+              "turn.latencyP50": 14.631396000040695,
+              "turn.latencyP95": 17.018539400055307,
+              "turn.latencyMax": 23.693542000022717,
+              "turn.commitP50": 1.7447289999690838,
+              "turn.commitP95": 2.6931188999617004,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 23.693542000022717,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.64324999996461,
+              "frame.p95": 18.804516999935732,
+              "frame.max": 34.45120799995493,
+              "frame.over16pct": 18.11023622047244,
+              "frame.over33pct": 0.07158196134574088,
+              "nav.tocColdMs": 34.05074999993667,
+              "nav.tocWarmMs": 0.5293339999625459,
+              "nav.cfiRestoreMs": 12.836374999955297,
+              "relayout.to14Ms": 18.57049999991432,
+              "relayout.to18Ms": 22.938958000042476,
+              "relayout.to24Ms": 31.08154199994169,
+              "relayout.back18Ms": 29.790750000043772,
+              "reader.gcCount": 15,
+              "reader.gcMs": 7.8840000000000146,
+              "reader.heapMB": 56,
+              "env.calibrationMs": 22.71945900004357,
+              "native.pssAfter_readerMB": 224.2314453125,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 884,
+              "native.uiJankPct": 9.5,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 30.830166000057943,
+              "turn.count": 50,
+              "turn.latencyP50": 14.815562500036322,
+              "turn.latencyP95": 17.242839699966133,
+              "turn.latencyMax": 20.871124999946915,
+              "turn.commitP50": 1.8130625000339933,
+              "turn.commitP95": 2.9358081500336985,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 20.871124999946915,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.615417000139132,
+              "frame.p95": 19.144949399936014,
+              "frame.max": 29.35216699994635,
+              "frame.over16pct": 19.112383679312813,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 35.95658399979584,
+              "nav.tocWarmMs": 1.2638749999459833,
+              "nav.cfiRestoreMs": 19.966875000158325,
+              "relayout.to14Ms": 20.29170799977146,
+              "relayout.to18Ms": 20.76941700000316,
+              "relayout.to24Ms": 20.229290999937803,
+              "relayout.back18Ms": 21.107084000017494,
+              "reader.gcCount": 15,
+              "reader.gcMs": 10.877000000000066,
+              "reader.heapMB": 28,
+              "env.calibrationMs": 24.09533299994655,
+              "native.pssAfter_readerMB": 187.8330078125,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 868,
+              "native.uiJankPct": 11.64,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 15
+            }
+          }
+        ],
+        "excludedRuns": []
+      },
+      "legacy+pageImage": {
+        "flags": {
+          "builderReuse": false,
+          "styleCache": false,
+          "fontResolution": "list",
+          "archiveIndex": "unzipFilter",
+          "xhtmlParser": "xmldom",
+          "pageSurface": "image",
+          "prerecord": 0,
+          "maxLayouts": 3,
+          "maxPictures": 12,
+          "prefetchPolicy": "always"
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 33.34854199993424,
+              "turn.count": 50,
+              "turn.latencyP50": 18.72081300005084,
+              "turn.latencyP95": 24.08002545002382,
+              "turn.latencyMax": 28.07750000001397,
+              "turn.commitP50": 6.309187499980908,
+              "turn.commitP95": 9.799049850035226,
+              "turn.recordedPerTurn": 1.64,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 28.07750000001397,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.642665999999736,
+              "frame.p95": 18.915843749971827,
+              "frame.max": 37.10245800006669,
+              "frame.over16pct": 17.263610315186245,
+              "frame.over33pct": 0.07163323782234957,
+              "nav.tocColdMs": 28.531625000061467,
+              "nav.tocWarmMs": 2.4172920000273734,
+              "nav.cfiRestoreMs": 28.54637500003446,
+              "relayout.to14Ms": 41.243374999961816,
+              "relayout.to18Ms": 47.589249999960884,
+              "relayout.to24Ms": 50.22645900002681,
+              "relayout.back18Ms": 47.83104199997615,
+              "reader.gcCount": 147,
+              "reader.gcMs": 55.90299999999981,
+              "reader.heapMB": 16,
+              "env.calibrationMs": 23.611625000019558,
+              "native.pssAfter_readerMB": 166.7607421875,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 899,
+              "native.uiJankPct": 9.01,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 37.25500000000466,
+              "turn.count": 50,
+              "turn.latencyP50": 18.585813000041526,
+              "turn.latencyP95": 23.453356249979695,
+              "turn.latencyMax": 37.26075000001583,
+              "turn.commitP50": 6.130686999997124,
+              "turn.commitP95": 9.376043900026703,
+              "turn.recordedPerTurn": 1.64,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 30.233416999923065,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.641354500025045,
+              "frame.p95": 19.184864749928238,
+              "frame.max": 38.68895799992606,
+              "frame.over16pct": 18.19484240687679,
+              "frame.over33pct": 0.07163323782234957,
+              "nav.tocColdMs": 41.64287499990314,
+              "nav.tocWarmMs": 2.4764580000191927,
+              "nav.cfiRestoreMs": 40.25666600000113,
+              "relayout.to14Ms": 44.50662499992177,
+              "relayout.to18Ms": 31.244667000020854,
+              "relayout.to24Ms": 41.1388750000624,
+              "relayout.back18Ms": 39.915292000048794,
+              "reader.gcCount": 143,
+              "reader.gcMs": 69.50700000000006,
+              "reader.heapMB": 24,
+              "env.calibrationMs": 22.99445800005924,
+              "native.pssAfter_readerMB": 172.9814453125,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 890,
+              "native.uiJankPct": 9.44,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 56.134874999988824,
+              "turn.count": 50,
+              "turn.latencyP50": 16.64314599998761,
+              "turn.latencyP95": 21.14284634995274,
+              "turn.latencyMax": 24.98133400012739,
+              "turn.commitP50": 3.9836665000766516,
+              "turn.commitP95": 8.308699699968564,
+              "turn.recordedPerTurn": 1.64,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 17.765583999920636,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66979100019671,
+              "frame.p95": 19.11351639991626,
+              "frame.max": 41.67791600013152,
+              "frame.over16pct": 17.96707229778096,
+              "frame.over33pct": 0.07158196134574088,
+              "nav.tocColdMs": 57.136124999960884,
+              "nav.tocWarmMs": 0.7988750000949949,
+              "nav.cfiRestoreMs": 54.35779200005345,
+              "relayout.to14Ms": 59.72045899997465,
+              "relayout.to18Ms": 71.67733299988322,
+              "relayout.to24Ms": 106.40375000005588,
+              "relayout.back18Ms": 72.31045800005086,
+              "reader.gcCount": 145,
+              "reader.gcMs": 69.04400000000032,
+              "reader.heapMB": 16,
+              "env.calibrationMs": 29.212083999998868,
+              "native.pssAfter_readerMB": 165.5595703125,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 881,
+              "native.uiJankPct": 13.17,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 32,
+              "native.gpuP50": 16
+            }
+          }
+        ],
+        "excludedRuns": []
+      },
+      "legacy+prerecord2": {
+        "flags": {
+          "builderReuse": false,
+          "styleCache": false,
+          "fontResolution": "list",
+          "archiveIndex": "unzipFilter",
+          "xhtmlParser": "xmldom",
+          "pageSurface": "picture",
+          "prerecord": 2,
+          "maxLayouts": 3,
+          "maxPictures": 12,
+          "prefetchPolicy": "always"
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 28.411290999967605,
+              "turn.count": 50,
+              "turn.latencyP50": 14.115520999999717,
+              "turn.latencyP95": 16.147167150035965,
+              "turn.latencyMax": 17.982833999907598,
+              "turn.commitP50": 0.7055624999920838,
+              "turn.commitP95": 1.604081549949478,
+              "turn.recordedPerTurn": 0.04,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 17.982833999907598,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.674041499965824,
+              "frame.p95": 19.018656000029296,
+              "frame.max": 31.176458000089042,
+              "frame.over16pct": 17.120343839541547,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 31.754791000043042,
+              "nav.tocWarmMs": 0.7066670000785962,
+              "nav.cfiRestoreMs": 15.6632910000626,
+              "relayout.to14Ms": 12.036957999924198,
+              "relayout.to18Ms": 15.727124999975786,
+              "relayout.to24Ms": 14.347000000067055,
+              "relayout.back18Ms": 14.182541999965906,
+              "reader.gcCount": 15,
+              "reader.gcMs": 8.223000000000013,
+              "reader.heapMB": 16,
+              "env.calibrationMs": 22.64904199994635,
+              "native.pssAfter_readerMB": 167.2763671875,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 869,
+              "native.uiJankPct": 10.59,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 39.53737499995623,
+              "turn.count": 50,
+              "turn.latencyP50": 15.49195850000251,
+              "turn.latencyP95": 18.50716249992838,
+              "turn.latencyMax": 22.134166999952868,
+              "turn.commitP50": 1.4536464999546297,
+              "turn.commitP95": 2.4863705000374465,
+              "turn.recordedPerTurn": 0.04,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 22.134166999952868,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.652520999952685,
+              "frame.p95": 18.80164625000907,
+              "frame.max": 31.541250000009313,
+              "frame.over16pct": 16.83381088825215,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 46.06245800002944,
+              "nav.tocWarmMs": 2.635958999977447,
+              "nav.cfiRestoreMs": 27.242207999923266,
+              "relayout.to14Ms": 29.238583000027575,
+              "relayout.to18Ms": 30.8878750000149,
+              "relayout.to24Ms": 19.89354100008495,
+              "relayout.back18Ms": 28.77325000008568,
+              "reader.gcCount": 15,
+              "reader.gcMs": 8.333000000000027,
+              "reader.heapMB": 40,
+              "env.calibrationMs": 23.92479199997615,
+              "native.pssAfter_readerMB": 200.3134765625,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 888,
+              "native.uiJankPct": 10.25,
+              "native.uiFrameP50": 17,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 15
+            }
+          }
+        ],
+        "excludedRuns": [
+          3
+        ]
+      },
+      "legacy+cacheSmall": {
+        "flags": {
+          "builderReuse": false,
+          "styleCache": false,
+          "fontResolution": "list",
+          "archiveIndex": "unzipFilter",
+          "xhtmlParser": "xmldom",
+          "pageSurface": "picture",
+          "prerecord": 0,
+          "maxLayouts": 3,
+          "maxPictures": 6,
+          "prefetchPolicy": "always"
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 53.36175000004005,
+              "turn.count": 50,
+              "turn.latencyP50": 13.684583500027657,
+              "turn.latencyP95": 15.872973099979571,
+              "turn.latencyMax": 20.652833999949507,
+              "turn.commitP50": 0.9592710000579245,
+              "turn.commitP95": 2.142472800024552,
+              "turn.recordedPerTurn": 0.94,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 20.652833999949507,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66202049999265,
+              "frame.p95": 18.874124499969184,
+              "frame.max": 25.377790999948047,
+              "frame.over16pct": 17.550143266475644,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 28.723500000080094,
+              "nav.tocWarmMs": 0.647374999942258,
+              "nav.cfiRestoreMs": 12.70366700005252,
+              "relayout.to14Ms": 11.319207999971695,
+              "relayout.to18Ms": 12.335209000040777,
+              "relayout.to24Ms": 16.354749999940395,
+              "relayout.back18Ms": 12.912415999919176,
+              "reader.gcCount": 16,
+              "reader.gcMs": 7.293000000000035,
+              "reader.heapMB": 20,
+              "env.calibrationMs": 22.96295800001826,
+              "native.pssAfter_readerMB": 168.3359375,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 872,
+              "native.uiJankPct": 10.78,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 32.264166000066325,
+              "turn.count": 50,
+              "turn.latencyP50": 15.591291999968234,
+              "turn.latencyP95": 19.371337650029453,
+              "turn.latencyMax": 20.53258299990557,
+              "turn.commitP50": 1.442791500070598,
+              "turn.commitP95": 3.2555749999708476,
+              "turn.recordedPerTurn": 0.94,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 20.53258299990557,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.62450000003446,
+              "frame.p95": 19.24415809996426,
+              "frame.max": 27.889041000045836,
+              "frame.over16pct": 17.56272401433692,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 45.34591699996963,
+              "nav.tocWarmMs": 2.8660000000381842,
+              "nav.cfiRestoreMs": 26.91725000005681,
+              "relayout.to14Ms": 28.475665999925695,
+              "relayout.to18Ms": 31.963417000020854,
+              "relayout.to24Ms": 32.40462499996647,
+              "relayout.back18Ms": 28.88170899997931,
+              "reader.gcCount": 15,
+              "reader.gcMs": 9.232999999999976,
+              "reader.heapMB": 44,
+              "env.calibrationMs": 22.622332999948412,
+              "native.pssAfter_readerMB": 206.0869140625,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 888,
+              "native.uiJankPct": 9.46,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 38.89229200000409,
+              "turn.count": 50,
+              "turn.latencyP50": 13.580354499979876,
+              "turn.latencyP95": 17.36804984995979,
+              "turn.latencyMax": 17.940582999959588,
+              "turn.commitP50": 1.3507920000120066,
+              "turn.commitP95": 2.197314949973952,
+              "turn.recordedPerTurn": 0.94,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 17.940582999959588,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.648374999989755,
+              "frame.p95": 19.33196720001288,
+              "frame.max": 27.698958999942988,
+              "frame.over16pct": 16.893342877594847,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 41.580208999919705,
+              "nav.tocWarmMs": 1.110666999942623,
+              "nav.cfiRestoreMs": 21.917958000092767,
+              "relayout.to14Ms": 23.22791600006167,
+              "relayout.to18Ms": 23.971625000005588,
+              "relayout.to24Ms": 30.669249999918975,
+              "relayout.back18Ms": 30.58850000007078,
+              "reader.gcCount": 15,
+              "reader.gcMs": 10.622000000000014,
+              "reader.heapMB": 24,
+              "env.calibrationMs": 22.499833000008948,
+              "native.pssAfter_readerMB": 176.94921875,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 878,
+              "native.uiJankPct": 10.25,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          }
+        ],
+        "excludedRuns": []
+      },
+      "legacy+cacheLarge": {
+        "flags": {
+          "builderReuse": false,
+          "styleCache": false,
+          "fontResolution": "list",
+          "archiveIndex": "unzipFilter",
+          "xhtmlParser": "xmldom",
+          "pageSurface": "picture",
+          "prerecord": 0,
+          "maxLayouts": 5,
+          "maxPictures": 24,
+          "prefetchPolicy": "always"
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 27.417917000013404,
+              "turn.count": 50,
+              "turn.latencyP50": 14.338395499973558,
+              "turn.latencyP95": 17.24685449998942,
+              "turn.latencyMax": 18.648625000030734,
+              "turn.commitP50": 1.6781254999223165,
+              "turn.commitP95": 2.68415465002763,
+              "turn.recordedPerTurn": 0.8,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 17.725082999910228,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.646542000002228,
+              "frame.p95": 19.164600199996496,
+              "frame.max": 23.641499999910593,
+              "frame.over16pct": 17.537580529706513,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 45.62095800007228,
+              "nav.tocWarmMs": 2.6943329999921843,
+              "nav.cfiRestoreMs": 28.366417000070214,
+              "relayout.to14Ms": 23.308666000026278,
+              "relayout.to18Ms": 19.175708000082523,
+              "relayout.to24Ms": 25.08870899991598,
+              "relayout.back18Ms": 28.462416999973357,
+              "reader.gcCount": 14,
+              "reader.gcMs": 7.862000000000023,
+              "reader.heapMB": 24,
+              "env.calibrationMs": 23.732499999925494,
+              "native.pssAfter_readerMB": 180.55859375,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 883,
+              "native.uiJankPct": 10.19,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 39.42350000003353,
+              "turn.count": 50,
+              "turn.latencyP50": 14.368813000037335,
+              "turn.latencyP95": 17.79131265001488,
+              "turn.latencyMax": 20.73837499995716,
+              "turn.commitP50": 1.7128125000162981,
+              "turn.commitP95": 2.2888294999778735,
+              "turn.recordedPerTurn": 0.8,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 20.73837499995716,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.63147950003622,
+              "frame.p95": 19.121812250028597,
+              "frame.max": 38.42220799997449,
+              "frame.over16pct": 19.412607449856733,
+              "frame.over33pct": 0.07163323782234957,
+              "nav.tocColdMs": 38.56241700006649,
+              "nav.tocWarmMs": 2.8116670000599697,
+              "nav.cfiRestoreMs": 15.799083999940194,
+              "relayout.to14Ms": 29.722457999945618,
+              "relayout.to18Ms": 31.00049999996554,
+              "relayout.to24Ms": 33.375333999982104,
+              "relayout.back18Ms": 30.01824999996461,
+              "reader.gcCount": 15,
+              "reader.gcMs": 9.660000000000025,
+              "reader.heapMB": 48,
+              "env.calibrationMs": 23.42229200003203,
+              "native.pssAfter_readerMB": 207.3076171875,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 886,
+              "native.uiJankPct": 9.93,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 50.461125000030734,
+              "turn.count": 50,
+              "turn.latencyP50": 14.339562500012107,
+              "turn.latencyP95": 16.720610599947392,
+              "turn.latencyMax": 19.161917000077665,
+              "turn.commitP50": 1.481708500010427,
+              "turn.commitP95": 2.3759357500588516,
+              "turn.recordedPerTurn": 0.8,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 19.161917000077665,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.662417000043206,
+              "frame.p95": 19.16645000006538,
+              "frame.max": 28.23083300003782,
+              "frame.over16pct": 17.39441660701503,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 39.10933300002944,
+              "nav.tocWarmMs": 2.190249999985099,
+              "nav.cfiRestoreMs": 19.74666599999182,
+              "relayout.to14Ms": 18.636874999967404,
+              "relayout.to18Ms": 19.821375000057742,
+              "relayout.to24Ms": 19.595916000078432,
+              "relayout.back18Ms": 19.283832999994047,
+              "reader.gcCount": 15,
+              "reader.gcMs": 9.512000000000057,
+              "reader.heapMB": 24,
+              "env.calibrationMs": 23.874333000043407,
+              "native.pssAfter_readerMB": 175.599609375,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 881,
+              "native.uiJankPct": 11.12,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 16
+            }
+          }
+        ],
+        "excludedRuns": []
+      },
+      "legacy+prefetchNearEnd": {
+        "flags": {
+          "builderReuse": false,
+          "styleCache": false,
+          "fontResolution": "list",
+          "archiveIndex": "unzipFilter",
+          "xhtmlParser": "xmldom",
+          "pageSurface": "picture",
+          "prerecord": 0,
+          "maxLayouts": 3,
+          "maxPictures": 12,
+          "prefetchPolicy": "nearEnd"
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 42.40537499997299,
+              "turn.count": 50,
+              "turn.latencyP50": 15.287459000013769,
+              "turn.latencyP95": 18.118183700036024,
+              "turn.latencyMax": 24.947249999968335,
+              "turn.commitP50": 1.3762295000487939,
+              "turn.commitP95": 2.68016845001839,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 15.286209000041708,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.655437499983236,
+              "frame.p95": 18.857625250064302,
+              "frame.max": 37.157416000030935,
+              "frame.over16pct": 17.693409742120345,
+              "frame.over33pct": 0.07163323782234957,
+              "nav.tocColdMs": 25.04837500001304,
+              "nav.tocWarmMs": 1.5490839999401942,
+              "nav.cfiRestoreMs": 19.0907920000609,
+              "relayout.to14Ms": 12.19254100008402,
+              "relayout.to18Ms": 16.91287499992177,
+              "relayout.to24Ms": 17.377833000035025,
+              "relayout.back18Ms": 19.760541000054218,
+              "reader.gcCount": 11,
+              "reader.gcMs": 6.932999999999993,
+              "reader.heapMB": 28,
+              "env.calibrationMs": 23.578166999970563,
+              "native.pssAfter_readerMB": 172.90625,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 871,
+              "native.uiJankPct": 10.56,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 15
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 38.713292000000365,
+              "turn.count": 50,
+              "turn.latencyP50": 14.578813000000082,
+              "turn.latencyP95": 17.477204350044484,
+              "turn.latencyMax": 22.314125999924727,
+              "turn.commitP50": 1.6611669999547303,
+              "turn.commitP95": 2.4288795000058596,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 13.237791999941692,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.645687499956694,
+              "frame.p95": 19.186916750011733,
+              "frame.max": 37.361083000083454,
+              "frame.over16pct": 17.693409742120345,
+              "frame.over33pct": 0.07163323782234957,
+              "nav.tocColdMs": 32.351707999943756,
+              "nav.tocWarmMs": 2.338333999970928,
+              "nav.cfiRestoreMs": 22.384167000069283,
+              "relayout.to14Ms": 29.5751670000609,
+              "relayout.to18Ms": 28.270082999952137,
+              "relayout.to24Ms": 29.46266699989792,
+              "relayout.back18Ms": 26.0892500000773,
+              "reader.gcCount": 11,
+              "reader.gcMs": 7.5470000000000255,
+              "reader.heapMB": 52,
+              "env.calibrationMs": 23.67508399998769,
+              "native.pssAfter_readerMB": 214.5517578125,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 885,
+              "native.uiJankPct": 9.38,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 15
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 44.15433299995493,
+              "turn.count": 50,
+              "turn.latencyP50": 15.157583000021987,
+              "turn.latencyP95": 17.97015054996009,
+              "turn.latencyMax": 22.565791999921203,
+              "turn.commitP50": 1.8512709999922663,
+              "turn.commitP95": 2.7127706500235944,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 12.964541999972425,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.625416499970015,
+              "frame.p95": 19.158697749953717,
+              "frame.max": 31.244834000011906,
+              "frame.over16pct": 17.048710601719197,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 30.029916999978013,
+              "nav.tocWarmMs": 1.2713339999318123,
+              "nav.cfiRestoreMs": 17.663958999910392,
+              "relayout.to14Ms": 21.23470799997449,
+              "relayout.to18Ms": 18.22216699994169,
+              "relayout.to24Ms": 19.698666999931447,
+              "relayout.back18Ms": 17.84033300005831,
+              "reader.gcCount": 11,
+              "reader.gcMs": 8.019000000000062,
+              "reader.heapMB": 24,
+              "env.calibrationMs": 23.83491600002162,
+              "native.pssAfter_readerMB": 180.9111328125,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 870,
+              "native.uiJankPct": 10.57,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 15
+            }
+          }
+        ],
+        "excludedRuns": []
+      }
+    }
+  },
+  "samples": [
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 139.0400390625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 164.330078125,
+      "graphicsMB": 0,
+      "uiFrames": 898,
+      "uiJankPct": 9.8,
+      "uiFrameP50": 17,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 15
+    },
+    {
+      "variant": "legacy+pageImage",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 154.7978515625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+pageImage",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 156.8212890625,
+      "graphicsMB": 0,
+      "uiFrames": 893,
+      "uiJankPct": 9.29,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+prerecord2",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 147.1962890625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+prerecord2",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 164.4033203125,
+      "graphicsMB": 0,
+      "uiFrames": 891,
+      "uiJankPct": 9.43,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+cacheSmall",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 155.1455078125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+cacheSmall",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 166.802734375,
+      "graphicsMB": 0,
+      "uiFrames": 878,
+      "uiJankPct": 10.71,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+cacheLarge",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 166.298828125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+cacheLarge",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 180.3935546875,
+      "graphicsMB": 0,
+      "uiFrames": 882,
+      "uiJankPct": 10.43,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+prefetchNearEnd",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 173.4365234375,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+prefetchNearEnd",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 182.39453125,
+      "graphicsMB": 0,
+      "uiFrames": 875,
+      "uiJankPct": 11.09,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+pageImage",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 174.89453125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+pageImage",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 166.7607421875,
+      "graphicsMB": 0,
+      "uiFrames": 899,
+      "uiJankPct": 9.01,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+prerecord2",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 156.2412109375,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+prerecord2",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 167.2763671875,
+      "graphicsMB": 0,
+      "uiFrames": 869,
+      "uiJankPct": 10.59,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+cacheSmall",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 154.2255859375,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+cacheSmall",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 168.3359375,
+      "graphicsMB": 0,
+      "uiFrames": 872,
+      "uiJankPct": 10.78,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+cacheLarge",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 167.2890625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+cacheLarge",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 180.55859375,
+      "graphicsMB": 0,
+      "uiFrames": 883,
+      "uiJankPct": 10.19,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+prefetchNearEnd",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 171.6787109375,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+prefetchNearEnd",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 172.90625,
+      "graphicsMB": 0,
+      "uiFrames": 871,
+      "uiJankPct": 10.56,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 15
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 174.9736328125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 185.3095703125,
+      "graphicsMB": 0,
+      "uiFrames": 881,
+      "uiJankPct": 11.35,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+prerecord2",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 182.8642578125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+prerecord2",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 200.3134765625,
+      "graphicsMB": 0,
+      "uiFrames": 888,
+      "uiJankPct": 10.25,
+      "uiFrameP50": 17,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 15
+    },
+    {
+      "variant": "legacy+cacheSmall",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 192.6455078125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+cacheSmall",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 206.0869140625,
+      "graphicsMB": 0,
+      "uiFrames": 888,
+      "uiJankPct": 9.46,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+cacheLarge",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 196.2900390625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+cacheLarge",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 207.3076171875,
+      "graphicsMB": 0,
+      "uiFrames": 886,
+      "uiJankPct": 9.93,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+prefetchNearEnd",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 199.5380859375,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+prefetchNearEnd",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 214.5517578125,
+      "graphicsMB": 0,
+      "uiFrames": 885,
+      "uiJankPct": 9.38,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 15
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 205.6337890625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 224.2314453125,
+      "graphicsMB": 0,
+      "uiFrames": 884,
+      "uiJankPct": 9.5,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+pageImage",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 214.6494140625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+pageImage",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 172.9814453125,
+      "graphicsMB": 0,
+      "uiFrames": 890,
+      "uiJankPct": 9.44,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+cacheSmall",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 162.6923828125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+cacheSmall",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 176.94921875,
+      "graphicsMB": 0,
+      "uiFrames": 878,
+      "uiJankPct": 10.25,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+cacheLarge",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 165.60546875,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+cacheLarge",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 175.599609375,
+      "graphicsMB": 0,
+      "uiFrames": 881,
+      "uiJankPct": 11.12,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+prefetchNearEnd",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 166.919921875,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+prefetchNearEnd",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 180.9111328125,
+      "graphicsMB": 0,
+      "uiFrames": 870,
+      "uiJankPct": 10.57,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 15
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 172.5048828125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 187.8330078125,
+      "graphicsMB": 0,
+      "uiFrames": 868,
+      "uiJankPct": 11.64,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 15
+    },
+    {
+      "variant": "legacy+pageImage",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 179.9306640625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+pageImage",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 165.5595703125,
+      "graphicsMB": 0,
+      "uiFrames": 881,
+      "uiJankPct": 13.17,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 32,
+      "gpuP50": 16
+    },
+    {
+      "variant": "legacy+prerecord2",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 171.3603515625,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "legacy+prerecord2",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 168.0712890625,
+      "graphicsMB": 0,
+      "uiFrames": 918,
+      "uiJankPct": 18.3,
+      "uiFrameP50": 17,
+      "uiFrameP90": 25,
+      "uiFrameP99": 40,
+      "gpuP50": 15
+    }
+  ]
+}

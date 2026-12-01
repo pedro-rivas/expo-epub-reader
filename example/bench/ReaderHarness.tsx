@@ -23,6 +23,8 @@ const TURN_INTERVAL_MS = 450;
 interface Props {
   book: Book;
   flags: Partial<ExperimentFlags>;
+  /** Also run the scrolled-flow section (scroll performance + mode-switch drift). */
+  scroll?: boolean;
   height: number;
   onDone: (metrics: Metrics) => void;
   onError: (e: unknown) => void;
@@ -30,9 +32,10 @@ interface Props {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function ReaderHarness({ book, flags, height, onDone, onError }: Props) {
+export function ReaderHarness({ book, flags, height, onDone, onError, scroll }: Props) {
   const reader = useRef<EpubReaderRef>(null);
   const [fontSize, setFontSize] = useState(18);
+  const [flow, setFlow] = useState<'paginated' | 'scrolled'>('paginated');
   const metrics = useRef<{ t: number; m: Metric }[]>([]);
   const waiters = useRef<((loc: ReaderLocation) => void)[]>([]);
   const started = useRef(false);
@@ -142,11 +145,102 @@ export function ReaderHarness({ book, flags, height, onDone, onError }: Props) {
       await sleep(300);
     }
 
+    if (scroll) Object.assign(out, await runScroll());
+
     const gc1 = hermes();
     out['reader.gcCount'] = gc1.gcCount - gc0.gcCount;
     out['reader.gcMs'] = gc1.gcMs - gc0.gcMs;
     out['reader.heapMB'] = gc1.heapMB;
     onDone(out);
+  };
+
+  /** Scrolled flow: scroll performance, then paged↔scrolled round trips (must not drift). */
+  const runScroll = async (): Promise<Metrics> => {
+    const out: Metrics = {};
+    let current: 'paginated' | 'scrolled' = 'paginated';
+    const switchTo = async (f: 'paginated' | 'scrolled') => {
+      if (f === current) throw new Error(`harness: already in ${f}`);
+      current = f;
+      const t0 = perfNow();
+      const w = nextLocation(6000);
+      setFlow(f);
+      const loc = await w;
+      const ms = perfNow() - t0;
+      await sleep(400); // let prepends / prefetch settle
+      return { loc: lastLoc.current ?? loc, ms };
+    };
+
+    // ---- scroll performance --------------------------------------------------------
+    await switchTo('scrolled');
+    const startSection = lastLoc.current?.sectionIndex ?? 0;
+    const t0 = perfNow();
+    const frames = frameMonitor();
+    for (let i = 0; i < 20; i++) {
+      reader.current?.next();
+      await sleep(350);
+    }
+    const f = frames.stop();
+    const t1 = perfNow();
+    const tiles = between(t0, t1, ['tile']).map((x) => x.m.ms);
+    Object.assign(out, {
+      'scroll.frameP95': f.p95,
+      'scroll.frameMax': f.max,
+      'scroll.over16pct': f.over16pct,
+      'scroll.over33pct': f.over33pct,
+      'scroll.tilesRecorded': tiles.length,
+      'scroll.tileP50': median(tiles),
+      'scroll.tileP95': quantile(tiles, 0.95),
+      'scroll.chaptersCrossed': (lastLoc.current?.sectionIndex ?? startSection) - startSection,
+    });
+
+    // ---- mode-switch round trips: the reading position must not move ----------------
+    let drift = 0;
+    let trips = 0;
+    const switchMs: number[] = [];
+    const roundTrip = async (from: 'paginated' | 'scrolled') => {
+      const other = from === 'paginated' ? 'scrolled' : 'paginated';
+      const start = lastLoc.current!;
+      for (let i = 0; i < 2; i++) {
+        const a = await switchTo(other);
+        const b = await switchTo(from);
+        switchMs.push(a.ms, b.ms);
+        trips++;
+        const end = lastLoc.current!;
+        if (end.cfi !== start.cfi || end.sectionIndex !== start.sectionIndex) {
+          drift++;
+          // eslint-disable-next-line no-console
+          console.log(`[perf] ${JSON.stringify({ tag: 'drift', from, start: start.cfi, end: end.cfi })}`);
+        }
+      }
+    };
+    // 1) mid-chapter, starting from scrolled (we are mid-scroll now)
+    await roundTrip('scrolled');
+    // 2) chapter start, starting from paginated
+    await switchTo('paginated');
+    let w = nextLocation();
+    await reader.current?.display(Math.min(book.spine.length - 1, (lastLoc.current?.sectionIndex ?? 0) + 1));
+    await w;
+    await sleep(400);
+    await roundTrip('paginated');
+    // 3) near a chapter end: first page of the next chapter, then one page back
+    w = nextLocation();
+    await reader.current?.display(Math.min(book.spine.length - 1, (lastLoc.current?.sectionIndex ?? 0) + 1));
+    await w;
+    await sleep(400);
+    w = nextLocation();
+    reader.current?.prev();
+    await w;
+    await sleep(500);
+    await roundTrip('paginated');
+    await switchTo('scrolled');
+    await roundTrip('scrolled');
+    await switchTo('paginated');
+
+    out['mode.roundTrips'] = trips;
+    out['mode.switchDriftCount'] = drift;
+    out['mode.switchMsP50'] = median(switchMs);
+    out['mode.switchMsMax'] = Math.max(...switchMs);
+    return out;
   };
 
   useEffect(() => () => {
@@ -159,6 +253,7 @@ export function ReaderHarness({ book, flags, height, onDone, onError }: Props) {
         ref={reader}
         book={book}
         theme={{ fontSize }}
+        flow={flow}
         experimental={flags}
         initialLocation={6}
         onMetric={(m) => metrics.current.push({ t: perfNow(), m })}

@@ -1,0 +1,100 @@
+/**
+ * Continuous (scrolled) arrangement of measured blocks: one tall strip per chapter.
+ * Pure — the counterpart of `paginate()` for scroll mode. Offsets are relative to the
+ * top of the chapter's content area (theme margins are added by ChapterLayout).
+ */
+import type { MeasuredBlock, PagePosition } from './paginator';
+
+export interface Flow {
+  /** Top of each block in the strip. */
+  tops: number[];
+  /** Total strip height. */
+  height: number;
+}
+
+/** Stack blocks with the same collapsed-margin rule as the paginator. */
+export function flowLayout(blocks: MeasuredBlock[]): Flow {
+  const tops: number[] = [];
+  let y = 0;
+  let prevMarginBottom = 0;
+  blocks.forEach((b, i) => {
+    const gap = i === 0 ? 0 : Math.max(prevMarginBottom, b.marginTop);
+    const top = y + gap;
+    tops.push(top);
+    y = top + b.height;
+    prevMarginBottom = b.marginBottom;
+  });
+  return { tops, height: y };
+}
+
+/** Index of the last block whose top is <= y (binary search). */
+function blockAtY(flow: Flow, y: number): number {
+  let lo = 0;
+  let hi = flow.tops.length - 1;
+  if (hi < 0) return -1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (flow.tops[mid] <= y) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+const EPS = 0.5;
+
+/**
+ * The first line that starts at or below `y` (a line cut off at the top of the viewport
+ * is skipped, so the anchor is the first fully visible line).
+ */
+export function positionAtY(flow: Flow, blocks: MeasuredBlock[], y: number): PagePosition {
+  if (!blocks.length) return { block: 0, index: 0 };
+  if (y <= 0) return { block: 0, index: 0 };
+  let b = Math.max(0, blockAtY(flow, y));
+  for (; b < blocks.length; b++) {
+    const block = blocks[b];
+    const top = flow.tops[b];
+    if (block.lines && block.lines.length) {
+      for (const line of block.lines) {
+        if (top + line.top >= y - EPS) return { block: b, index: line.start };
+      }
+    } else if (top >= y - EPS) {
+      return { block: b, index: 0 };
+    }
+  }
+  // past the last line: anchor to the last line of the chapter
+  const last = blocks.length - 1;
+  const lines = blocks[last].lines;
+  return { block: last, index: lines && lines.length ? lines[lines.length - 1].start : 0 };
+}
+
+/** Top of the line containing `pos` (or of the block, for atomic blocks). */
+export function yForPosition(flow: Flow, blocks: MeasuredBlock[], pos: PagePosition): number {
+  const b = Math.min(Math.max(0, pos.block), blocks.length - 1);
+  if (b < 0) return 0;
+  const top = flow.tops[b];
+  const lines = blocks[b].lines;
+  if (!lines || !lines.length) return top;
+  let line = lines[0];
+  for (const l of lines) {
+    if (l.start <= pos.index) line = l;
+    else break;
+  }
+  return top + line.top;
+}
+
+/** Number of fixed-height tiles needed to cover `height`. */
+export function tileCount(height: number, tileHeight: number): number {
+  return Math.max(1, Math.ceil(height / Math.max(1, tileHeight)));
+}
+
+/** Blocks whose box intersects [y0, y1). */
+export function blocksInRange(flow: Flow, blocks: MeasuredBlock[], y0: number, y1: number): number[] {
+  const out: number[] = [];
+  let b = Math.max(0, blockAtY(flow, y0));
+  for (; b < blocks.length; b++) {
+    const top = flow.tops[b];
+    if (top >= y1) break;
+    if (top + blocks[b].height > y0) out.push(b);
+  }
+  return out;
+}

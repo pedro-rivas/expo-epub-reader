@@ -19,6 +19,8 @@ export type MetricName =
   | 'resolve'
   /** Rasterizing one page to an image (pageSurface: 'image'). */
   | 'pageImage'
+  /** Recording one scroll tile (scrolled flow). */
+  | 'tile'
   /** DOM → content blocks. */
   | 'blocks'
   /** Decoding the chapter's images. */

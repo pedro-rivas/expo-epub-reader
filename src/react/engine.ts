@@ -13,6 +13,7 @@ import { isAbsoluteUrl, splitFragment } from '../core/utils/path';
 import { layoutExperimentKey, resolveExperiments, type ExperimentFlags } from '../experiments';
 import { disposeLater } from '../layout/dispose';
 import { ImageCache } from '../layout/images';
+import type { PagePosition } from '../layout/paginator';
 import { layoutKey, type ReaderTheme } from '../layout/theme';
 import { ChapterLayout, layoutChapter } from '../layout/typesetter';
 import { now, type Metric, type MetricListener } from '../perf';
@@ -48,6 +49,8 @@ export interface ResolvedTarget {
   section: number;
   /** Page index inside the section, or -1 for "last page". */
   page: number;
+  /** Exact block/char position of the target (used by the scrolled flow). */
+  pos?: PagePosition;
 }
 
 /** Location reported to the app. */
@@ -229,7 +232,7 @@ export class ReaderEngine {
       this.ready.delete(evict);
       this.layouts.delete(evict);
       for (const [k, d] of this.pictures) {
-        if (k.startsWith(`${evict}:`)) {
+        if (k.startsWith(`${evict}:`) || k.startsWith(`t:${evict}:`)) {
           disposeLater(d.picture, d.image);
           this.pictures.delete(k);
         }
@@ -333,6 +336,54 @@ export class ReaderEngine {
     };
   }
 
+  /** Scroll tile `k` (strip range [k·h, (k+1)·h)) of a chapter, recorded once and cached. */
+  tile(sectionIndex: number, k: number, tileHeight: number): SkPicture | undefined {
+    const layout = this.ready.get(sectionIndex);
+    if (!layout || k < 0) return undefined;
+    const key = `t:${sectionIndex}:${k}:${tileHeight}`;
+    const hit = this.pictures.get(key);
+    if (hit) {
+      this.pictures.delete(key);
+      this.pictures.set(key, hit);
+      return hit.picture;
+    }
+    const t0 = now();
+    const recorder = Skia.PictureRecorder();
+    const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, layout.width, tileHeight));
+    layout.paintRange(canvas, k * tileHeight, (k + 1) * tileHeight);
+    const picture = recorder.finishRecordingAsPicture();
+    this.emit({ name: 'tile', section: sectionIndex, ms: now() - t0, detail: { tile: k } });
+    this.pictures.set(key, { picture });
+    // the scrolled list shows ~2 tiles and keeps a few around; allow a little more room
+    while (this.pictures.size > Math.max(6, this.flags.maxPictures)) {
+      const [oldKey, old] = this.pictures.entries().next().value as [string, PageDrawable];
+      this.pictures.delete(oldKey);
+      disposeLater(old.picture, old.image);
+    }
+    return picture;
+  }
+
+  /** Location for a scroll offset inside a chapter strip (scrolled flow). */
+  scrollLocation(sectionIndex: number, offset: number, viewportHeight: number): ReaderLocation | undefined {
+    const layout = this.ready.get(sectionIndex);
+    const section = this.section(sectionIndex);
+    if (!layout || !section) return undefined;
+    const total = this.sectionCount || 1;
+    const height = layout.scrollHeight;
+    const y = Math.max(0, Math.min(offset, height));
+    const pages = Math.max(1, Math.ceil(height / Math.max(1, viewportHeight)));
+    return {
+      cfi: layout.cfiAtOffset(y),
+      href: section.href,
+      sectionIndex,
+      page: Math.min(pages - 1, Math.floor(y / Math.max(1, viewportHeight))),
+      totalPagesInSection: pages,
+      progress: Math.min(1, (sectionIndex + y / Math.max(1, height)) / total),
+      atStart: y <= 1 && this.prevLinear(sectionIndex) === undefined,
+      atEnd: y + viewportHeight >= height - 1 && this.nextLinear(sectionIndex) === undefined,
+    };
+  }
+
   // --------------------------------------------------------------- navigation --
 
   nextLinear(sectionIndex: number): number | undefined {
@@ -355,32 +406,33 @@ export class ReaderEngine {
   }
 
   private async resolveInner(target: string | number): Promise<ResolvedTarget | undefined> {
-    if (typeof target === 'number') return this.section(target) ? { section: target, page: 0 } : undefined;
+    if (typeof target === 'number') return this.section(target) ? { section: target, page: 0, pos: { block: 0, index: 0 } } : undefined;
     if (EpubCFI.isCfiString(target)) {
       const cfi = new EpubCFI(target);
       const section = this.section(cfi.spinePos);
       if (!section) return undefined;
       const [doc, layout] = await Promise.all([section.load(), this.layout(section.index)]);
       const hit = cfi.resolve(doc);
-      if (!hit) return { section: section.index, page: 0 };
-      const pos = locateDomPosition(layout.content, hit.node, hit.offset);
-      return { section: section.index, page: pos ? layout.pageForPosition(pos) : 0 };
+      if (!hit) return { section: section.index, page: 0, pos: { block: 0, index: 0 } };
+      const pos = locateDomPosition(layout.content, hit.node, hit.offset) ?? { block: 0, index: 0 };
+      return { section: section.index, page: layout.pageForPosition(pos), pos };
     }
     if (isAbsoluteUrl(target)) return undefined;
     const [path, fragment] = splitFragment(target);
     const section = this.book.spine.get(path || target);
     if (!section) return undefined;
-    if (!fragment) return { section: section.index, page: 0 };
+    if (!fragment) return { section: section.index, page: 0, pos: { block: 0, index: 0 } };
     const layout = await this.layout(section.index);
-    const page = layout.pageForAnchor(fragment);
-    if (page !== undefined) return { section: section.index, page };
+    const anchor = layout.content.anchors.get(fragment);
+    if (anchor) return { section: section.index, page: layout.pageForPosition(anchor), pos: anchor };
     // Split books sometimes point at the wrong file; look for the id elsewhere.
     const other = await this.findAnchorSection(fragment, section.index);
     if (other !== undefined) {
       const otherLayout = await this.layout(other);
-      return { section: other, page: otherLayout.pageForAnchor(fragment) ?? 0 };
+      const a = otherLayout.content.anchors.get(fragment);
+      return { section: other, page: a ? otherLayout.pageForPosition(a) : 0, pos: a ?? { block: 0, index: 0 } };
     }
-    return { section: section.index, page: 0 };
+    return { section: section.index, page: 0, pos: { block: 0, index: 0 } };
   }
 
   private async findAnchorSection(id: string, skip: number): Promise<number | undefined> {

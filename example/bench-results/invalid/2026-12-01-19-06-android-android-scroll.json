@@ -1,0 +1,655 @@
+{
+  "report": {
+    "excluded": {
+      "baseline": "2/2"
+    },
+    "calFloor": 26.486124999821186,
+    "device": "emulator-5554",
+    "platform": "android",
+    "osVersion": "34",
+    "dev": false,
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 2,
+      "phases": [
+        "reader",
+        "scroll"
+      ],
+      "label": "android-scroll"
+    },
+    "baseline": "baseline",
+    "metrics": {
+      "env.calibrationMs": {
+        "baseline": {
+          "med": 26.493270999751985,
+          "spread": 0.014291999861598015,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.max": {
+        "baseline": {
+          "med": 39.599562500137836,
+          "spread": 1.8927090000361204,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.over16pct": {
+        "baseline": {
+          "med": 19.126074498567334,
+          "spread": 1.0028653295128933,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.over33pct": {
+        "baseline": {
+          "med": 0.07163323782234957,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.p50": {
+        "baseline": {
+          "med": 16.632021000026725,
+          "spread": 0.0004999998491257429,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.p95": {
+        "baseline": {
+          "med": 18.941124874923844,
+          "spread": 0.07637524965684861,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "mode.roundTrips": {
+        "baseline": {
+          "med": 8,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "mode.switchDriftCount": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "mode.switchMsMax": {
+        "baseline": {
+          "med": 6016.866315500112,
+          "spread": 1.8095430000685155,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "mode.switchMsP50": {
+        "baseline": {
+          "med": 17.38640600000508,
+          "spread": 0.245771000161767,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.gpuP50": {
+        "baseline": {
+          "med": 15,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.graphicsAfter_readerMB": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.pssAfter_readerMB": {
+        "baseline": {
+          "med": 208.52880859375,
+          "spread": 35.5732421875,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.uiFrameP50": {
+        "baseline": {
+          "med": 16,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.uiFrameP90": {
+        "baseline": {
+          "med": 17,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.uiFrameP99": {
+        "baseline": {
+          "med": 19,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.uiFrames": {
+        "baseline": {
+          "med": 1271,
+          "spread": 2,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.uiJankPct": {
+        "baseline": {
+          "med": 10.899999999999999,
+          "spread": 0.0600000000000005,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.cfiRestoreMs": {
+        "baseline": {
+          "med": 23.402395999990404,
+          "spread": 6.625541999936104,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.tocColdMs": {
+        "baseline": {
+          "med": 41.350604000268504,
+          "spread": 6.696207999717444,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.tocWarmMs": {
+        "baseline": {
+          "med": 3.6187080000527203,
+          "spread": 0.4228339996188879,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.firstPageMs": {
+        "baseline": {
+          "med": 40.10495850001462,
+          "spread": 17.20249899988994,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.gcCount": {
+        "baseline": {
+          "med": 17.5,
+          "spread": 1,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.gcMs": {
+        "baseline": {
+          "med": 14.513499999999997,
+          "spread": 6.255000000000003,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.heapMB": {
+        "baseline": {
+          "med": 18,
+          "spread": 4,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.back18Ms": {
+        "baseline": {
+          "med": 20.912082999944687,
+          "spread": 3.099750000052154,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to14Ms": {
+        "baseline": {
+          "med": 22.98981250007637,
+          "spread": 10.538875000085682,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to18Ms": {
+        "baseline": {
+          "med": 24.05579200014472,
+          "spread": 7.914916000328958,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to24Ms": {
+        "baseline": {
+          "med": 23.395249999826774,
+          "spread": 1.523833999875933,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.chaptersCrossed": {
+        "baseline": {
+          "med": 1,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.frameMax": {
+        "baseline": {
+          "med": 23.627666499931365,
+          "spread": 2.272249000146985,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.frameP95": {
+        "baseline": {
+          "med": 19.203208974818697,
+          "spread": 0.5044015500228838,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.over16pct": {
+        "baseline": {
+          "med": 21.029905018651455,
+          "spread": 2.3337826400426316,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.over33pct": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.tileP50": {
+        "baseline": {
+          "med": 0.15901025000493973,
+          "spread": 0.022937500150874257,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.tileP95": {
+        "baseline": {
+          "med": 0.708137975085991,
+          "spread": 0.41410815010312674,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "scroll.tilesRecorded": {
+        "baseline": {
+          "med": 18,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.commitP50": {
+        "baseline": {
+          "med": 1.7049377501243725,
+          "spread": 0.032208500197157264,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.commitP95": {
+        "baseline": {
+          "med": 2.660031100071501,
+          "spread": 0.24101280018221605,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.count": {
+        "baseline": {
+          "med": 50,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossingLatencyMax": {
+        "baseline": {
+          "med": 14.635916499886662,
+          "spread": 0.07424900028854609,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossingMisses": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossings": {
+        "baseline": {
+          "med": 2,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyMax": {
+        "baseline": {
+          "med": 26.857416999991983,
+          "spread": 2.2324160002171993,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyP50": {
+        "baseline": {
+          "med": 14.511698249960318,
+          "spread": 0.7022705003619194,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyP95": {
+        "baseline": {
+          "med": 17.93774077509297,
+          "spread": 0.20090595001820333,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.recordedPerTurn": {
+        "baseline": {
+          "med": 0.82,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "baseline": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T19:06:28.467Z",
+    "platform": "android",
+    "osVersion": "34",
+    "dev": false,
+    "window": {
+      "width": 411.42857142857144,
+      "height": 914.2857142857143,
+      "readerHeight": 734.2857142857143
+    },
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 2,
+      "phases": [
+        "reader",
+        "scroll"
+      ],
+      "label": "android-scroll"
+    },
+    "results": {
+      "baseline": {
+        "flags": {},
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 31.503709000069648,
+              "turn.count": 50,
+              "turn.latencyP50": 14.160562999779359,
+              "turn.latencyP95": 17.837287800083867,
+              "turn.latencyMax": 25.741208999883384,
+              "turn.commitP50": 1.688833500025794,
+              "turn.commitP95": 2.780537500162609,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 14.673041000030935,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.631771000102162,
+              "frame.p95": 18.90293725009542,
+              "frame.max": 38.653208000119776,
+              "frame.over16pct": 19.62750716332378,
+              "frame.over33pct": 0.07163323782234957,
+              "nav.tocColdMs": 38.00250000040978,
+              "nav.tocWarmMs": 3.8301249998621643,
+              "nav.cfiRestoreMs": 20.08962500002235,
+              "relayout.to14Ms": 17.720375000033528,
+              "relayout.to18Ms": 20.09833399998024,
+              "relayout.to24Ms": 22.633332999888808,
+              "relayout.back18Ms": 19.36220799991861,
+              "scroll.frameP95": 18.951008199807255,
+              "scroll.frameMax": 22.491541999857873,
+              "scroll.over16pct": 22.19679633867277,
+              "scroll.over33pct": 0,
+              "scroll.tilesRecorded": 18,
+              "scroll.tileP50": 0.17047900008037686,
+              "scroll.tileP95": 0.9151920501375543,
+              "scroll.chaptersCrossed": 1,
+              "mode.roundTrips": 8,
+              "mode.switchDriftCount": 0,
+              "mode.switchMsP50": 17.263520499924198,
+              "mode.switchMsMax": 6015.961544000078,
+              "reader.gcCount": 18,
+              "reader.gcMs": 17.641,
+              "reader.heapMB": 16,
+              "env.calibrationMs": 26.500416999682784,
+              "native.pssAfter_readerMB": 190.7421875,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 1270,
+              "native.uiJankPct": 10.87,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 15
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 48.70620799995959,
+              "turn.count": 50,
+              "turn.latencyP50": 14.862833500141278,
+              "turn.latencyP95": 18.03819375010207,
+              "turn.latencyMax": 27.973625000100583,
+              "turn.commitP50": 1.7210420002229512,
+              "turn.commitP95": 2.539524699980393,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 14.598791999742389,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.632270999951288,
+              "frame.p95": 18.979312499752268,
+              "frame.max": 40.545917000155896,
+              "frame.over16pct": 18.624641833810887,
+              "frame.over33pct": 0.07163323782234957,
+              "nav.tocColdMs": 44.698708000127226,
+              "nav.tocWarmMs": 3.4072910002432764,
+              "nav.cfiRestoreMs": 26.715166999958456,
+              "relayout.to14Ms": 28.25925000011921,
+              "relayout.to18Ms": 28.0132500003092,
+              "relayout.to24Ms": 24.15716699976474,
+              "relayout.back18Ms": 22.461957999970764,
+              "scroll.frameP95": 19.45540974983014,
+              "scroll.frameMax": 24.763791000004858,
+              "scroll.over16pct": 19.863013698630137,
+              "scroll.over33pct": 0,
+              "scroll.tilesRecorded": 18,
+              "scroll.tileP50": 0.1475414999295026,
+              "scroll.tileP95": 0.5010839000344276,
+              "scroll.chaptersCrossed": 1,
+              "mode.roundTrips": 8,
+              "mode.switchDriftCount": 0,
+              "mode.switchMsP50": 17.509291500085965,
+              "mode.switchMsMax": 6017.7710870001465,
+              "reader.gcCount": 17,
+              "reader.gcMs": 11.385999999999996,
+              "reader.heapMB": 20,
+              "env.calibrationMs": 26.486124999821186,
+              "native.pssAfter_readerMB": 226.3154296875,
+              "native.graphicsAfter_readerMB": 0,
+              "native.uiFrames": 1272,
+              "native.uiJankPct": 10.93,
+              "native.uiFrameP50": 16,
+              "native.uiFrameP90": 17,
+              "native.uiFrameP99": 19,
+              "native.gpuP50": 15
+            }
+          }
+        ],
+        "excludedRuns": []
+      }
+    }
+  },
+  "samples": [
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 152.1708984375,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 195.40625,
+      "graphicsMB": 0,
+      "uiFrames": 1274,
+      "uiJankPct": 11.15,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 20,
+      "gpuP50": 16
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 192.0078125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 190.7421875,
+      "graphicsMB": 0,
+      "uiFrames": 1270,
+      "uiJankPct": 10.87,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 15
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "pssMB": 176.91796875,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "pssMB": 226.3154296875,
+      "graphicsMB": 0,
+      "uiFrames": 1272,
+      "uiJankPct": 10.93,
+      "uiFrameP50": 16,
+      "uiFrameP90": 17,
+      "uiFrameP99": 19,
+      "gpuP50": 15
+    }
+  ]
+}

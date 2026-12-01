@@ -200,6 +200,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   const [tocOpen, setTocOpen] = useState(false);
   const [themeIndex, setThemeIndex] = useState(0);
   const [fontSize, setFontSize] = useState(18);
+  const [flow, setFlow] = useState<'paginated' | 'scrolled'>('paginated');
   const [location, setLocation] = useState<ReaderLocation | null>(null);
   const [readerError, setReaderError] = useState<string | null>(null);
 
@@ -230,6 +231,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           <EpubReader
             ref={reader}
             book={book}
+            flow={flow}
             theme={theme}
             onLocationChange={setLocation}
             onPress={() => setChrome((c) => !c)}
@@ -252,6 +254,13 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           </Pressable>
           <Pressable testID="font-larger" onPress={() => setFontSize((s) => Math.min(34, s + 2))} hitSlop={6}>
             <Text style={[styles.headerButton, { color: fg, fontSize: 18 }]}>A+</Text>
+          </Pressable>
+          <Pressable
+            testID="flow"
+            onPress={() => setFlow((f) => (f === 'paginated' ? 'scrolled' : 'paginated'))}
+            hitSlop={6}
+          >
+            <Text style={[styles.headerButton, { color: fg }]}>{flow === 'paginated' ? '⇅' : '⇆'}</Text>
           </Pressable>
           <Pressable testID="theme" onPress={() => setThemeIndex((i) => (i + 1) % THEMES.length)} hitSlop={6}>
             <Text style={[styles.headerButton, { color: fg }]}>◐</Text>

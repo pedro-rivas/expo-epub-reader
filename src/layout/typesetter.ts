@@ -21,6 +21,7 @@ import {
 
 import { DEFAULT_EXPERIMENTS, type ExperimentFlags } from '../experiments';
 import { now } from '../perf';
+import { blocksInRange, flowLayout, positionAtY, yForPosition, type Flow } from './flow';
 import type { ImageCache } from './images';
 import { paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition } from './paginator';
 import type { ReaderTheme } from './theme';
@@ -343,6 +344,8 @@ export class ChapterLayout {
   stats?: LayoutStats;
   readonly contentWidth: number;
   readonly contentHeight: number;
+  /** Blocks measured in px (shared by the paginator and the scrolled flow). */
+  private readonly measured: MeasuredBlock[];
 
   constructor(
     readonly section: Section,
@@ -365,6 +368,7 @@ export class ChapterLayout {
       pageBreakBefore: b.block.pageBreakBefore,
       fullPage: b.block.kind === 'image' ? b.block.fullPage : false,
     }));
+    this.measured = measured;
     this.pages = paginate(measured, this.contentHeight);
   }
 
@@ -395,39 +399,47 @@ export class ChapterLayout {
     const page = this.pages[pageIndex];
     if (!page) return;
     const { margins } = this.theme;
-    const muted = Skia.Color(this.theme.mutedColor);
     for (const slice of page.slices) {
-      const lb = this.blocks[slice.block];
-      const top = margins.top + slice.y;
-      const left = margins.left + lb.x;
-      if (lb.paragraph) {
-        canvas.save();
-        // clip vertically to the slice; generous horizontally for italic overhangs
-        canvas.clipRect(Skia.XYWHRect(0, top - 0.5, this.width, slice.height + 1), 1, true);
-        lb.paragraph.paint(canvas, left, top - slice.offsetY);
-        canvas.restore();
-      } else if (lb.block.kind === 'image') {
-        const paint = Skia.Paint();
-        if (lb.image) {
-          canvas.drawImageRect(
-            lb.image,
-            Skia.XYWHRect(0, 0, lb.image.width(), lb.image.height()),
-            Skia.XYWHRect(left, top, lb.imageWidth!, Math.min(lb.imageHeight!, slice.height)),
-            paint,
-          );
-        } else {
-          paint.setColor(muted);
-          paint.setStyle(1); // stroke
-          canvas.drawRect(Skia.XYWHRect(left, top, lb.imageWidth!, slice.height), paint);
-        }
-      } else if (lb.block.kind === 'rule') {
-        const paint = Skia.Paint();
-        paint.setColor(muted);
-        paint.setStrokeWidth(1);
-        const cx = margins.left + this.contentWidth / 2;
-        const half = this.contentWidth * 0.2;
-        canvas.drawLine(cx - half, top + slice.height / 2, cx + half, top + slice.height / 2, paint);
+      this.paintBlock(canvas, slice.block, margins.top + slice.y, slice.offsetY, slice.height);
+    }
+  }
+
+  /**
+   * Draw (part of) one block: its visible slice starts `offsetY` px into the block, is
+   * `height` px tall and is placed at `top` on the canvas. Shared by paged and scrolled
+   * rendering so both draw identically.
+   */
+  private paintBlock(canvas: SkCanvas, index: number, top: number, offsetY: number, height: number): void {
+    const { margins } = this.theme;
+    const lb = this.blocks[index];
+    const left = margins.left + lb.x;
+    if (lb.paragraph) {
+      canvas.save();
+      // clip vertically to the slice; generous horizontally for italic overhangs
+      canvas.clipRect(Skia.XYWHRect(0, top - 0.5, this.width, height + 1), 1, true);
+      lb.paragraph.paint(canvas, left, top - offsetY);
+      canvas.restore();
+    } else if (lb.block.kind === 'image') {
+      const paint = Skia.Paint();
+      if (lb.image) {
+        canvas.drawImageRect(
+          lb.image,
+          Skia.XYWHRect(0, 0, lb.image.width(), lb.image.height()),
+          Skia.XYWHRect(left, top, lb.imageWidth!, Math.min(lb.imageHeight!, height)),
+          paint,
+        );
+      } else {
+        paint.setColor(Skia.Color(this.theme.mutedColor));
+        paint.setStyle(1); // stroke
+        canvas.drawRect(Skia.XYWHRect(left, top, lb.imageWidth!, height), paint);
       }
+    } else if (lb.block.kind === 'rule') {
+      const paint = Skia.Paint();
+      paint.setColor(Skia.Color(this.theme.mutedColor));
+      paint.setStrokeWidth(1);
+      const cx = margins.left + this.contentWidth / 2;
+      const half = this.contentWidth * 0.2;
+      canvas.drawLine(cx - half, top + height / 2, cx + half, top + height / 2, paint);
     }
   }
 
@@ -439,26 +451,84 @@ export class ChapterLayout {
     for (const slice of page.slices) {
       const top = margins.top + slice.y;
       if (y < top || y > top + slice.height) continue;
-      const lb = this.blocks[slice.block];
-      if (!lb.paragraph || lb.block.kind !== 'text') return { block: slice.block, charIndex: 0 };
-      const px = x - margins.left - lb.x;
-      const py = y - top + slice.offsetY;
-      const block = lb.block;
-      // links: check run rects (UTF-16 indices + placeholder offset)
-      let pos = 0;
-      for (const run of block.runs) {
-        const end = pos + run.text.length;
-        if (run.href) {
-          const rects = lb.paragraph.getRectsForRange(pos + lb.textOffset, end + lb.textOffset);
-          const slop = 6;
-          if (rects.some((r) => px >= r.x - slop && px <= r.x + r.width + slop && py >= r.y - slop && py <= r.y + r.height + slop)) {
-            return { block: slice.block, charIndex: pos, href: run.href };
-          }
+      return this.hitBlock(slice.block, x, y - top + slice.offsetY);
+    }
+    return undefined;
+  }
+
+  /** Hit-test inside one block; `py` is relative to the block's top. */
+  private hitBlock(index: number, x: number, py: number): HitResult {
+    const lb = this.blocks[index];
+    if (!lb.paragraph || lb.block.kind !== 'text') return { block: index, charIndex: 0 };
+    const px = x - this.theme.margins.left - lb.x;
+    // links: check run rects (UTF-16 indices + placeholder offset)
+    let pos = 0;
+    for (const run of lb.block.runs) {
+      const end = pos + run.text.length;
+      if (run.href) {
+        const rects = lb.paragraph.getRectsForRange(pos + lb.textOffset, end + lb.textOffset);
+        const slop = 6;
+        if (rects.some((r) => px >= r.x - slop && px <= r.x + r.width + slop && py >= r.y - slop && py <= r.y + r.height + slop)) {
+          return { block: index, charIndex: pos, href: run.href };
         }
-        pos = end;
       }
-      const glyph = lb.paragraph.getGlyphPositionAtCoordinate(px, py);
-      return { block: slice.block, charIndex: Math.max(0, glyph - lb.textOffset) };
+      pos = end;
+    }
+    const glyph = lb.paragraph.getGlyphPositionAtCoordinate(px, py);
+    return { block: index, charIndex: Math.max(0, glyph - lb.textOffset) };
+  }
+
+  // ---------------------------------------------------------------- scrolled flow --
+  // In scroll mode a chapter is one strip: margins.top + flow + margins.bottom.
+
+  private flowCache?: Flow;
+
+  /** Continuous arrangement of the blocks (computed on first use). */
+  get flow(): Flow {
+    if (!this.flowCache) this.flowCache = flowLayout(this.measured);
+    return this.flowCache;
+  }
+
+  /** Height of the chapter as one scrolling strip, including top/bottom margins. */
+  get scrollHeight(): number {
+    return Math.ceil(this.theme.margins.top + this.flow.height + this.theme.margins.bottom);
+  }
+
+  /** First line starting at or below strip offset `y`. */
+  positionAtOffset(y: number): PagePosition {
+    return positionAtY(this.flow, this.measured, y - this.theme.margins.top);
+  }
+
+  /** Strip offset of the top of the line containing `pos`. */
+  offsetForPosition(pos: PagePosition): number {
+    return this.theme.margins.top + yForPosition(this.flow, this.measured, pos);
+  }
+
+  cfiForPosition(pos: PagePosition): string {
+    const block = this.content.blocks[pos.block];
+    return (block && cfiAt(block, pos.index, this.section.cfiBase)) ?? this.section.cfiStart();
+  }
+
+  /** CFI of the first line starting at or below strip offset `y`. */
+  cfiAtOffset(y: number): string {
+    return this.cfiForPosition(this.positionAtOffset(y));
+  }
+
+  /** Paint strip range [y0, y1) at canvas (0,0) — one scroll tile. */
+  paintRange(canvas: SkCanvas, y0: number, y1: number): void {
+    const mt = this.theme.margins.top;
+    const flow = this.flow;
+    for (const b of blocksInRange(flow, this.measured, y0 - mt, y1 - mt)) {
+      this.paintBlock(canvas, b, mt + flow.tops[b] - y0, 0, this.measured[b].height);
+    }
+  }
+
+  /** Map a tap at strip coordinates to a block/char (and link href, if any). */
+  hitTestAt(x: number, y: number): HitResult | undefined {
+    const mt = this.theme.margins.top;
+    const flow = this.flow;
+    for (const b of blocksInRange(flow, this.measured, y - mt, y - mt + 1)) {
+      return this.hitBlock(b, x, y - mt - flow.tops[b]);
     }
     return undefined;
   }
