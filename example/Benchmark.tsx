@@ -79,7 +79,7 @@ interface TurnResult {
   relayoutMs: number;
 }
 
-export default function Benchmark({ onClose }: { onClose: () => void }) {
+export default function Benchmark({ onClose, readingOnly = false }: { onClose: () => void; readingOnly?: boolean }) {
   const { width, height } = useWindowDimensions();
   const [status, setStatus] = useState('Starting…');
   const [books, setBooks] = useState<BookResult[]>([]);
@@ -96,9 +96,9 @@ export default function Benchmark({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      log('start', { width, height: readerHeight, heapMB: jsHeapMB() });
+      log('start', { dev: __DEV__, width, height: readerHeight, heapMB: jsHeapMB() });
       const results: BookResult[] = [];
-      for (const b of BOOKS) {
+      for (const b of readingOnly ? [] : BOOKS) {
         if (cancelled) return;
         setStatus(`Pipeline: ${b.id}…`);
         const asset = await Asset.fromModule(b.module).downloadAsync();

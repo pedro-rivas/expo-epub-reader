@@ -19,7 +19,6 @@ import {
 } from 'react-native-skia';
 
 import { now } from '../perf';
-import { disposeLater } from './dispose';
 import type { ImageCache } from './images';
 import { paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition } from './paginator';
 import type { ReaderTheme } from './theme';
@@ -382,7 +381,17 @@ export class ChapterLayout {
   }
 
   dispose(): void {
-    disposeLater(...this.blocks.map((b) => b.paragraph));
+    // Paragraphs are only used synchronously on the JS thread (painting into pictures,
+    // hit-testing); the render thread draws the recorded SkPictures, which own their
+    // own copies of the text. So they can be released right away.
+    for (const b of this.blocks) {
+      try {
+        b.paragraph?.dispose?.();
+      } catch {
+        // already released
+      }
+      b.paragraph = undefined;
+    }
   }
 }
 

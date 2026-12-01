@@ -63,7 +63,6 @@ interface Pos {
   page: number;
 }
 
-const samePos = (a: Pos | null, b: Pos | null) => !!a && !!b && a.section === b.section && a.page === b.page;
 
 export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function EpubReader(props, ref) {
   const { book, fontProvider, initialLocation, tapZoneWidth = 0.28, style } = props;
@@ -216,6 +215,8 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   // ---- pager animation ----------------------------------------------------------------
   const translateX = useRef(new Animated.Value(0)).current;
   const pendingReset = useRef(false);
+  /** Rotates by ±1 on each page turn; see slot keys in render. */
+  const slotBase = useRef(0);
   const animating = useRef(false);
   const posRef = useRef(pos);
   posRef.current = pos;
@@ -241,6 +242,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       Animated.timing(translateX, { toValue: -dir * w, duration: 220, useNativeDriver: true }).start(() => {
         animating.current = false;
         pendingReset.current = true;
+        slotBase.current += dir;
         setPos(target);
       });
     },
@@ -340,10 +342,13 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   // ---- render -----------------------------------------------------------------------
   const prevPos = neighbour(pos, -1);
   const nextPos = neighbour(pos, 1);
+  // Keys rotate with page turns, so the three native canvases are reused: a turn moves
+  // two of them and gives the third a new picture instead of mounting a new view.
+  const slotKey = (offset: number) => `slot-${(((slotBase.current + offset) % 3) + 3) % 3}`;
   const slots: { key: string; pos: Pos | null; offset: number }[] = [
-    { key: prevPos ? `${prevPos.section}:${prevPos.page}` : 'prev-empty', pos: prevPos, offset: -1 },
-    { key: pos ? `${pos.section}:${pos.page}` : 'cur-empty', pos, offset: 0 },
-    { key: nextPos ? `${nextPos.section}:${nextPos.page}` : 'next-empty', pos: nextPos, offset: 1 },
+    { key: slotKey(-1), pos: prevPos, offset: -1 },
+    { key: slotKey(0), pos, offset: 0 },
+    { key: slotKey(1), pos: nextPos, offset: 1 },
   ];
   const currentReady = !!(engine && pos && pos.page >= 0 && engine.peekLayout(pos.section));
 
@@ -355,14 +360,12 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
             const picture = slot.pos && slot.pos.page >= 0 ? engine.picture(slot.pos.section, slot.pos.page) : undefined;
             return (
               <View
-                key={samePos(slot.pos, pos) && slot.offset !== 0 ? `${slot.key}-${slot.offset}` : slot.key}
+                key={slot.key}
                 style={[styles.page, { width: size.width, height: size.height, left: slot.offset * size.width, backgroundColor: theme.backgroundColor }]}
               >
-                {picture ? (
-                  <Canvas style={{ width: size.width, height: size.height }} pointerEvents="none">
-                    <Picture picture={picture} />
-                  </Canvas>
-                ) : null}
+                <Canvas style={{ width: size.width, height: size.height }} pointerEvents="none">
+                  {picture ? <Picture picture={picture} /> : null}
+                </Canvas>
               </View>
             );
           })}

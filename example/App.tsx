@@ -49,15 +49,15 @@ interface LibraryEntry {
 
 export default function App() {
   const [open, setOpen] = useState<{ source: EpubSource; title: string } | null>(null);
-  const [bench, setBench] = useState(false);
+  const [bench, setBench] = useState<false | 'full' | 'reading'>(false);
   return (
     <SafeAreaProvider>
       {bench ? (
-        <Benchmark onClose={() => setBench(false)} />
+        <Benchmark onClose={() => setBench(false)} readingOnly={bench === 'reading'} />
       ) : open ? (
         <ReaderScreen source={open.source} onClose={() => setOpen(null)} />
       ) : (
-        <LibraryScreen onOpen={(source, title) => setOpen({ source, title })} onBenchmark={() => setBench(true)} />
+        <LibraryScreen onOpen={(source, title) => setOpen({ source, title })} onBenchmark={(mode) => setBench(mode)} />
       )}
     </SafeAreaProvider>
   );
@@ -70,7 +70,7 @@ function LibraryScreen({
   onBenchmark,
 }: {
   onOpen: (source: EpubSource, title: string) => void;
-  onBenchmark: () => void;
+  onBenchmark: (mode: 'full' | 'reading') => void;
 }) {
   const insets = useSafeAreaInsets();
   const [books, setBooks] = useState<LibraryEntry[] | null>(null);
@@ -137,9 +137,14 @@ function LibraryScreen({
           )}
           ListFooterComponent={
             <View style={{ gap: 10, marginTop: 8 }}>
-              <Pressable testID="benchmark" style={[styles.button, { backgroundColor: '#444' }]} onPress={onBenchmark}>
-                <Text style={styles.buttonText}>Run benchmark</Text>
-              </Pressable>
+              <View style={styles.row}>
+                <Pressable testID="benchmark" style={[styles.button, styles.flex, { backgroundColor: '#444' }]} onPress={() => onBenchmark('full')}>
+                  <Text style={styles.buttonText}>Run benchmark</Text>
+                </Pressable>
+                <Pressable testID="benchmark-reading" style={[styles.button, styles.flex, { backgroundColor: '#666' }]} onPress={() => onBenchmark('reading')}>
+                  <Text style={styles.buttonText}>Reading only</Text>
+                </Pressable>
+              </View>
               <Pressable style={styles.button} onPress={pickFile}>
                 <Text style={styles.buttonText}>Open file…</Text>
               </Pressable>
