@@ -14,10 +14,12 @@ import {
   type SkCanvas,
   type SkImage,
   type SkParagraph,
+  type SkParagraphBuilder,
   type SkTextStyle,
   type SkTypefaceFontProvider,
 } from 'react-native-skia';
 
+import { DEFAULT_EXPERIMENTS, type ExperimentFlags } from '../experiments';
 import { now } from '../perf';
 import type { ImageCache } from './images';
 import { paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition } from './paginator';
@@ -63,6 +65,17 @@ export interface TypesetOptions {
   theme: ReaderTheme;
   fontProvider?: SkTypefaceFontProvider | null;
   images: ImageCache;
+  experiments?: ExperimentFlags;
+}
+
+/** Per-chapter typesetting state used by the experiment variants. */
+interface TypesetContext {
+  flags: ExperimentFlags;
+  reuseBuilders: boolean;
+  fontProvider?: SkTypefaceFontProvider | null;
+  builders: Map<TextAlign, SkParagraphBuilder>;
+  styles: WeakMap<RunStyle, Map<string, SkTextStyle>>;
+  paragraphs: number;
 }
 
 // ---------------------------------------------------------------- index units --
@@ -103,7 +116,43 @@ function utf8ToUtf16Mapper(text: string): (i: number) => number {
 
 // ---------------------------------------------------------------- styling -------
 
-function familiesFor(style: RunStyle, theme: ReaderTheme, heading: boolean): string[] {
+let systemFamilies: Set<string> | undefined;
+const resolvedFamilies = new Map<string, string[]>();
+
+/** First family of `list` that is installed (case-insensitive), cached per list. */
+function resolveFamilies(list: string[]): string[] {
+  const key = list.join('\u0000');
+  const hit = resolvedFamilies.get(key);
+  if (hit) return hit;
+  if (!systemFamilies) {
+    systemFamilies = new Set();
+    try {
+      const mgr = Skia.FontMgr.System();
+      for (let i = 0; i < mgr.countFamilies(); i++) systemFamilies.add(mgr.getFamilyName(i).toLowerCase());
+    } catch {
+      // keep empty: fall back to the full list
+    }
+  }
+  const found = list.find((f) => systemFamilies!.has(f.toLowerCase()));
+  const out = found ? [found] : list;
+  resolvedFamilies.set(key, out);
+  return out;
+}
+
+function familiesFor(
+  style: RunStyle,
+  theme: ReaderTheme,
+  heading: boolean,
+  flags: ExperimentFlags = DEFAULT_EXPERIMENTS,
+  hasFontProvider = false,
+): string[] {
+  const list = familiesForList(style, theme, heading);
+  // Resolution only knows system fonts; with a custom provider keep the full list so
+  // the app's own families are not skipped.
+  return flags.fontResolution === 'resolved' && !hasFontProvider ? resolveFamilies(list) : list;
+}
+
+function familiesForList(style: RunStyle, theme: ReaderTheme, heading: boolean): string[] {
   const base =
     style.family === 'monospace'
       ? theme.monospaceFamilies
@@ -126,7 +175,32 @@ function safeColor(value: string | undefined, fallback: string) {
   return Skia.Color(fallback);
 }
 
-function textStyleFor(run: Run, theme: ReaderTheme, heading: boolean, lineHeight: number): SkTextStyle {
+function textStyleFor(run: Run, theme: ReaderTheme, heading: boolean, lineHeight: number, ctx?: TypesetContext): SkTextStyle {
+  if (ctx?.flags.styleCache) {
+    let perStyle = ctx.styles.get(run.style);
+    if (!perStyle) {
+      perStyle = new Map();
+      ctx.styles.set(run.style, perStyle);
+    }
+    const key = `${heading ? 1 : 0}|${lineHeight}|${run.style.link && run.href ? 1 : 0}`;
+    let cached = perStyle.get(key);
+    if (!cached) {
+      cached = makeTextStyle(run, theme, heading, lineHeight, ctx.flags, !!ctx.fontProvider);
+      perStyle.set(key, cached);
+    }
+    return cached;
+  }
+  return makeTextStyle(run, theme, heading, lineHeight, ctx?.flags ?? DEFAULT_EXPERIMENTS, !!ctx?.fontProvider);
+}
+
+function makeTextStyle(
+  run: Run,
+  theme: ReaderTheme,
+  heading: boolean,
+  lineHeight: number,
+  flags: ExperimentFlags,
+  hasFontProvider: boolean,
+): SkTextStyle {
   const s = run.style;
   const color = safeColor(s.link && run.href ? theme.linkColor : s.color, s.link && run.href ? theme.linkColor : theme.textColor);
   let decoration = TextDecoration.NoDecoration;
@@ -135,7 +209,7 @@ function textStyleFor(run: Run, theme: ReaderTheme, heading: boolean, lineHeight
   const style: SkTextStyle = {
     color,
     fontSize: theme.fontSize * s.fontScale,
-    fontFamilies: familiesFor(s, theme, heading),
+    fontFamilies: familiesFor(s, theme, heading, flags, hasFontProvider),
     fontStyle: {
       weight: s.bold ? FontWeight.Bold : FontWeight.Normal,
       slant: s.italic ? FontSlant.Italic : FontSlant.Upright,
@@ -168,20 +242,27 @@ function alignFor(block: TextBlock, theme: ReaderTheme): TextAlign {
 
 // ---------------------------------------------------------------- building ------
 
-function buildTextBlock(
-  block: TextBlock,
-  theme: ReaderTheme,
-  width: number,
-  fontProvider: SkTypefaceFontProvider | null | undefined,
-): LaidOutBlock {
+function builderFor(ctx: TypesetContext, align: TextAlign): SkParagraphBuilder {
+  const make = () =>
+    ctx.fontProvider
+      ? Skia.ParagraphBuilder.Make({ textAlign: align }, ctx.fontProvider)
+      : Skia.ParagraphBuilder.Make({ textAlign: align });
+  if (!ctx.reuseBuilders) return make();
+  let b = ctx.builders.get(align);
+  if (!b) {
+    b = make();
+    ctx.builders.set(align, b);
+  }
+  return b;
+}
+
+function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext): LaidOutBlock {
   const em = theme.fontSize;
   const x = block.marginLeft * em;
   const w = Math.max(40, width - x);
   const heading = block.headingLevel !== undefined;
   const lineHeight = block.lineHeight ?? (heading ? Math.max(1.2, theme.lineHeight - 0.2) : theme.lineHeight);
-  const builder = fontProvider
-    ? Skia.ParagraphBuilder.Make({ textAlign: alignFor(block, theme) }, fontProvider)
-    : Skia.ParagraphBuilder.Make({ textAlign: alignFor(block, theme) });
+  const builder = builderFor(ctx, alignFor(block, theme));
 
   let textOffset = 0;
   const indentPx = block.indent * em;
@@ -190,11 +271,13 @@ function buildTextBlock(
     textOffset = 1;
   }
   for (const run of block.runs) {
-    builder.pushStyle(textStyleFor(run, theme, heading, lineHeight));
+    builder.pushStyle(textStyleFor(run, theme, heading, lineHeight, ctx));
     builder.addText(run.text);
     builder.pop();
   }
   const paragraph = builder.build();
+  if (ctx.reuseBuilders) builder.reset();
+  ctx.paragraphs++;
   paragraph.layout(w);
 
   const fullText = (textOffset ? '￼' : '') + blockText(block);
@@ -398,6 +481,14 @@ export class ChapterLayout {
 /** Load images, build paragraphs and paginate one chapter. */
 export async function layoutChapter(section: Section, content: ChapterContent, opts: TypesetOptions): Promise<ChapterLayout> {
   const { theme, width, height, images, fontProvider } = opts;
+  const ctx: TypesetContext = {
+    flags: opts.experiments ?? DEFAULT_EXPERIMENTS,
+    reuseBuilders: (opts.experiments ?? DEFAULT_EXPERIMENTS).builderReuse,
+    fontProvider,
+    builders: new Map(),
+    styles: new WeakMap(),
+    paragraphs: 0,
+  };
   const contentWidth = width - theme.margins.left - theme.margins.right;
   const contentHeight = height - theme.margins.top - theme.margins.bottom;
 
@@ -411,7 +502,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   const blocks: LaidOutBlock[] = content.blocks.map((block) => {
     if (block.kind === 'text') {
       for (const r of block.runs) chars += r.text.length;
-      return buildTextBlock(block, theme, contentWidth, fontProvider);
+      return buildTextBlock(block, theme, contentWidth, ctx);
     }
     if (block.kind === 'image') return buildImageBlock(block, loaded.get(block.src) ?? null, contentWidth, contentHeight, theme);
     return { block, x: 0, width: contentWidth, height: theme.fontSize, textOffset: 0, lines: [] };

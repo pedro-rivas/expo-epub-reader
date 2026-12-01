@@ -1,8 +1,24 @@
 /** Lightweight timing helpers used by the engine's `onMetric` hook. */
 
 export type MetricName =
+  /** Building the zip entry index (Book.open). */
+  | 'index'
+  /** container.xml + OPF parsing (Book.open). */
+  | 'opf'
+  /** nav / NCX parsing (Book.open). */
+  | 'nav'
+  /** Inflating + decoding one chapter's bytes. */
+  | 'read'
   /** XHTML text → DOM for one chapter. */
   | 'parse'
+  /** React commit duration of <EpubReader> (React.Profiler actualDuration). */
+  | 'commit'
+  /** Reader mount → first page ready. */
+  | 'firstPage'
+  /** CFI / href → page lookup. */
+  | 'resolve'
+  /** Rasterizing one page to an image (pageSurface: 'image'). */
+  | 'pageImage'
   /** DOM → content blocks. */
   | 'blocks'
   /** Decoding the chapter's images. */

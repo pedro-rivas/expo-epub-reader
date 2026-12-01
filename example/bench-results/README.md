@@ -1,0 +1,94 @@
+# expo-epub-reader · A/B performance experiments (iOS)
+
+## How it was measured
+- **Build:** iOS **Release**, so the JS is precompiled Hermes bytecode with no Metro or dev checks.
+- **Device:** iPhone 18 Pro simulator on an Apple M4 Pro Mac, iOS 27.2.
+- **Runner:** an in-app runner in `example/bench/`, started by `scripts/bench.mjs` through an `epubbench://run?...` deep link.
+  - Iteration 0 is a warm-up and is discarded, followed by **3 measured iterations**.
+  - Variant order alternates every iteration (A B C, then C B A) to cancel drift.
+  - Cells show the median. A result counts as ✅ better or ❌ worse only if the change is over 5%, the ranges don't overlap, and the absolute difference is over 0.5.
+- **Correctness guard:** every variant must reproduce the baseline's page count and per-page CFI for every chapter of all three books. All variants below passed.
+- **Phases:**
+  - open: `Book.open` of 3 books
+  - pipeline: lay out every chapter and draw every page; 2,221 pages and 1.97 M characters in total
+  - reader: a real `<EpubReader>`:
+    - 40 page turns forward and 10 back
+    - a TOC jump to a chapter that isn't loaded (cold) and to one that is (warm)
+    - a CFI restore
+    - relayouts at 14 → 18 → 24 → 18 pt
+  - search: full-text search over Crime and Punishment
+- **Metrics:**
+  - per-stage timings from `onMetric` (index, opf, nav, read, parse, blocks, images, typeset, paginate, picture, commit, firstPage, resolve)
+  - JS frame intervals
+  - Hermes GC count and time, and JS heap size
+  - live Skia object counts
+  - native memory footprint (`footprint`) sampled at each phase boundary by the host script
+
+Raw reports for each run are next to this file (`*-compute.md`, `*-render.md`, `*-combined.md`, `*-final.md`, plus `.json` files with every sample).
+
+## Compute experiments: `*-ios-compute.md`
+
+| Variant | Hypothesis | Result | Decision |
+|---|---|---|---|
+| `builderReuse` | Reuse one `ParagraphBuilder` per alignment with `reset()` | typeset **−36 to −42%**, whole-book layout −16 to −18%, slowest chapter −15 to −23% | **Adopted** |
+| `fontResolved` | Resolve the 5-name font list to the first installed family once | typeset **−16 to −23%**, whole-book layout −7 to −9% | **Adopted** (skipped when a custom `fontProvider` is given) |
+| `styleCache` | Cache `SkTextStyle` per run style | no measurable change | Rejected |
+| `archiveCentral` | Index the ZIP central directory once and inflate entries in place | reading entries −2 to −9%, not significant: decoding text, not unzipping, dominates `read` | Rejected |
+| `parserSax` | htmlparser2 (SAX) instead of xmldom for chapters | parse **+26 to +34% slower** | Rejected |
+
+## Rendering and interaction experiments: `*-ios-render.md`
+
+| Variant | Hypothesis | Result | Decision |
+|---|---|---|---|
+| `prefetchNearEnd` | Lay out neighbouring chapters only within 3 pages of a chapter edge | JS frames over 16 ms **3.7% → 0.3%**, GCs −32%, chapter crossings still instant (0 misses) | **Adopted** |
+| `pageImage` | Rasterize each page to an `SkImage` instead of replaying a picture | commit time ×3, GC count ×7.8, turn latency +19%; native memory −18% | Rejected |
+| `prerecord2` | Record the next 2 pages ahead of time | no pictures recorded during a turn, but turn latency is unchanged (recording costs about 0.1 ms); memory +28% | Rejected |
+| `cacheSmall` (3/6) / `cacheLarge` (5/24) | Cache sizes | no significant gains; the large cache uses more memory | Kept 3 layouts / 12 pictures |
+
+## Winners combined vs. old defaults: `*-ios-combined.md`
+
+| Metric | Old defaults | builderReuse + fontResolved + prefetchNearEnd |
+|---|---:|---:|
+| Typeset throughput (chars/ms, 3 books) | 1,481 / 2,584 / 2,149 | **2,769 / 3,687 / 3,513** (+43 to +87%) |
+| Crime and Punishment, lay out all 45 chapters | 1,139 ms | **915 ms** (−20%) |
+| Slowest chapter (p95, Crime) | 40.7 ms | **31.3 ms** (−23%) |
+| First page | 36.1 ms | **29.9 ms** (−17%) |
+| Relayout to 24 pt | 37.4 ms | **19.3 ms** (−48%) |
+| Worst chapter-crossing turn | 24.5 ms | **16.2 ms** (−34%) |
+| GCs while reading | 19 | **13** (−32%) |
+| Turn latency p50 / p95 (beyond the 220 ms animation) | 16.2 / 33.1 ms | 16.1 / 32.5 ms |
+| Native footprint after reading | 96 MB | 96 MB |
+
+These three are now the library defaults (`DEFAULT_EXPERIMENTS` in `src/experiments.ts`). The old behaviour remains available as `LEGACY_EXPERIMENTS` and as the `legacy` benchmark variant.
+
+## Final check after adopting the new defaults: `*-ios-final.md`
+This run uses a fresh Release build and compares `legacy` (old defaults) with `baseline` (new defaults), 3 iterations each.
+
+| Metric | Legacy | New defaults | Change |
+|---|---:|---:|---:|
+| Crime and Punishment, lay out all chapters | 1,039 ms | **780 ms** | −25% |
+| Typesetting stage (Crime) | 488 ms | **275 ms** | −44% |
+| Typeset throughput (Alice / Wuthering / Crime, chars/ms) | 1,716 / 2,719 / 2,346 | **3,103 / 4,247 / 4,168** | +56 to +81% |
+| Slowest chapter (p95, Crime) | 38.0 ms | **26.8 ms** | −29% |
+| Relayout to 14 / 24 pt | 31.4 / 39.7 ms | **23.0 / 32.3 ms** | −27% / −19% |
+| GCs while reading | 19 | **14** | −26% |
+| Turn latency p50 / p95 | 16.6 / 33.5 ms | 16.7 / 32.8 ms | no change |
+| JS frames over 16 ms | 4.0% | 4.0% | no change |
+| Native footprint after reading | 100 MB | 96 MB | within noise |
+
+`prefetchNearEnd` cut JS frames over 16 ms from 3.7% to 0.3% in the render run, but that did not reproduce in this run (4.0% vs 4.0%). Its GC reduction did reproduce, and chapter crossings still needed no layout during the turn (0 misses). It stays the default because it does less work and nothing regressed. Treat it as a GC and work reduction, not a frame-rate fix.
+
+## Re-running
+
+```sh
+cd example
+npx expo run:ios --configuration Release          # once, or after JS changes
+node scripts/bench.mjs --variants legacy,baseline --iterations 3 --label final
+node scripts/bench.mjs --variants baseline,pageImage,prerecord2 --phases reader --label render
+```
+
+Variants are defined in `example/bench/variants.ts`; combine them with `+`, for example `builderReuse+fontList`.
+
+## Not covered
+- Android was not part of this run.
+- These are simulator numbers. Relative differences between variants are meaningful, but absolute values on a phone will differ.

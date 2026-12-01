@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -15,7 +16,8 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import Benchmark from './Benchmark';
+import BenchmarkScreen, { DEFAULT_CONFIG, parseBenchUrl, type BenchConfig } from './bench/BenchmarkScreen';
+import { VARIANTS } from './bench/variants';
 import { Canvas, Image as SkiaImage, Skia, type SkImage } from 'react-native-skia';
 import {
   Book,
@@ -49,15 +51,28 @@ interface LibraryEntry {
 
 export default function App() {
   const [open, setOpen] = useState<{ source: EpubSource; title: string } | null>(null);
-  const [bench, setBench] = useState<false | 'full' | 'reading'>(false);
+  const [bench, setBench] = useState<BenchConfig | null>(null);
+  // epubbench://run?variants=…&iterations=…&phases=… starts the benchmark (used by scripts/bench.mjs)
+  useEffect(() => {
+    const handle = (url: string | null | undefined) => {
+      const cfg = url ? parseBenchUrl(url) : null;
+      if (cfg) setBench(cfg);
+    };
+    Linking.getInitialURL().then(handle);
+    const sub = Linking.addEventListener('url', (e) => handle(e.url));
+    return () => sub.remove();
+  }, []);
   return (
     <SafeAreaProvider>
       {bench ? (
-        <Benchmark onClose={() => setBench(false)} readingOnly={bench === 'reading'} />
+        <BenchmarkScreen key={JSON.stringify(bench)} config={bench} onClose={() => setBench(null)} />
       ) : open ? (
         <ReaderScreen source={open.source} onClose={() => setOpen(null)} />
       ) : (
-        <LibraryScreen onOpen={(source, title) => setOpen({ source, title })} onBenchmark={(mode) => setBench(mode)} />
+        <LibraryScreen onOpen={(source, title) => setOpen({ source, title })} onBenchmark={(mode) =>
+            setBench(mode === 'full' ? DEFAULT_CONFIG : { ...DEFAULT_CONFIG, variants: Object.keys(VARIANTS), iterations: 2 })
+          }
+        />
       )}
     </SafeAreaProvider>
   );
@@ -70,7 +85,7 @@ function LibraryScreen({
   onBenchmark,
 }: {
   onOpen: (source: EpubSource, title: string) => void;
-  onBenchmark: (mode: 'full' | 'reading') => void;
+  onBenchmark: (mode: 'full' | 'ab') => void;
 }) {
   const insets = useSafeAreaInsets();
   const [books, setBooks] = useState<LibraryEntry[] | null>(null);
@@ -141,8 +156,8 @@ function LibraryScreen({
                 <Pressable testID="benchmark" style={[styles.button, styles.flex, { backgroundColor: '#444' }]} onPress={() => onBenchmark('full')}>
                   <Text style={styles.buttonText}>Run benchmark</Text>
                 </Pressable>
-                <Pressable testID="benchmark-reading" style={[styles.button, styles.flex, { backgroundColor: '#666' }]} onPress={() => onBenchmark('reading')}>
-                  <Text style={styles.buttonText}>Reading only</Text>
+                <Pressable testID="benchmark-ab" style={[styles.button, styles.flex, { backgroundColor: '#666' }]} onPress={() => onBenchmark('ab')}>
+                  <Text style={styles.buttonText}>A/B all variants</Text>
                 </Pressable>
               </View>
               <Pressable style={styles.button} onPress={pickFile}>

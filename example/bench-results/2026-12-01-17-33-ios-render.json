@@ -1,0 +1,2212 @@
+{
+  "report": {
+    "device": "42157EA0-A46F-4720-8565-6528D4BE3554",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "config": {
+      "variants": [
+        "baseline",
+        "pageImage",
+        "prerecord2",
+        "cacheSmall",
+        "cacheLarge",
+        "prefetchNearEnd"
+      ],
+      "iterations": 3,
+      "phases": [
+        "reader"
+      ],
+      "label": "render"
+    },
+    "baseline": "baseline",
+    "metrics": {
+      "frame.max": {
+        "baseline": {
+          "med": 38.91112497448921,
+          "spread": 10.655667006969452,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 33.97887501120567,
+          "spread": 15.746082991361618,
+          "n": 3,
+          "delta": -12.675680712179885,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 34.19404199719429,
+          "spread": 7.542875021696091,
+          "n": 3,
+          "delta": -12.122710356967373,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 25.23216700553894,
+          "spread": 16.356624990701675,
+          "n": 3,
+          "delta": -35.15436260945533,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 32.03491699695587,
+          "spread": 16.578165978193283,
+          "n": 3,
+          "delta": -17.671573314936275,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 35.20425000786781,
+          "spread": 9.819375991821289,
+          "n": 3,
+          "delta": -9.526517079759808,
+          "mark": ""
+        }
+      },
+      "frame.over16pct": {
+        "baseline": {
+          "med": 3.6823104693140793,
+          "spread": 1.9483593093676723,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 4.772234273318872,
+          "spread": 0.7329257871557218,
+          "n": 3,
+          "delta": 29.598911147973283,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 4.401154401154401,
+          "spread": 1.9729991423330628,
+          "n": 3,
+          "delta": 19.521545992134232,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 3.6876355748373104,
+          "spread": 3.834173274839565,
+          "n": 3,
+          "delta": 0.14461315979754955,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 2.530730296456978,
+          "spread": 4.39501970916559,
+          "n": 3,
+          "delta": -31.27330469425658,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 0.28776978417266186,
+          "spread": 3.32269810275083,
+          "n": 3,
+          "delta": -92.18507546903653,
+          "mark": "✅"
+        }
+      },
+      "frame.over33pct": {
+        "baseline": {
+          "med": 0.07220216606498195,
+          "spread": 0.07230657989877079,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 0,
+          "spread": 0.07230657989877079,
+          "n": 3,
+          "delta": -100,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 0.07215007215007214,
+          "spread": 0.07241129616220131,
+          "n": 3,
+          "delta": -0.0721500721500782,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 0,
+          "spread": 0.07230657989877079,
+          "n": 3,
+          "delta": -100,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 0,
+          "spread": 0.07204610951008646,
+          "n": 3,
+          "delta": -100,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 0.07194244604316546,
+          "spread": 0.07220216606498195,
+          "n": 3,
+          "delta": -0.35971223021583054,
+          "mark": ""
+        }
+      },
+      "frame.p50": {
+        "baseline": {
+          "med": 16.66837501525879,
+          "spread": 0.0027080178260803223,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 16.667854502797127,
+          "spread": 0.0007080137729644775,
+          "n": 3,
+          "delta": -0.0031227546847596,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 16.66566650569439,
+          "spread": 0.002396509051322937,
+          "n": 3,
+          "delta": -0.016249391808861143,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 16.666333004832268,
+          "spread": 0.0017500221729278564,
+          "n": 3,
+          "delta": -0.012250806840210737,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 16.666500002145767,
+          "spread": 0.00147952139377594,
+          "n": 3,
+          "delta": -0.011248925652952976,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 16.666583493351936,
+          "spread": 0.0032704919576644897,
+          "n": 3,
+          "delta": -0.010748029758226,
+          "mark": ""
+        }
+      },
+      "frame.p95": {
+        "baseline": {
+          "med": 17.44825800061226,
+          "spread": 0.10493836402893209,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 17.49351251423359,
+          "spread": 0.054528653621673584,
+          "n": 3,
+          "delta": 0.2593640787506826,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 17.480865009129047,
+          "spread": 0.06621479988098145,
+          "n": 3,
+          "delta": 0.18687830335637856,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 17.44263328909874,
+          "spread": 0.48985604494810175,
+          "n": 3,
+          "delta": -0.0322365219113674,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 17.353995499014854,
+          "spread": 0.679869046807287,
+          "n": 3,
+          "delta": -0.5402401866942719,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 17.213732993602754,
+          "spread": 0.3657859921455362,
+          "n": 3,
+          "delta": -1.3441170287674336,
+          "mark": ""
+        }
+      },
+      "native.footprintAfter_readerMB": {
+        "baseline": {
+          "med": 121,
+          "spread": 5,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 99,
+          "spread": 25,
+          "n": 3,
+          "delta": -18.181818181818183,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 155,
+          "spread": 63,
+          "n": 3,
+          "delta": 28.09917355371901,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 142,
+          "spread": 47,
+          "n": 3,
+          "delta": 17.355371900826448,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 133,
+          "spread": 24,
+          "n": 3,
+          "delta": 9.917355371900827,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 124,
+          "spread": 8,
+          "n": 3,
+          "delta": 2.479338842975207,
+          "mark": ""
+        }
+      },
+      "nav.cfiRestoreMs": {
+        "baseline": {
+          "med": 25.420291006565094,
+          "spread": 2.14691698551178,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 31.427040994167328,
+          "spread": 8.119459003210068,
+          "n": 3,
+          "delta": 23.629745175029345,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 30.73700001835823,
+          "spread": 14.621249973773956,
+          "n": 3,
+          "delta": 20.915216943897427,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 23.08254200220108,
+          "spread": 10.839748978614807,
+          "n": 3,
+          "delta": -9.196389623392832,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 23.399416983127594,
+          "spread": 12.436999022960663,
+          "n": 3,
+          "delta": -7.949846140296289,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 27.579416006803513,
+          "spread": 11.816083997488022,
+          "n": 3,
+          "delta": 8.493706856781454,
+          "mark": ""
+        }
+      },
+      "nav.tocColdMs": {
+        "baseline": {
+          "med": 46.559915989637375,
+          "spread": 15.853125005960464,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 35.370207995176315,
+          "spread": 2.3561669886112213,
+          "n": 3,
+          "delta": -24.032921358688665,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 32.43495899438858,
+          "spread": 8.280874967575073,
+          "n": 3,
+          "delta": -30.337161687303134,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 35.57074999809265,
+          "spread": 17.49362501502037,
+          "n": 3,
+          "delta": -23.6022032213085,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 33.34758299589157,
+          "spread": 18.267334014177322,
+          "n": 3,
+          "delta": -28.377055054580453,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 41.18970799446106,
+          "spread": 13.71800097823143,
+          "n": 3,
+          "delta": -11.533972690954892,
+          "mark": ""
+        }
+      },
+      "nav.tocWarmMs": {
+        "baseline": {
+          "med": 2.0369999706745148,
+          "spread": 0.6980420053005219,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 2.2302919924259186,
+          "spread": 0.7762919962406158,
+          "n": 3,
+          "delta": 9.489053732651687,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 1.949874997138977,
+          "spread": 1.1274169981479645,
+          "n": 3,
+          "delta": -4.277121982809254,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 1.0633749961853027,
+          "spread": 2.16941699385643,
+          "n": 3,
+          "delta": -47.79700483583287,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 2.1605420112609863,
+          "spread": 0.9254989624023438,
+          "n": 3,
+          "delta": 6.064901441582393,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 2.0024169981479645,
+          "spread": 0.3987489938735962,
+          "n": 3,
+          "delta": -1.6977404528434423,
+          "mark": ""
+        }
+      },
+      "reader.firstPageMs": {
+        "baseline": {
+          "med": 39.23845800757408,
+          "spread": 10.406042009592056,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 41.01587501168251,
+          "spread": 15.375291973352432,
+          "n": 3,
+          "delta": 4.529783009733307,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 37.67937499284744,
+          "spread": 7.889167010784149,
+          "n": 3,
+          "delta": -3.9733544433007375,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 37.89604198932648,
+          "spread": 6.017500013113022,
+          "n": 3,
+          "delta": -3.4211742418330555,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 31.110958009958267,
+          "spread": 0.34620898962020874,
+          "n": 3,
+          "delta": -20.71309732927575,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 31.772790998220444,
+          "spread": 9.251667022705078,
+          "n": 3,
+          "delta": -19.026402637719766,
+          "mark": ""
+        }
+      },
+      "reader.gcCount": {
+        "baseline": {
+          "med": 19,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 148,
+          "spread": 3,
+          "n": 3,
+          "delta": 678.9473684210526,
+          "mark": "❌"
+        },
+        "prerecord2": {
+          "med": 19,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 19,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 18,
+          "spread": 0,
+          "n": 3,
+          "delta": -5.263157894736842,
+          "mark": "✅"
+        },
+        "prefetchNearEnd": {
+          "med": 13,
+          "spread": 0,
+          "n": 3,
+          "delta": -31.57894736842105,
+          "mark": "✅"
+        }
+      },
+      "reader.gcMs": {
+        "baseline": {
+          "med": 9.03699999999992,
+          "spread": 2.529000000000025,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 70.02099999999987,
+          "spread": 24.00600000000003,
+          "n": 3,
+          "delta": 674.8257164988435,
+          "mark": "❌"
+        },
+        "prerecord2": {
+          "med": 8.70899999999989,
+          "spread": 1.6309999999999718,
+          "n": 3,
+          "delta": -3.629523071816247,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 8.01399999999984,
+          "spread": 4.038999999999874,
+          "n": 3,
+          "delta": -11.320128361182807,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 8.600999999999999,
+          "spread": 2.316000000000102,
+          "n": 3,
+          "delta": -4.824609936925148,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 7.589999999999989,
+          "spread": 0.5240000000000578,
+          "n": 3,
+          "delta": -16.011950868650484,
+          "mark": ""
+        }
+      },
+      "reader.heapMB": {
+        "baseline": {
+          "med": 44,
+          "spread": 4,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 44,
+          "spread": 24,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 76,
+          "spread": 52,
+          "n": 3,
+          "delta": 72.72727272727273,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 68,
+          "spread": 36,
+          "n": 3,
+          "delta": 54.54545454545454,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 60,
+          "spread": 20,
+          "n": 3,
+          "delta": 36.36363636363637,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 52,
+          "spread": 8,
+          "n": 3,
+          "delta": 18.181818181818183,
+          "mark": ""
+        }
+      },
+      "relayout.back18Ms": {
+        "baseline": {
+          "med": 27.445625007152557,
+          "spread": 17.882584005594254,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 31.25858300924301,
+          "spread": 18.624125003814697,
+          "n": 3,
+          "delta": 13.892771620601701,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 25.968417018651962,
+          "spread": 17.87662500143051,
+          "n": 3,
+          "delta": -5.382307701557616,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 24.966874986886978,
+          "spread": 13.03575000166893,
+          "n": 3,
+          "delta": -9.031494162073542,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 37.19420900940895,
+          "spread": 13.251666992902756,
+          "n": 3,
+          "delta": 35.51962835503229,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 28.358000010252,
+          "spread": 16.51079097390175,
+          "n": 3,
+          "delta": 3.324300331516113,
+          "mark": ""
+        }
+      },
+      "relayout.to14Ms": {
+        "baseline": {
+          "med": 25.197667002677917,
+          "spread": 4.31333401799202,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 23.793166995048523,
+          "spread": 3.363833010196686,
+          "n": 3,
+          "delta": -5.573928758881246,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 23.792915999889374,
+          "spread": 13.017791986465454,
+          "n": 3,
+          "delta": -5.574924863636192,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 22.83804100751877,
+          "spread": 18.12895902991295,
+          "n": 3,
+          "delta": -9.364462173852749,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 23.480249971151352,
+          "spread": 8.202041000127792,
+          "n": 3,
+          "delta": -6.8157779501731035,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 27.750333994627,
+          "spread": 11.985417038202286,
+          "n": 3,
+          "delta": 10.13056880098381,
+          "mark": ""
+        }
+      },
+      "relayout.to18Ms": {
+        "baseline": {
+          "med": 27.318999975919724,
+          "spread": 2.388792008161545,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 29.397999972105026,
+          "spread": 17.212499976158142,
+          "n": 3,
+          "delta": 7.610088209736202,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 25.579167008399963,
+          "spread": 14.6304170191288,
+          "n": 3,
+          "delta": -6.368582192076329,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 22.975084006786346,
+          "spread": 7.491082966327667,
+          "n": 3,
+          "delta": -15.900713689967835,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 26.43695902824402,
+          "spread": 13.798999965190887,
+          "n": 3,
+          "delta": -3.2286721638902525,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 30.007667005062103,
+          "spread": 18.73462501168251,
+          "n": 3,
+          "delta": 9.841747617088107,
+          "mark": ""
+        }
+      },
+      "relayout.to24Ms": {
+        "baseline": {
+          "med": 29.869666010141373,
+          "spread": 1.084625005722046,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 30.753082990646362,
+          "spread": 14.466417014598846,
+          "n": 3,
+          "delta": 2.957572341803391,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 31.988499999046326,
+          "spread": 14.023708999156952,
+          "n": 3,
+          "delta": 7.093597860068354,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 25.769084006547928,
+          "spread": 12.058876007795334,
+          "n": 3,
+          "delta": -13.728248592405459,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 30.71645799279213,
+          "spread": 7.947874993085861,
+          "n": 3,
+          "delta": 2.8349563144202996,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 31.59212499856949,
+          "spread": 13.369291007518768,
+          "n": 3,
+          "delta": 5.766582685736443,
+          "mark": ""
+        }
+      },
+      "turn.commitP50": {
+        "baseline": {
+          "med": 1.550021007657051,
+          "spread": 0.8852504938840866,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 4.7236044853925705,
+          "spread": 1.1027919948101044,
+          "n": 3,
+          "delta": 204.74454617441472,
+          "mark": "❌"
+        },
+        "prerecord2": {
+          "med": 1.1340209990739822,
+          "spread": 0.31843701004981995,
+          "n": 3,
+          "delta": -26.838346482276236,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 1.6601460129022598,
+          "spread": 0.599437490105629,
+          "n": 3,
+          "delta": 7.10474275517525,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 1.5008540004491806,
+          "spread": 0.5081874877214432,
+          "n": 3,
+          "delta": -3.172021989701245,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 1.7053335011005402,
+          "spread": 0.19829098880290985,
+          "n": 3,
+          "delta": 10.020025062644354,
+          "mark": ""
+        }
+      },
+      "turn.commitP95": {
+        "baseline": {
+          "med": 2.195235593616962,
+          "spread": 1.3416850462555872,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 8.285747393965721,
+          "spread": 2.9814037948846766,
+          "n": 3,
+          "delta": 277.4422853773875,
+          "mark": "❌"
+        },
+        "prerecord2": {
+          "med": 1.9214876458048815,
+          "spread": 0.2912811055779452,
+          "n": 3,
+          "delta": -12.470094262686493,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 2.4906628012657164,
+          "spread": 0.7790167003870012,
+          "n": 3,
+          "delta": 13.457653862198729,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 2.076910901069641,
+          "spread": 0.8129712447524071,
+          "n": 3,
+          "delta": -5.390068058816613,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 2.440437664091587,
+          "spread": 0.6673251524567596,
+          "n": 3,
+          "delta": 11.16973828174039,
+          "mark": ""
+        }
+      },
+      "turn.count": {
+        "baseline": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      },
+      "turn.crossingLatencyMax": {
+        "baseline": {
+          "med": 32.958167016506195,
+          "spread": 12.05612599849701,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 40.6742499768734,
+          "spread": 23.87279200553894,
+          "n": 3,
+          "delta": 23.411747857527434,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 32.362959027290344,
+          "spread": 16.704167008399963,
+          "n": 3,
+          "delta": -1.8059499149869505,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 31.523209005594254,
+          "spread": 22.671916991472244,
+          "n": 3,
+          "delta": -4.353876871226735,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 23.52004200220108,
+          "spread": 6.473916977643967,
+          "n": 3,
+          "delta": -28.636680582322093,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 31.957749992609024,
+          "spread": 16.22358301281929,
+          "n": 3,
+          "delta": -3.035414631511939,
+          "mark": ""
+        }
+      },
+      "turn.crossingMisses": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossings": {
+        "baseline": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "prerecord2": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      },
+      "turn.latencyMax": {
+        "baseline": {
+          "med": 33.02154099941254,
+          "spread": 10.24899998307228,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 44.77558398246765,
+          "spread": 6.375875025987625,
+          "n": 3,
+          "delta": 35.595077114251644,
+          "mark": "❌"
+        },
+        "prerecord2": {
+          "med": 32.61412501335144,
+          "spread": 7.5232090055942535,
+          "n": 3,
+          "delta": -1.2337885323654163,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 33.683209002017975,
+          "spread": 8.232291996479034,
+          "n": 3,
+          "delta": 2.003746592617254,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 32.848208010196686,
+          "spread": 1.0012919902801514,
+          "n": 3,
+          "delta": -0.5249088442569488,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 33.40258300304413,
+          "spread": 8.2518749833107,
+          "n": 3,
+          "delta": 1.1539195085970417,
+          "mark": ""
+        }
+      },
+      "turn.latencyP50": {
+        "baseline": {
+          "med": 15.941186994314194,
+          "spread": 1.0664585083723068,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 19.010562494397163,
+          "spread": 2.3032289892435074,
+          "n": 3,
+          "delta": 19.25437234490591,
+          "mark": "❌"
+        },
+        "prerecord2": {
+          "med": 15.74616651237011,
+          "spread": 0.26066698133945465,
+          "n": 3,
+          "delta": -1.2233749093693143,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 16.012853994965553,
+          "spread": 0.972478985786438,
+          "n": 3,
+          "delta": 0.44957129401293217,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 16.01681299507618,
+          "spread": 0.9573125243186951,
+          "n": 3,
+          "delta": 0.47440633366235274,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 16.361354008316994,
+          "spread": 0.6076454967260361,
+          "n": 3,
+          "delta": 2.6357322961750755,
+          "mark": ""
+        }
+      },
+      "turn.latencyP95": {
+        "baseline": {
+          "med": 32.55795434117317,
+          "spread": 1.026027606427668,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 37.948672802746295,
+          "spread": 2.381058305501945,
+          "n": 3,
+          "delta": 16.55730088286277,
+          "mark": "❌"
+        },
+        "prerecord2": {
+          "med": 32.255460596084596,
+          "spread": 0.29619618654250957,
+          "n": 3,
+          "delta": -0.929093216111673,
+          "mark": ""
+        },
+        "cacheSmall": {
+          "med": 32.91256525218487,
+          "spread": 0.6063898488879147,
+          "n": 3,
+          "delta": 1.089168279111603,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 32.51516601592302,
+          "spread": 0.16084810495377155,
+          "n": 3,
+          "delta": -0.13142203223757082,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 33.18296480476856,
+          "spread": 0.9971623435616479,
+          "n": 3,
+          "delta": 1.919685914679817,
+          "mark": ""
+        }
+      },
+      "turn.recordedPerTurn": {
+        "baseline": {
+          "med": 0.82,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "pageImage": {
+          "med": 1.64,
+          "spread": 0,
+          "n": 3,
+          "delta": 100,
+          "mark": "❌"
+        },
+        "prerecord2": {
+          "med": 0.04,
+          "spread": 0,
+          "n": 3,
+          "delta": -95.1219512195122,
+          "mark": "✅"
+        },
+        "cacheSmall": {
+          "med": 0.94,
+          "spread": 0,
+          "n": 3,
+          "delta": 14.634146341463413,
+          "mark": ""
+        },
+        "cacheLarge": {
+          "med": 0.8,
+          "spread": 0,
+          "n": 3,
+          "delta": -2.4390243902438913,
+          "mark": ""
+        },
+        "prefetchNearEnd": {
+          "med": 0.82,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "baseline": true,
+      "pageImage": true,
+      "prerecord2": true,
+      "cacheSmall": true,
+      "cacheLarge": true,
+      "prefetchNearEnd": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T17:33:17.817Z",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "window": {
+      "width": 402,
+      "height": 874,
+      "readerHeight": 694
+    },
+    "config": {
+      "variants": [
+        "baseline",
+        "pageImage",
+        "prerecord2",
+        "cacheSmall",
+        "cacheLarge",
+        "prefetchNearEnd"
+      ],
+      "iterations": 3,
+      "phases": [
+        "reader"
+      ],
+      "label": "render"
+    },
+    "results": {
+      "baseline": {
+        "flags": {},
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 31.467500001192093,
+              "turn.count": 50,
+              "turn.latencyP50": 16.66229149699211,
+              "turn.latencyP95": 33.55624390244484,
+              "turn.latencyMax": 43.207166999578476,
+              "turn.commitP50": 1.9466670006513596,
+              "turn.commitP95": 3.236991451680659,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 43.207166999578476,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.670125007629395,
+              "frame.p95": 17.44825800061226,
+              "frame.max": 43.245375007390976,
+              "frame.over16pct": 3.6823104693140793,
+              "frame.over33pct": 0.07220216606498195,
+              "nav.tocColdMs": 47.41608300805092,
+              "nav.tocWarmMs": 2.236250013113022,
+              "nav.cfiRestoreMs": 26.365041971206665,
+              "relayout.to14Ms": 26.399917006492615,
+              "relayout.to18Ms": 28.800458014011383,
+              "relayout.to24Ms": 30.30087500810623,
+              "relayout.back18Ms": 35.45795899629593,
+              "reader.gcCount": 19,
+              "reader.gcMs": 10.677999999999969,
+              "reader.heapMB": 44,
+              "native.footprintAfter_readerMB": 118
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 41.87354201078415,
+              "turn.count": 50,
+              "turn.latencyP50": 15.595832988619804,
+              "turn.latencyP95": 32.53021629601717,
+              "turn.latencyMax": 33.02154099941254,
+              "turn.commitP50": 1.061416506767273,
+              "turn.commitP95": 1.8953064054250717,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 31.151041001081467,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66837501525879,
+              "frame.p95": 17.516121450066567,
+              "frame.max": 32.589708000421524,
+              "frame.over16pct": 5.41907514450867,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 31.562958002090454,
+              "nav.tocWarmMs": 1.5382080078125,
+              "nav.cfiRestoreMs": 25.420291006565094,
+              "relayout.to14Ms": 25.197667002677917,
+              "relayout.to18Ms": 26.41166600584984,
+              "relayout.to24Ms": 29.869666010141373,
+              "relayout.back18Ms": 27.445625007152557,
+              "reader.gcCount": 19,
+              "reader.gcMs": 8.148999999999944,
+              "reader.heapMB": 44,
+              "native.footprintAfter_readerMB": 121
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 39.23845800757408,
+              "turn.count": 50,
+              "turn.latencyP50": 15.941186994314194,
+              "turn.latencyP95": 32.55795434117317,
+              "turn.latencyMax": 32.958167016506195,
+              "turn.commitP50": 1.550021007657051,
+              "turn.commitP95": 2.195235593616962,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 32.958167016506195,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.667416989803314,
+              "frame.p95": 17.411183086037635,
+              "frame.max": 38.91112497448921,
+              "frame.over16pct": 3.470715835140998,
+              "frame.over33pct": 0.07230657989877079,
+              "nav.tocColdMs": 46.559915989637375,
+              "nav.tocWarmMs": 2.0369999706745148,
+              "nav.cfiRestoreMs": 24.218124985694885,
+              "relayout.to14Ms": 22.086582988500595,
+              "relayout.to18Ms": 27.318999975919724,
+              "relayout.to24Ms": 29.216250002384186,
+              "relayout.back18Ms": 17.575374990701675,
+              "reader.gcCount": 19,
+              "reader.gcMs": 9.03699999999992,
+              "reader.heapMB": 48,
+              "native.footprintAfter_readerMB": 123
+            }
+          }
+        ]
+      },
+      "pageImage": {
+        "flags": {
+          "pageSurface": "image"
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 41.01587501168251,
+              "turn.count": 50,
+              "turn.latencyP50": 20.936978980898857,
+              "turn.latencyP95": 37.948672802746295,
+              "turn.latencyMax": 44.77558398246765,
+              "turn.commitP50": 5.11599999666214,
+              "turn.commitP95": 9.406393593549723,
+              "turn.recordedPerTurn": 1.64,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 23.805665999650955,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66820800304413,
+              "frame.p95": 17.49351251423359,
+              "frame.max": 33.97887501120567,
+              "frame.over16pct": 4.772234273318872,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 37.53737500309944,
+              "nav.tocWarmMs": 2.7899169921875,
+              "nav.cfiRestoreMs": 36.80629199743271,
+              "relayout.to14Ms": 23.793166995048523,
+              "relayout.to18Ms": 40.65362498164177,
+              "relayout.to24Ms": 23.965124994516373,
+              "relayout.back18Ms": 47.52974998950958,
+              "reader.gcCount": 148,
+              "reader.gcMs": 70.02099999999987,
+              "reader.heapMB": 44,
+              "native.footprintAfter_readerMB": 99
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 44.90854197740555,
+              "turn.count": 50,
+              "turn.latencyP50": 18.63374999165535,
+              "turn.latencyP95": 36.064035595953456,
+              "turn.latencyMax": 41.30258297920227,
+              "turn.commitP50": 4.0132080018520355,
+              "turn.commitP95": 6.424989798665046,
+              "turn.recordedPerTurn": 1.64,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 40.6742499768734,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.667854502797127,
+              "frame.p95": 17.48070825636387,
+              "frame.max": 32.577666997909546,
+              "frame.over16pct": 4.545454545454546,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 35.370207995176315,
+              "nav.tocWarmMs": 2.013624995946884,
+              "nav.cfiRestoreMs": 28.68683299422264,
+              "relayout.to14Ms": 24.908874988555908,
+              "relayout.to18Ms": 23.441125005483627,
+              "relayout.to24Ms": 38.43154200911522,
+              "relayout.back18Ms": 31.25858300924301,
+              "reader.gcCount": 148,
+              "reader.gcMs": 53.787999999999954,
+              "reader.heapMB": 24,
+              "native.footprintAfter_readerMB": 80
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 29.533250004053116,
+              "turn.count": 50,
+              "turn.latencyP50": 19.010562494397163,
+              "turn.latencyP95": 38.4450939014554,
+              "turn.latencyMax": 47.678458005189896,
+              "turn.commitP50": 4.7236044853925705,
+              "turn.commitP95": 8.285747393965721,
+              "turn.recordedPerTurn": 1.64,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 47.678458005189896,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.667499989271164,
+              "frame.p95": 17.535236909985542,
+              "frame.max": 48.323749989271164,
+              "frame.over16pct": 5.278380332610268,
+              "frame.over33pct": 0.07230657989877079,
+              "nav.tocColdMs": 35.18120801448822,
+              "nav.tocWarmMs": 2.2302919924259186,
+              "nav.cfiRestoreMs": 31.427040994167328,
+              "relayout.to14Ms": 21.545041978359222,
+              "relayout.to18Ms": 29.397999972105026,
+              "relayout.to24Ms": 30.753082990646362,
+              "relayout.back18Ms": 28.905624985694885,
+              "reader.gcCount": 151,
+              "reader.gcMs": 77.79399999999998,
+              "reader.heapMB": 48,
+              "native.footprintAfter_readerMB": 105
+            }
+          }
+        ]
+      },
+      "prerecord2": {
+        "flags": {
+          "prerecord": 2
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 37.908834010362625,
+              "turn.count": 50,
+              "turn.latencyP50": 15.59960401058197,
+              "turn.latencyP95": 32.153595654666425,
+              "turn.latencyMax": 40.01533401012421,
+              "turn.commitP50": 0.9687294960021973,
+              "turn.commitP95": 2.0304267510771745,
+              "turn.recordedPerTurn": 0.04,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 40.01533401012421,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.665582984685898,
+              "frame.p95": 17.514999985694885,
+              "frame.max": 39.271791994571686,
+              "frame.over16pct": 5.503258508327299,
+              "frame.over33pct": 0.07241129616220131,
+              "nav.tocColdMs": 39.992749989032745,
+              "nav.tocWarmMs": 2.2853749990463257,
+              "nav.cfiRestoreMs": 37.766000002622604,
+              "relayout.to14Ms": 36.31087499856949,
+              "relayout.to18Ms": 39.686000019311905,
+              "relayout.to24Ms": 42.334541976451874,
+              "relayout.back18Ms": 18.839625000953674,
+              "reader.gcCount": 19,
+              "reader.gcMs": 9.552000000000021,
+              "reader.heapMB": 76,
+              "native.footprintAfter_readerMB": 161
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 30.019666999578476,
+              "turn.count": 50,
+              "turn.latencyP50": 15.74616651237011,
+              "turn.latencyP95": 32.449791841208935,
+              "turn.latencyMax": 32.61412501335144,
+              "turn.commitP50": 1.2871665060520172,
+              "turn.commitP95": 1.7391456454992293,
+              "turn.recordedPerTurn": 0.04,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 23.311167001724243,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66797949373722,
+              "frame.p95": 17.480865009129047,
+              "frame.max": 34.19404199719429,
+              "frame.over16pct": 4.401154401154401,
+              "frame.over33pct": 0.07215007215007214,
+              "nav.tocColdMs": 31.711875021457672,
+              "nav.tocWarmMs": 1.949874997138977,
+              "nav.cfiRestoreMs": 30.73700001835823,
+              "relayout.to14Ms": 23.293083012104034,
+              "relayout.to18Ms": 25.579167008399963,
+              "relayout.to24Ms": 31.988499999046326,
+              "relayout.back18Ms": 36.716250002384186,
+              "reader.gcCount": 19,
+              "reader.gcMs": 7.921000000000049,
+              "reader.heapMB": 24,
+              "native.footprintAfter_readerMB": 98
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 37.67937499284744,
+              "turn.count": 50,
+              "turn.latencyP50": 15.860270991921425,
+              "turn.latencyP95": 32.255460596084596,
+              "turn.latencyMax": 32.49212500452995,
+              "turn.commitP50": 1.1340209990739822,
+              "turn.commitP95": 1.9214876458048815,
+              "turn.recordedPerTurn": 0.04,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 32.362959027290344,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66566650569439,
+              "frame.p95": 17.448785185813904,
+              "frame.max": 31.728916972875595,
+              "frame.over16pct": 3.5302593659942363,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 32.43495899438858,
+              "nav.tocWarmMs": 1.1579580008983612,
+              "nav.cfiRestoreMs": 23.144750028848648,
+              "relayout.to14Ms": 23.792915999889374,
+              "relayout.to18Ms": 25.055583000183105,
+              "relayout.to24Ms": 28.310832977294922,
+              "relayout.back18Ms": 25.968417018651962,
+              "reader.gcCount": 19,
+              "reader.gcMs": 8.70899999999989,
+              "reader.heapMB": 76,
+              "native.footprintAfter_readerMB": 155
+            }
+          }
+        ]
+      },
+      "cacheSmall": {
+        "flags": {
+          "maxLayouts": 3,
+          "maxPictures": 6
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 37.89604198932648,
+              "turn.count": 50,
+              "turn.latencyP50": 16.012853994965553,
+              "turn.latencyP95": 32.91256525218487,
+              "turn.latencyMax": 33.683209002017975,
+              "turn.commitP50": 1.6601460129022598,
+              "turn.commitP95": 2.4906628012657164,
+              "turn.recordedPerTurn": 0.94,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 31.523209005594254,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.667583018541336,
+              "frame.p95": 17.49644980430603,
+              "frame.max": 25.23216700553894,
+              "frame.over16pct": 4.981949458483754,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 33.401291996240616,
+              "nav.tocWarmMs": 0.5377080142498016,
+              "nav.cfiRestoreMs": 25.038165986537933,
+              "relayout.to14Ms": 22.83804100751877,
+              "relayout.to18Ms": 24.753291994333267,
+              "relayout.to24Ms": 25.769084006547928,
+              "relayout.back18Ms": 24.966874986886978,
+              "reader.gcCount": 19,
+              "reader.gcMs": 7.019999999999982,
+              "reader.heapMB": 68,
+              "native.footprintAfter_readerMB": 151
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 33.44362500309944,
+              "turn.count": 50,
+              "turn.latencyP50": 15.76554150879383,
+              "turn.latencyP95": 32.73070609420538,
+              "turn.latencyMax": 32.9140419960022,
+              "turn.commitP50": 1.267854005098343,
+              "turn.commitP95": 2.376314547657966,
+              "turn.recordedPerTurn": 0.94,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 18.474417001008987,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.666333004832268,
+              "frame.p95": 17.00659375935793,
+              "frame.max": 24.790125012397766,
+              "frame.over16pct": 1.1477761836441893,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 35.57074999809265,
+              "nav.tocWarmMs": 1.0633749961853027,
+              "nav.cfiRestoreMs": 23.08254200220108,
+              "relayout.to14Ms": 16.04816597700119,
+              "relayout.to18Ms": 22.975084006786346,
+              "relayout.to24Ms": 22.031915992498398,
+              "relayout.back18Ms": 23.549791991710663,
+              "reader.gcCount": 19,
+              "reader.gcMs": 8.01399999999984,
+              "reader.heapMB": 32,
+              "native.footprintAfter_readerMB": 104
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 39.46112501621246,
+              "turn.count": 50,
+              "turn.latencyP50": 16.73802049458027,
+              "turn.latencyP95": 33.337095943093296,
+              "turn.latencyMax": 41.14633399248123,
+              "turn.commitP50": 1.8672914952039719,
+              "turn.commitP95": 3.155331248044967,
+              "turn.recordedPerTurn": 0.94,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 41.14633399248123,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.665832996368408,
+              "frame.p95": 17.44263328909874,
+              "frame.max": 41.14675000309944,
+              "frame.over16pct": 3.6876355748373104,
+              "frame.over33pct": 0.07230657989877079,
+              "nav.tocColdMs": 50.894917011260986,
+              "nav.tocWarmMs": 2.7071250081062317,
+              "nav.cfiRestoreMs": 14.198417007923126,
+              "relayout.to14Ms": 34.17712500691414,
+              "relayout.to18Ms": 17.2622090280056,
+              "relayout.to24Ms": 34.09079200029373,
+              "relayout.back18Ms": 36.58554199337959,
+              "reader.gcCount": 19,
+              "reader.gcMs": 11.058999999999855,
+              "reader.heapMB": 68,
+              "native.footprintAfter_readerMB": 142
+            }
+          }
+        ]
+      },
+      "cacheLarge": {
+        "flags": {
+          "maxLayouts": 5,
+          "maxPictures": 24
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 31.110958009958267,
+              "turn.count": 50,
+              "turn.latencyP50": 16.64868700504303,
+              "turn.latencyP95": 32.591975149512294,
+              "turn.latencyMax": 33.803791999816895,
+              "turn.commitP50": 1.8055624961853027,
+              "turn.commitP95": 2.7040065467357635,
+              "turn.recordedPerTurn": 0.8,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 25.848958998918533,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.666708514094353,
+              "frame.p95": 17.480479495227335,
+              "frame.max": 41.1424999833107,
+              "frame.over16pct": 4.46685878962536,
+              "frame.over33pct": 0.07204610951008646,
+              "nav.tocColdMs": 49.6725839972496,
+              "nav.tocWarmMs": 2.1605420112609863,
+              "nav.cfiRestoreMs": 34.29041600227356,
+              "relayout.to14Ms": 23.451875001192093,
+              "relayout.to18Ms": 22.826125025749207,
+              "relayout.to24Ms": 35.172500014305115,
+              "relayout.back18Ms": 37.51187500357628,
+              "reader.gcCount": 18,
+              "reader.gcMs": 9.909000000000006,
+              "reader.heapMB": 60,
+              "native.footprintAfter_readerMB": 137
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 31.439833998680115,
+              "turn.count": 50,
+              "turn.latencyP50": 15.691374480724335,
+              "turn.latencyP95": 32.51516601592302,
+              "turn.latencyMax": 32.80250000953674,
+              "turn.commitP50": 1.5008540004491806,
+              "turn.commitP95": 2.076910901069641,
+              "turn.recordedPerTurn": 0.8,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 23.52004200220108,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.665228992700577,
+              "frame.p95": 16.80061044842005,
+              "frame.max": 32.03491699695587,
+              "frame.over16pct": 0.07183908045977011,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 33.34758299589157,
+              "nav.tocWarmMs": 1.4692090153694153,
+              "nav.cfiRestoreMs": 21.853416979312897,
+              "relayout.to14Ms": 23.480249971151352,
+              "relayout.to18Ms": 26.43695902824402,
+              "relayout.to24Ms": 27.224625021219254,
+              "relayout.back18Ms": 24.260208010673523,
+              "reader.gcCount": 18,
+              "reader.gcMs": 7.592999999999904,
+              "reader.heapMB": 40,
+              "native.footprintAfter_readerMB": 113
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 31.093625009059906,
+              "turn.count": 50,
+              "turn.latencyP50": 16.01681299507618,
+              "turn.latencyP95": 32.43112704455852,
+              "turn.latencyMax": 32.848208010196686,
+              "turn.commitP50": 1.2973750084638596,
+              "turn.commitP95": 1.8910353019833563,
+              "turn.recordedPerTurn": 0.8,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 19.375042021274567,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.666500002145767,
+              "frame.p95": 17.353995499014854,
+              "frame.max": 24.564334005117416,
+              "frame.over16pct": 2.530730296456978,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 31.40524998307228,
+              "nav.tocWarmMs": 2.394707977771759,
+              "nav.cfiRestoreMs": 23.399416983127594,
+              "relayout.to14Ms": 31.653916001319885,
+              "relayout.to18Ms": 36.625124990940094,
+              "relayout.to24Ms": 30.71645799279213,
+              "relayout.back18Ms": 37.19420900940895,
+              "reader.gcCount": 18,
+              "reader.gcMs": 8.600999999999999,
+              "reader.heapMB": 60,
+              "native.footprintAfter_readerMB": 133
+            }
+          }
+        ]
+      },
+      "prefetchNearEnd": {
+        "flags": {
+          "prefetchPolicy": "nearEnd"
+        },
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "reader.firstPageMs": 30.430749982595444,
+              "turn.count": 50,
+              "turn.latencyP50": 16.75179199874401,
+              "turn.latencyP95": 33.64478979855776,
+              "turn.latencyMax": 41.02191698551178,
+              "turn.commitP50": 1.7477079927921295,
+              "turn.commitP95": 2.8191605985164636,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 32.13562500476837,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.663334012031555,
+              "frame.p95": 17.43883358836174,
+              "frame.max": 35.20425000786781,
+              "frame.over16pct": 3.5379061371841156,
+              "frame.over33pct": 0.07220216606498195,
+              "nav.tocColdMs": 41.18970799446106,
+              "nav.tocWarmMs": 1.9437090158462524,
+              "nav.cfiRestoreMs": 27.579416006803513,
+              "relayout.to14Ms": 27.750333994627,
+              "relayout.to18Ms": 30.007667005062103,
+              "relayout.to24Ms": 31.59212499856949,
+              "relayout.back18Ms": 28.358000010252,
+              "reader.gcCount": 13,
+              "reader.gcMs": 7.589999999999989,
+              "reader.heapMB": 52,
+              "native.footprintAfter_readerMB": 127
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "reader.firstPageMs": 31.772790998220444,
+              "turn.count": 50,
+              "turn.latencyP50": 16.144146502017975,
+              "turn.latencyP95": 33.18296480476856,
+              "turn.latencyMax": 33.40258300304413,
+              "turn.commitP50": 1.5494170039892197,
+              "turn.commitP95": 2.151835446059704,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 31.957749992609024,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.666583493351936,
+              "frame.p95": 17.073047596216202,
+              "frame.max": 31.790083020925522,
+              "frame.over16pct": 0.2152080344332855,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 43.01845899224281,
+              "nav.tocWarmMs": 2.3424580097198486,
+              "nav.cfiRestoreMs": 34.76937499642372,
+              "relayout.to14Ms": 35.35316702723503,
+              "relayout.to18Ms": 36.52612501382828,
+              "relayout.to24Ms": 39.691958010196686,
+              "relayout.back18Ms": 35.12629097700119,
+              "reader.gcCount": 13,
+              "reader.gcMs": 7.106999999999914,
+              "reader.heapMB": 44,
+              "native.footprintAfter_readerMB": 119
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "reader.firstPageMs": 39.68241700530052,
+              "turn.count": 50,
+              "turn.latencyP50": 16.361354008316994,
+              "turn.latencyP95": 32.64762745499611,
+              "turn.latencyMax": 32.77004200220108,
+              "turn.commitP50": 1.7053335011005402,
+              "turn.commitP95": 2.440437664091587,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 15.912041991949081,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66660450398922,
+              "frame.p95": 17.213732993602754,
+              "frame.max": 41.60945901274681,
+              "frame.over16pct": 0.28776978417266186,
+              "frame.over33pct": 0.07194244604316546,
+              "nav.tocColdMs": 29.300458014011383,
+              "nav.tocWarmMs": 2.0024169981479645,
+              "nav.cfiRestoreMs": 22.9532909989357,
+              "relayout.to14Ms": 23.367749989032745,
+              "relayout.to18Ms": 17.791500002145767,
+              "relayout.to24Ms": 26.322667002677917,
+              "relayout.back18Ms": 18.61550000309944,
+              "reader.gcCount": 13,
+              "reader.gcMs": 7.630999999999972,
+              "reader.heapMB": 52,
+              "native.footprintAfter_readerMB": 124
+            }
+          }
+        ]
+      }
+    }
+  },
+  "samples": [
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 80
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 72
+    },
+    {
+      "variant": "pageImage",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 72
+    },
+    {
+      "variant": "pageImage",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 61
+    },
+    {
+      "variant": "prerecord2",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 61
+    },
+    {
+      "variant": "prerecord2",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 87
+    },
+    {
+      "variant": "cacheSmall",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 88
+    },
+    {
+      "variant": "cacheSmall",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 99
+    },
+    {
+      "variant": "cacheLarge",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 101
+    },
+    {
+      "variant": "cacheLarge",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 108
+    },
+    {
+      "variant": "prefetchNearEnd",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 109
+    },
+    {
+      "variant": "prefetchNearEnd",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 114
+    },
+    {
+      "variant": "prefetchNearEnd",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 115
+    },
+    {
+      "variant": "prefetchNearEnd",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 127
+    },
+    {
+      "variant": "cacheLarge",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 129
+    },
+    {
+      "variant": "cacheLarge",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 137
+    },
+    {
+      "variant": "cacheSmall",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 138
+    },
+    {
+      "variant": "cacheSmall",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 151
+    },
+    {
+      "variant": "prerecord2",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 153
+    },
+    {
+      "variant": "prerecord2",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 161
+    },
+    {
+      "variant": "pageImage",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 163
+    },
+    {
+      "variant": "pageImage",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 99
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 99
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 118
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 118
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 121
+    },
+    {
+      "variant": "pageImage",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 121
+    },
+    {
+      "variant": "pageImage",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 80
+    },
+    {
+      "variant": "prerecord2",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 80
+    },
+    {
+      "variant": "prerecord2",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 98
+    },
+    {
+      "variant": "cacheSmall",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 98
+    },
+    {
+      "variant": "cacheSmall",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 104
+    },
+    {
+      "variant": "cacheLarge",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 105
+    },
+    {
+      "variant": "cacheLarge",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 113
+    },
+    {
+      "variant": "prefetchNearEnd",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 114
+    },
+    {
+      "variant": "prefetchNearEnd",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 119
+    },
+    {
+      "variant": "prefetchNearEnd",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 120
+    },
+    {
+      "variant": "prefetchNearEnd",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 124
+    },
+    {
+      "variant": "cacheLarge",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 126
+    },
+    {
+      "variant": "cacheLarge",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 133
+    },
+    {
+      "variant": "cacheSmall",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 135
+    },
+    {
+      "variant": "cacheSmall",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 142
+    },
+    {
+      "variant": "prerecord2",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 144
+    },
+    {
+      "variant": "prerecord2",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 155
+    },
+    {
+      "variant": "pageImage",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 157
+    },
+    {
+      "variant": "pageImage",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 105
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 105
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 123
+    }
+  ]
+}

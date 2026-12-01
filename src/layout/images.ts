@@ -13,6 +13,13 @@ export class ImageCache {
 
   constructor(private readonly book: Book) {}
 
+  /** Number of decoded images held. */
+  get size(): number {
+    let n = 0;
+    for (const img of this.images.values()) if (img) n++;
+    return n;
+  }
+
   peek(path: string): SkImage | null | undefined {
     return this.images.get(path);
   }

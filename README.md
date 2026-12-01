@@ -93,6 +93,16 @@ cd example && npm install && npx expo run:ios   # or run:android
 The example app bundles three public-domain books from Project Gutenberg (EPUB3 with
 illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
 
+## Performance
+
+- **Metrics:** `<EpubReader onMetric={…}>` and `ReaderEngine` report timing for each stage: open, read, parse, blocks, typeset, paginate, picture, commit, firstPage and resolve.
+- **Benchmarks:** the example app includes an automated A/B benchmark (`example/bench/`, `example/scripts/bench.mjs`). Results and methodology are in [`example/bench-results/README.md`](example/bench-results/README.md).
+- **Current defaults** (iOS Release, compared with the first version):
+  - whole-book layout about 25% faster
+  - typesetting about 44% faster
+  - relayouts 19–27% faster
+  - page turns about 16 ms beyond the slide animation
+
 ## Known limitations (v1)
 
 - The book's own CSS stylesheets are ignored; only built-in tag styles and inline
@@ -102,3 +112,8 @@ illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
 - Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page
   progression are not rendered specially.
 - Text is drawn on a canvas: no text selection or screen-reader access yet.
+
+TODO:
+[] - Test archetual cjahnges and test.
+[] - Add vetical (continues scroll)
+[] - check / test there si not missing conect between a pages adn that foirmating is correct. 

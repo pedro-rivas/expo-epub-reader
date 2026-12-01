@@ -1,0 +1,2855 @@
+{
+  "report": {
+    "device": "42157EA0-A46F-4720-8565-6528D4BE3554",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "config": {
+      "variants": [
+        "legacy",
+        "baseline"
+      ],
+      "iterations": 3,
+      "phases": [
+        "open",
+        "pipeline",
+        "reader",
+        "search"
+      ],
+      "label": "final"
+    },
+    "baseline": "baseline",
+    "metrics": {
+      "alice.open.index": {
+        "legacy": {
+          "med": 1.00900000333786,
+          "spread": 0.730417013168335,
+          "n": 3,
+          "delta": -9.59121725513,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 1.1160420179367065,
+          "spread": 0.2510000169277191,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.open.ms": {
+        "legacy": {
+          "med": 51.890417009592056,
+          "spread": 12.482125014066696,
+          "n": 3,
+          "delta": 4.554010978229145,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 49.630249977111816,
+          "spread": 14.976749986410141,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.open.nav": {
+        "legacy": {
+          "med": 39.203083008527756,
+          "spread": 9.617958009243011,
+          "n": 3,
+          "delta": -0.03569872488210023,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 39.217083007097244,
+          "spread": 13.94183298945427,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.open.opf": {
+        "legacy": {
+          "med": 11.47366601228714,
+          "spread": 2.2423339784145355,
+          "n": 3,
+          "delta": 22.188106483599306,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 9.390165984630585,
+          "spread": 0.9369580149650574,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.chapterMax": {
+        "legacy": {
+          "med": 19.37220799922943,
+          "spread": 1.4964999854564667,
+          "n": 3,
+          "delta": 27.326227468382076,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 15.214624971151352,
+          "spread": 1.7959589958190918,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.chapterP50": {
+        "legacy": {
+          "med": 15.402542024850845,
+          "spread": 0.4906659722328186,
+          "n": 3,
+          "delta": 27.584575634822343,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 12.07241702079773,
+          "spread": 0.15354102849960327,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.chapterP95": {
+        "legacy": {
+          "med": 18.270412486791606,
+          "spread": 0.7688500970602057,
+          "n": 3,
+          "delta": 24.11852796137217,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 14.720133075118063,
+          "spread": 1.0624164015054696,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.charsPerMs": {
+        "legacy": {
+          "med": 1716.2832454578995,
+          "spread": 79.0943301928869,
+          "n": 3,
+          "delta": -44.69446419885217,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 3103.2756858713574,
+          "spread": 76.14245735653049,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.gcCount": {
+        "legacy": {
+          "med": 22,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 22,
+          "spread": 1,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.gcMs": {
+        "legacy": {
+          "med": 6.493999999999971,
+          "spread": 1.2159999999998945,
+          "n": 3,
+          "delta": 2.526049889484814,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 6.334000000000003,
+          "spread": 1.0859999999999843,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.heapPeakMB": {
+        "legacy": {
+          "med": 52,
+          "spread": 4,
+          "n": 3,
+          "delta": 8.333333333333332,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 48,
+          "spread": 8,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.livePagesPeak": {
+        "legacy": {
+          "med": 12,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 12,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.liveParagraphsPeak": {
+        "legacy": {
+          "med": 277,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 277,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.pageDrawP50": {
+        "legacy": {
+          "med": 0.017167001962661743,
+          "spread": 0.0016250014305114746,
+          "n": 3,
+          "delta": 0.491791838942098,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.01708298921585083,
+          "spread": 0.00024902820587158203,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.pageDrawP95": {
+        "legacy": {
+          "med": 0.028791993856430054,
+          "spread": 0.0076670050621032715,
+          "n": 3,
+          "delta": 6.471386267480292,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.027042001485824585,
+          "spread": 0.001917034387588501,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.pages": {
+        "legacy": {
+          "med": 241,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 241,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.total": {
+        "legacy": {
+          "med": 214.1465019285679,
+          "spread": 11.204122811555862,
+          "n": 3,
+          "delta": 23.465479300628786,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 173.44645899534225,
+          "spread": 4.892708033323288,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.blocks": {
+        "legacy": {
+          "med": 41.42220792174339,
+          "spread": 3.1452099680900574,
+          "n": 3,
+          "delta": -2.309666205056258,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 42.401542007923126,
+          "spread": 2.9218330085277557,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.images": {
+        "legacy": {
+          "med": 4.008082926273346,
+          "spread": 0.37266501784324646,
+          "n": 3,
+          "delta": -3.5465402527632603,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 4.15545791387558,
+          "spread": 0.615043967962265,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.paginate": {
+        "legacy": {
+          "med": 0.47908103466033936,
+          "spread": 0.08816495537757874,
+          "n": 3,
+          "delta": -26.591681488484507,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.6526249945163727,
+          "spread": 0.4945789873600006,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.parse": {
+        "legacy": {
+          "med": 43.01504302024841,
+          "spread": 3.6677879095077515,
+          "n": 3,
+          "delta": 0.7928806955582225,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 42.676667958498,
+          "spread": 0.3764140009880066,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.picture": {
+        "legacy": {
+          "med": 4.238953799009323,
+          "spread": 0.8025041222572327,
+          "n": 3,
+          "delta": -2.598572083542719,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 4.3520448207855225,
+          "spread": 0.4882068336009979,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.read": {
+        "legacy": {
+          "med": 17.12425309419632,
+          "spread": 0.7360009551048279,
+          "n": 3,
+          "delta": -4.805764404903103,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 17.98875004053116,
+          "spread": 0.5662508904933929,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.typeset": {
+        "legacy": {
+          "med": 96.08320796489716,
+          "spread": 4.63387405872345,
+          "n": 3,
+          "delta": 80.81372606089923,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 53.139332979917526,
+          "spread": 1.3151260912418365,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.open.index": {
+        "legacy": {
+          "med": 0.20395800471305847,
+          "spread": 0.03587499260902405,
+          "n": 3,
+          "delta": 0.30738460289242286,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.20333299040794373,
+          "spread": 0.1443749964237213,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.open.ms": {
+        "legacy": {
+          "med": 12.169999986886978,
+          "spread": 0.14150100946426392,
+          "n": 3,
+          "delta": -0.4983995202587308,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 12.2309590280056,
+          "spread": 0.9353340268135071,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.open.nav": {
+        "legacy": {
+          "med": 7.4189159870147705,
+          "spread": 0.30012601613998413,
+          "n": 3,
+          "delta": -4.453393391376564,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 7.764709025621414,
+          "spread": 0.10749998688697815,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.open.opf": {
+        "legacy": {
+          "med": 4.589582979679108,
+          "spread": 0.35191696882247925,
+          "n": 3,
+          "delta": 7.148755013133826,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 4.28337499499321,
+          "spread": 0.9915000200271606,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.chapterMax": {
+        "legacy": {
+          "med": 41.1868340075016,
+          "spread": 3.6671660244464874,
+          "n": 3,
+          "delta": 32.95815319518591,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 30.977290987968445,
+          "spread": 2.0502920150756836,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.chapterP50": {
+        "legacy": {
+          "med": 23.30970799922943,
+          "spread": 3.2405000030994415,
+          "n": 3,
+          "delta": 34.4703596037446,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 17.334457993507385,
+          "spread": 0.8405000269412994,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.chapterP95": {
+        "legacy": {
+          "med": 38.027049398422236,
+          "spread": 2.893541985750204,
+          "n": 3,
+          "delta": 41.71135477651413,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 26.83415839076042,
+          "spread": 0.7940076053142526,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.charsPerMs": {
+        "legacy": {
+          "med": 2346.096881743301,
+          "spread": 186.2668447994647,
+          "n": 3,
+          "delta": -43.716957042285394,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 4168.390261887441,
+          "spread": 76.95546048190045,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.gcCount": {
+        "legacy": {
+          "med": 111,
+          "spread": 2,
+          "n": 3,
+          "delta": 0.9090909090909091,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 110,
+          "spread": 1,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.gcMs": {
+        "legacy": {
+          "med": 28.329999999999814,
+          "spread": 8.014999999999645,
+          "n": 3,
+          "delta": 53.875400575741025,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 18.411000000000087,
+          "spread": 1.2609999999992851,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.heapPeakMB": {
+        "legacy": {
+          "med": 48,
+          "spread": 0,
+          "n": 3,
+          "delta": 9.090909090909092,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 44,
+          "spread": 8,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.livePagesPeak": {
+        "legacy": {
+          "med": 12,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 12,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.liveParagraphsPeak": {
+        "legacy": {
+          "med": 483,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 483,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.pageDrawP50": {
+        "legacy": {
+          "med": 0.019749999046325684,
+          "spread": 0.0032910406589508057,
+          "n": 3,
+          "delta": 20.610642565164692,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.01637500524520874,
+          "spread": 0.000582963228225708,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.pageDrawP95": {
+        "legacy": {
+          "med": 0.03660400211811066,
+          "spread": 0.010937497019767761,
+          "n": 3,
+          "delta": 34.841253155642114,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.027145996689796448,
+          "spread": 0.0017709881067276,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.pages": {
+        "legacy": {
+          "med": 1331,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 1331,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.total": {
+        "legacy": {
+          "med": 1038.9902509450912,
+          "spread": 71.94195783138275,
+          "n": 3,
+          "delta": 33.19986525929306,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 780.0234999656677,
+          "spread": 13.3300421833992,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.search.hits": {
+        "legacy": {
+          "med": 12536,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 12536,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.search.ms": {
+        "legacy": {
+          "med": 690.2230000197887,
+          "spread": 28.87525001168251,
+          "n": 3,
+          "delta": -3.071698883630309,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 712.0964590013027,
+          "spread": 76.53674998879433,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.blocks": {
+        "legacy": {
+          "med": 258.3794148862362,
+          "spread": 13.989254176616669,
+          "n": 3,
+          "delta": 5.252771644914053,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 245.48466596007347,
+          "spread": 3.175755053758621,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.images": {
+        "legacy": {
+          "med": 0.5325790643692017,
+          "spread": 0.7774191796779633,
+          "n": 3,
+          "delta": -13.360084301183287,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.614704042673111,
+          "spread": 0.6365838944911957,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.paginate": {
+        "legacy": {
+          "med": 2.2154519855976105,
+          "spread": 0.6204090118408203,
+          "n": 3,
+          "delta": 10.335843783291986,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 2.0079168379306793,
+          "spread": 0.07408493757247925,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.parse": {
+        "legacy": {
+          "med": 102.28399896621704,
+          "spread": 5.811077833175659,
+          "n": 3,
+          "delta": 4.785180593056314,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 97.61303877830505,
+          "spread": 2.544750988483429,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.picture": {
+        "legacy": {
+          "med": 28.888038098812103,
+          "spread": 5.5726301074028015,
+          "n": 3,
+          "delta": 23.908288153530936,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 23.314048260450363,
+          "spread": 0.9631435871124268,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.read": {
+        "legacy": {
+          "med": 90.77724805474281,
+          "spread": 4.6440039575099945,
+          "n": 3,
+          "delta": 4.3082440007965985,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 87.02787485718727,
+          "spread": 0.6854937374591827,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.typeset": {
+        "legacy": {
+          "med": 488.1499178111553,
+          "spread": 36.509089916944504,
+          "n": 3,
+          "delta": 77.67340702443879,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 274.7456279397011,
+          "spread": 5.062957942485809,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.max": {
+        "legacy": {
+          "med": 40.59674999117851,
+          "spread": 8.571832984685898,
+          "n": 3,
+          "delta": 6.852769236318649,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 37.993165999650955,
+          "spread": 11.596291989088058,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.over16pct": {
+        "legacy": {
+          "med": 4.037490987743331,
+          "spread": 0.13866157127157752,
+          "n": 3,
+          "delta": 1.9649996722815686,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 3.9596832253419727,
+          "spread": 2.1825051099886585,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.over33pct": {
+        "legacy": {
+          "med": 0.07220216606498195,
+          "spread": 0.07230657989877079,
+          "n": 3,
+          "delta": 0.1444043321299682,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.07209805335255948,
+          "spread": 0.0723589001447178,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.p50": {
+        "legacy": {
+          "med": 16.666416972875595,
+          "spread": 0.004707992076873779,
+          "n": 3,
+          "delta": -0.0024962176089502203,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 16.666833013296127,
+          "spread": 0.0032920241355895996,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "frame.p95": {
+        "legacy": {
+          "med": 17.4563247859478,
+          "spread": 0.028604689240456338,
+          "n": 3,
+          "delta": -0.019185952526249002,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 17.459674590826033,
+          "spread": 0.10714594870805527,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.footprintAfter_openMB": {
+        "legacy": {
+          "med": 83,
+          "spread": 83,
+          "n": 3,
+          "delta": 3.75,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 80,
+          "spread": 15,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.footprintAfter_pipelineMB": {
+        "legacy": {
+          "med": 80,
+          "spread": 40,
+          "n": 3,
+          "delta": 5.263157894736842,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 76,
+          "spread": 11,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.footprintAfter_readerMB": {
+        "legacy": {
+          "med": 100,
+          "spread": 16,
+          "n": 3,
+          "delta": 4.166666666666666,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 96,
+          "spread": 66,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.footprintAfter_searchMB": {
+        "legacy": {
+          "med": 109,
+          "spread": 23,
+          "n": 3,
+          "delta": 13.541666666666666,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 96,
+          "spread": 81,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.cfiRestoreMs": {
+        "legacy": {
+          "med": 34.05916699767113,
+          "spread": 6.2362499833106995,
+          "n": 3,
+          "delta": 37.54633458208745,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 24.76195901632309,
+          "spread": 10.139167040586472,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.tocColdMs": {
+        "legacy": {
+          "med": 31.748165994882584,
+          "spread": 18.31537500023842,
+          "n": 3,
+          "delta": 20.023689929893404,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 26.45158302783966,
+          "spread": 16.929665982723236,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "nav.tocWarmMs": {
+        "legacy": {
+          "med": 2.588624984025955,
+          "spread": 1.2351250052452087,
+          "n": 3,
+          "delta": 122.15189672695436,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 1.16525000333786,
+          "spread": 1.7077080011367798,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.firstPageMs": {
+        "legacy": {
+          "med": 37.214208006858826,
+          "spread": 23.56104204058647,
+          "n": 3,
+          "delta": 4.918032781375626,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 35.46979200839996,
+          "spread": 7.4970409870147705,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.gcCount": {
+        "legacy": {
+          "med": 19,
+          "spread": 1,
+          "n": 3,
+          "delta": 35.714285714285715,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 14,
+          "spread": 1,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.gcMs": {
+        "legacy": {
+          "med": 9.939000000000135,
+          "spread": 1.2670000000001664,
+          "n": 3,
+          "delta": 24.705144291092417,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 7.970000000000056,
+          "spread": 0.36100000000004684,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "reader.heapMB": {
+        "legacy": {
+          "med": 36,
+          "spread": 4,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 36,
+          "spread": 4,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.back18Ms": {
+        "legacy": {
+          "med": 35.83395799994469,
+          "spread": 3.4640829861164093,
+          "n": 3,
+          "delta": 30.749254957571942,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 27.406625002622604,
+          "spread": 15.447959005832672,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to14Ms": {
+        "legacy": {
+          "med": 31.44241699576378,
+          "spread": 1.932125985622406,
+          "n": 3,
+          "delta": 36.92692873334882,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 22.962917000055313,
+          "spread": 3.3207499980926514,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to18Ms": {
+        "legacy": {
+          "med": 32.07683402299881,
+          "spread": 14.430834025144577,
+          "n": 3,
+          "delta": 13.305165543406025,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 28.310125023126602,
+          "spread": 8.220292001962662,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "relayout.to24Ms": {
+        "legacy": {
+          "med": 39.73312500119209,
+          "spread": 6.719500005245209,
+          "n": 3,
+          "delta": 22.920645145614852,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 32.32420799136162,
+          "spread": 6.967832982540131,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.commitP50": {
+        "legacy": {
+          "med": 1.87618750333786,
+          "spread": 0.19627098739147186,
+          "n": 3,
+          "delta": 2.8670496157682144,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 1.823895514011383,
+          "spread": 0.3490210026502609,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.commitP95": {
+        "legacy": {
+          "med": 2.647450016438961,
+          "spread": 0.3256725594401355,
+          "n": 3,
+          "delta": -4.761496825673998,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 2.779810610413551,
+          "spread": 0.2904329851269716,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.count": {
+        "legacy": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 50,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossingLatencyMax": {
+        "legacy": {
+          "med": 23.733417004346848,
+          "spread": 2.7631239891052246,
+          "n": 3,
+          "delta": -25.94945152059144,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 32.05029198527336,
+          "spread": 16.207624971866608,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossingMisses": {
+        "legacy": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.crossings": {
+        "legacy": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 2,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyMax": {
+        "legacy": {
+          "med": 34.256832987070084,
+          "spread": 13.136040985584259,
+          "n": 3,
+          "delta": 1.9321073274070604,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 33.6075000166893,
+          "spread": 0.7655819952487946,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyP50": {
+        "legacy": {
+          "med": 16.625541493296623,
+          "spread": 0.5274159908294678,
+          "n": 3,
+          "delta": -0.48471505088027417,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 16.70652051270008,
+          "spread": 0.45314550399780273,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.latencyP95": {
+        "legacy": {
+          "med": 33.534968754649164,
+          "spread": 0.34471411854028133,
+          "n": 3,
+          "delta": 2.2148405457510276,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 32.80831685066223,
+          "spread": 1.0172830030322046,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "turn.recordedPerTurn": {
+        "legacy": {
+          "med": 0.82,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.82,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.open.index": {
+        "legacy": {
+          "med": 0.17795801162719727,
+          "spread": 0.03787499666213989,
+          "n": 3,
+          "delta": 0.023048946850736628,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.1779170036315918,
+          "spread": 0.03441700339317322,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.open.ms": {
+        "legacy": {
+          "med": 8.460249990224838,
+          "spread": 1.9996260106563568,
+          "n": 3,
+          "delta": 6.7320577922453895,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 7.92662501335144,
+          "spread": 1.9515419602394104,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.open.nav": {
+        "legacy": {
+          "med": 3.79025000333786,
+          "spread": 0.7804180085659027,
+          "n": 3,
+          "delta": 2.726072207237463,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 3.6896670162677765,
+          "spread": 1.1729589998722076,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.open.opf": {
+        "legacy": {
+          "med": 4.444084018468857,
+          "spread": 1.209416002035141,
+          "n": 3,
+          "delta": 10.175933834052984,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 4.03362500667572,
+          "spread": 0.7500829994678497,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.chapterMax": {
+        "legacy": {
+          "med": 32.43295902013779,
+          "spread": 4.385792016983032,
+          "n": 3,
+          "delta": 19.3640687356496,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 27.171459019184113,
+          "spread": 3.29558202624321,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.chapterP50": {
+        "legacy": {
+          "med": 13.913186997175217,
+          "spread": 0.6760424971580505,
+          "n": 3,
+          "delta": 23.677352144545704,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 11.24958349764347,
+          "spread": 0.425602987408638,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.chapterP95": {
+        "legacy": {
+          "med": 27.556614503264427,
+          "spread": 0.7782189920544624,
+          "n": 3,
+          "delta": 22.72764842346532,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 22.45346900820732,
+          "spread": 0.4721047654747963,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.charsPerMs": {
+        "legacy": {
+          "med": 2718.835608928864,
+          "spread": 132.46835700765132,
+          "n": 3,
+          "delta": -35.98051715050899,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 4246.887803390746,
+          "spread": 123.10008216201732,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.gcCount": {
+        "legacy": {
+          "med": 61,
+          "spread": 1,
+          "n": 3,
+          "delta": 1.6666666666666667,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 60,
+          "spread": 2,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.gcMs": {
+        "legacy": {
+          "med": 11.295999999999935,
+          "spread": 0.7190000000003067,
+          "n": 3,
+          "delta": -0.07961079168572657,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 11.305000000000007,
+          "spread": 1.6710000000001344,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.heapPeakMB": {
+        "legacy": {
+          "med": 52,
+          "spread": 4,
+          "n": 3,
+          "delta": 8.333333333333332,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 48,
+          "spread": 8,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.livePagesPeak": {
+        "legacy": {
+          "med": 12,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 12,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.liveParagraphsPeak": {
+        "legacy": {
+          "med": 304,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 304,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.pageDrawP50": {
+        "legacy": {
+          "med": 0.015395522117614746,
+          "spread": 0.0010419785976409912,
+          "n": 3,
+          "delta": -1.989288011338088,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.01570799946784973,
+          "spread": 0.0007500201463699341,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.pageDrawP95": {
+        "legacy": {
+          "med": 0.02386249899864195,
+          "spread": 0.004283630847930896,
+          "n": 3,
+          "delta": -1.8916631097420193,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.02432260066270827,
+          "spread": 0.0018329918384552002,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.pages": {
+        "legacy": {
+          "med": 762,
+          "spread": 0,
+          "n": 3,
+          "delta": 0,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 762,
+          "spread": 0,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.total": {
+        "legacy": {
+          "med": 523.0716250240803,
+          "spread": 20.370714962482452,
+          "n": 3,
+          "delta": 19.358830421823477,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 438.2345429956913,
+          "spread": 12.401299148797989,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.blocks": {
+        "legacy": {
+          "med": 131.54275289177895,
+          "spread": 1.569543033838272,
+          "n": 3,
+          "delta": -2.299027968947762,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 134.63812094926834,
+          "spread": 4.368084043264389,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.images": {
+        "legacy": {
+          "med": 0.36866897344589233,
+          "spread": 0.10683202743530273,
+          "n": 3,
+          "delta": 23.957827509077028,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 0.2974148392677307,
+          "spread": 0.24420607089996338,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.paginate": {
+        "legacy": {
+          "med": 1.2163330018520355,
+          "spread": 0.09945610165596008,
+          "n": 3,
+          "delta": 12.194591132382007,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 1.0841280221939087,
+          "spread": 0.2047940194606781,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.parse": {
+        "legacy": {
+          "med": 55.04116693139076,
+          "spread": 4.210164725780487,
+          "n": 3,
+          "delta": -2.865102826816835,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 56.664667934179306,
+          "spread": 1.8307060301303864,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.picture": {
+        "legacy": {
+          "med": 12.42019647359848,
+          "spread": 1.570008009672165,
+          "n": 3,
+          "delta": -2.1486765503852965,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 12.692926406860352,
+          "spread": 0.6240400075912476,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.read": {
+        "legacy": {
+          "med": 54.63953894376755,
+          "spread": 0.8092530071735382,
+          "n": 3,
+          "delta": -3.629229758183241,
+          "mark": ""
+        },
+        "baseline": {
+          "med": 56.69721099734306,
+          "spread": 1.7515470087528229,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.typeset": {
+        "legacy": {
+          "med": 242.67520913481712,
+          "spread": 12.275165021419525,
+          "n": 3,
+          "delta": 56.202448924960414,
+          "mark": "❌"
+        },
+        "baseline": {
+          "med": 155.35941389203072,
+          "spread": 4.4773350059986115,
+          "n": 3,
+          "delta": null,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "legacy": true,
+      "baseline": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T17:46:27.108Z",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "window": {
+      "width": 402,
+      "height": 874,
+      "readerHeight": 694
+    },
+    "config": {
+      "variants": [
+        "legacy",
+        "baseline"
+      ],
+      "iterations": 3,
+      "phases": [
+        "open",
+        "pipeline",
+        "reader",
+        "search"
+      ],
+      "label": "final"
+    },
+    "results": {
+      "legacy": {
+        "flags": {
+          "builderReuse": false,
+          "styleCache": false,
+          "fontResolution": "list",
+          "archiveIndex": "unzipFilter",
+          "xhtmlParser": "xmldom",
+          "pageSurface": "picture",
+          "prerecord": 0,
+          "maxLayouts": 3,
+          "maxPictures": 12,
+          "prefetchPolicy": "always"
+        },
+        "fingerprint": {
+          "alice": "127xffp",
+          "wuthering": "10un7za",
+          "crime": "1l7rfup"
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "alice.open.ms": 51.890417009592056,
+              "alice.open.index": 1.00900000333786,
+              "alice.open.opf": 11.61149999499321,
+              "alice.open.nav": 39.203083008527756,
+              "wuthering.open.ms": 8.460249990224838,
+              "wuthering.open.index": 0.19766700267791748,
+              "wuthering.open.opf": 4.444084018468857,
+              "wuthering.open.nav": 3.800458997488022,
+              "crime.open.ms": 12.237459003925323,
+              "crime.open.index": 0.20395800471305847,
+              "crime.open.opf": 4.600541979074478,
+              "crime.open.nav": 7.4189159870147705,
+              "alice.pipeline.total": 223.3224159181118,
+              "alice.pipeline.chapterP50": 15.799207985401154,
+              "alice.pipeline.chapterP95": 18.87989190220833,
+              "alice.pipeline.chapterMax": 18.91949999332428,
+              "alice.pipeline.pageDrawP50": 0.018375009298324585,
+              "alice.pipeline.pageDrawP95": 0.03558400273323059,
+              "alice.pipeline.charsPerMs": 1638.6362083546442,
+              "alice.pipeline.pages": 241,
+              "alice.pipeline.gcCount": 22,
+              "alice.pipeline.gcMs": 7.56699999999995,
+              "alice.pipeline.heapPeakMB": 48,
+              "alice.pipeline.liveParagraphsPeak": 277,
+              "alice.pipeline.livePagesPeak": 12,
+              "alice.stage.read": 17.377459973096848,
+              "alice.stage.parse": 43.01504302024841,
+              "alice.stage.blocks": 42.71483400464058,
+              "alice.stage.images": 4.084873974323273,
+              "alice.stage.typeset": 100.63612604141235,
+              "alice.stage.paginate": 0.5513310134410858,
+              "alice.stage.picture": 5.040260076522827,
+              "wuthering.pipeline.total": 542.1540050506592,
+              "wuthering.pipeline.chapterP50": 14.222854509949684,
+              "wuthering.pipeline.chapterP95": 28.12814648449421,
+              "wuthering.pipeline.chapterMax": 36.036042004823685,
+              "wuthering.pipeline.pageDrawP50": 0.016416996717453003,
+              "wuthering.pipeline.pageDrawP95": 0.027241641283035266,
+              "wuthering.pipeline.charsPerMs": 2602.9610237879206,
+              "wuthering.pipeline.pages": 762,
+              "wuthering.pipeline.gcCount": 60,
+              "wuthering.pipeline.gcMs": 11.667000000000058,
+              "wuthering.pipeline.heapPeakMB": 48,
+              "wuthering.pipeline.liveParagraphsPeak": 304,
+              "wuthering.pipeline.livePagesPeak": 12,
+              "wuthering.stage.read": 55.394379049539566,
+              "wuthering.stage.parse": 57.93995687365532,
+              "wuthering.stage.blocks": 132.31354200839996,
+              "wuthering.stage.images": 0.36866897344589233,
+              "wuthering.stage.typeset": 253.47824802994728,
+              "wuthering.stage.paginate": 1.2848330438137054,
+              "wuthering.stage.picture": 13.63390725851059,
+              "crime.pipeline.total": 1049.1213329136372,
+              "crime.pipeline.chapterP50": 24.245458006858826,
+              "crime.pipeline.chapterP95": 38.027049398422236,
+              "crime.pipeline.chapterMax": 41.1868340075016,
+              "crime.pipeline.pageDrawP50": 0.019749999046325684,
+              "crime.pipeline.pageDrawP95": 0.03660400211811066,
+              "crime.pipeline.charsPerMs": 2346.096881743301,
+              "crime.pipeline.pages": 1331,
+              "crime.pipeline.gcCount": 112,
+              "crime.pipeline.gcMs": 28.479999999999905,
+              "crime.pipeline.heapPeakMB": 48,
+              "crime.pipeline.liveParagraphsPeak": 483,
+              "crime.pipeline.livePagesPeak": 12,
+              "crime.stage.read": 92.7919619679451,
+              "crime.stage.parse": 105.65045595169067,
+              "crime.stage.blocks": 265.4166711270809,
+              "crime.stage.images": 1.1979191601276398,
+              "crime.stage.typeset": 488.1499178111553,
+              "crime.stage.paginate": 2.5797040462493896,
+              "crime.stage.picture": 28.888038098812103,
+              "reader.firstPageMs": 32.80554097890854,
+              "turn.count": 50,
+              "turn.latencyP50": 17.14333300292492,
+              "turn.latencyP95": 33.534968754649164,
+              "turn.latencyMax": 34.256832987070084,
+              "turn.commitP50": 1.931646004319191,
+              "turn.commitP95": 2.7207937672734257,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 25.8425410091877,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66941598057747,
+              "frame.p95": 17.43111220896244,
+              "frame.max": 42.16837498545647,
+              "frame.over16pct": 3.9768618944323935,
+              "frame.over33pct": 0.07230657989877079,
+              "nav.tocColdMs": 31.748165994882584,
+              "nav.tocWarmMs": 2.8622500002384186,
+              "nav.cfiRestoreMs": 34.392374992370605,
+              "relayout.to14Ms": 30.516083002090454,
+              "relayout.to18Ms": 35.05075001716614,
+              "relayout.to24Ms": 36.080875009298325,
+              "relayout.back18Ms": 37.69745799899101,
+              "reader.gcCount": 19,
+              "reader.gcMs": 9.939000000000135,
+              "reader.heapMB": 36,
+              "crime.search.ms": 690.2230000197887,
+              "crime.search.hits": 12536,
+              "native.footprintAfter_openMB": 77,
+              "native.footprintAfter_pipelineMB": 76,
+              "native.footprintAfter_readerMB": 96,
+              "native.footprintAfter_searchMB": 100
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "alice.open.ms": 39.48854199051857,
+              "alice.open.index": 0.4727500081062317,
+              "alice.open.opf": 9.369166016578674,
+              "alice.open.nav": 29.60683298110962,
+              "wuthering.open.ms": 6.5604579746723175,
+              "wuthering.open.index": 0.1597920060157776,
+              "wuthering.open.opf": 3.365417003631592,
+              "wuthering.open.nav": 3.020040988922119,
+              "crime.open.ms": 12.09595799446106,
+              "crime.open.index": 0.1692500114440918,
+              "crime.open.opf": 4.248625010251999,
+              "crime.open.nav": 7.661709010601044,
+              "alice.pipeline.total": 212.11829310655594,
+              "alice.pipeline.chapterP50": 15.402542024850845,
+              "alice.pipeline.chapterP95": 18.111041805148123,
+              "alice.pipeline.chapterMax": 19.37220799922943,
+              "alice.pipeline.pageDrawP50": 0.017167001962661743,
+              "alice.pipeline.pageDrawP95": 0.028791993856430054,
+              "alice.pipeline.charsPerMs": 1717.730538547531,
+              "alice.pipeline.pages": 241,
+              "alice.pipeline.gcCount": 22,
+              "alice.pipeline.gcMs": 6.351000000000056,
+              "alice.pipeline.heapPeakMB": 52,
+              "alice.pipeline.liveParagraphsPeak": 277,
+              "alice.pipeline.livePagesPeak": 12,
+              "alice.stage.read": 16.64145901799202,
+              "alice.stage.parse": 40.033252000808716,
+              "alice.stage.blocks": 41.42220792174339,
+              "alice.stage.images": 4.008082926273346,
+              "alice.stage.typeset": 96.0022519826889,
+              "alice.stage.paginate": 0.47908103466033936,
+              "alice.stage.picture": 4.238953799009323,
+              "wuthering.pipeline.total": 523.0716250240803,
+              "wuthering.pipeline.chapterP50": 13.913186997175217,
+              "wuthering.pipeline.chapterP95": 27.349927492439747,
+              "wuthering.pipeline.chapterMax": 31.650249987840652,
+              "wuthering.pipeline.pageDrawP50": 0.015395522117614746,
+              "wuthering.pipeline.pageDrawP95": 0.02295801043510437,
+              "wuthering.pipeline.charsPerMs": 2718.835608928864,
+              "wuthering.pipeline.pages": 762,
+              "wuthering.pipeline.gcCount": 61,
+              "wuthering.pipeline.gcMs": 10.947999999999752,
+              "wuthering.pipeline.heapPeakMB": 52,
+              "wuthering.pipeline.liveParagraphsPeak": 304,
+              "wuthering.pipeline.livePagesPeak": 12,
+              "wuthering.stage.read": 54.58512604236603,
+              "wuthering.stage.parse": 53.72979214787483,
+              "wuthering.stage.blocks": 131.54275289177895,
+              "wuthering.stage.images": 0.3136659264564514,
+              "wuthering.stage.typeset": 242.67520913481712,
+              "wuthering.stage.paginate": 1.2163330018520355,
+              "wuthering.stage.picture": 12.063899248838425,
+              "crime.pipeline.total": 1038.9902509450912,
+              "crime.pipeline.chapterP50": 23.30970799922943,
+              "crime.pipeline.chapterP95": 38.395491594076155,
+              "crime.pipeline.chapterMax": 43.9375,
+              "crime.pipeline.pageDrawP50": 0.019916027784347534,
+              "crime.pipeline.pageDrawP95": 0.0386040061712265,
+              "crime.pipeline.charsPerMs": 2325.8838582074313,
+              "crime.pipeline.pages": 1331,
+              "crime.pipeline.gcCount": 110,
+              "crime.pipeline.gcMs": 28.329999999999814,
+              "crime.pipeline.heapPeakMB": 48,
+              "crime.pipeline.liveParagraphsPeak": 483,
+              "crime.pipeline.livePagesPeak": 12,
+              "crime.stage.read": 90.77724805474281,
+              "crime.stage.parse": 102.28399896621704,
+              "crime.stage.blocks": 258.3794148862362,
+              "crime.stage.images": 0.5325790643692017,
+              "crime.stage.typeset": 492.3921699523926,
+              "crime.stage.paginate": 2.2154519855976105,
+              "crime.stage.picture": 29.207892566919327,
+              "reader.firstPageMs": 56.36658301949501,
+              "turn.count": 50,
+              "turn.latencyP50": 16.625541493296623,
+              "turn.latencyP95": 33.69514115452766,
+              "turn.latencyMax": 46.57608300447464,
+              "turn.commitP50": 1.87618750333786,
+              "turn.commitP95": 2.647450016438961,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 23.079417020082474,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.664707988500595,
+              "frame.p95": 17.4563247859478,
+              "frame.max": 40.59674999117851,
+              "frame.over16pct": 4.115523465703971,
+              "frame.over33pct": 0.07220216606498195,
+              "nav.tocColdMs": 48.89137500524521,
+              "nav.tocWarmMs": 2.588624984025955,
+              "nav.cfiRestoreMs": 34.05916699767113,
+              "relayout.to14Ms": 32.44820898771286,
+              "relayout.to18Ms": 20.61991599202156,
+              "relayout.to24Ms": 42.80037501454353,
+              "relayout.back18Ms": 34.2333750128746,
+              "reader.gcCount": 18,
+              "reader.gcMs": 9.816000000000031,
+              "reader.heapMB": 40,
+              "crime.search.ms": 687.0842080116272,
+              "crime.search.hits": 12536,
+              "native.footprintAfter_openMB": 83,
+              "native.footprintAfter_pipelineMB": 80,
+              "native.footprintAfter_readerMB": 100,
+              "native.footprintAfter_searchMB": 109
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "alice.open.ms": 51.970667004585266,
+              "alice.open.index": 1.2031670212745667,
+              "alice.open.opf": 11.47366601228714,
+              "alice.open.nav": 39.22479099035263,
+              "wuthering.open.ms": 8.560083985328674,
+              "wuthering.open.index": 0.17795801162719727,
+              "wuthering.open.opf": 4.574833005666733,
+              "wuthering.open.nav": 3.79025000333786,
+              "crime.open.ms": 12.169999986886978,
+              "crime.open.index": 0.20512500405311584,
+              "crime.open.opf": 4.589582979679108,
+              "crime.open.nav": 7.36158299446106,
+              "alice.pipeline.total": 214.1465019285679,
+              "alice.pipeline.chapterP50": 15.308542013168335,
+              "alice.pipeline.chapterP95": 18.270412486791606,
+              "alice.pipeline.chapterMax": 20.415999978780746,
+              "alice.pipeline.pageDrawP50": 0.01675000786781311,
+              "alice.pipeline.pageDrawP95": 0.02791699767112732,
+              "alice.pipeline.charsPerMs": 1716.2832454578995,
+              "alice.pipeline.pages": 241,
+              "alice.pipeline.gcCount": 22,
+              "alice.pipeline.gcMs": 6.493999999999971,
+              "alice.pipeline.heapPeakMB": 52,
+              "alice.pipeline.liveParagraphsPeak": 277,
+              "alice.pipeline.livePagesPeak": 12,
+              "alice.stage.read": 17.12425309419632,
+              "alice.stage.parse": 43.70103991031647,
+              "alice.stage.blocks": 39.56962403655052,
+              "alice.stage.images": 3.7122089564800262,
+              "alice.stage.typeset": 96.08320796489716,
+              "alice.stage.paginate": 0.4631660580635071,
+              "alice.stage.picture": 4.2377559542655945,
+              "wuthering.pipeline.total": 521.7832900881767,
+              "wuthering.pipeline.chapterP50": 13.546812012791634,
+              "wuthering.pipeline.chapterP95": 27.556614503264427,
+              "wuthering.pipeline.chapterMax": 32.43295902013779,
+              "wuthering.pipeline.pageDrawP50": 0.015375018119812012,
+              "wuthering.pipeline.pageDrawP95": 0.02386249899864195,
+              "wuthering.pipeline.charsPerMs": 2735.429380795572,
+              "wuthering.pipeline.pages": 762,
+              "wuthering.pipeline.gcCount": 61,
+              "wuthering.pipeline.gcMs": 11.295999999999935,
+              "wuthering.pipeline.heapPeakMB": 52,
+              "wuthering.pipeline.liveParagraphsPeak": 304,
+              "wuthering.pipeline.livePagesPeak": 12,
+              "wuthering.stage.read": 54.63953894376755,
+              "wuthering.stage.parse": 55.04116693139076,
+              "wuthering.stage.blocks": 130.7439989745617,
+              "wuthering.stage.images": 0.42049795389175415,
+              "wuthering.stage.typeset": 241.20308300852776,
+              "wuthering.stage.paginate": 1.1853769421577454,
+              "wuthering.stage.picture": 12.42019647359848,
+              "crime.pipeline.total": 977.1793750822544,
+              "crime.pipeline.chapterP50": 21.004958003759384,
+              "crime.pipeline.chapterP95": 35.50194960832595,
+              "crime.pipeline.chapterMax": 40.27033397555351,
+              "crime.pipeline.pageDrawP50": 0.01662498712539673,
+              "crime.pipeline.pageDrawP95": 0.02766650915145874,
+              "crime.pipeline.charsPerMs": 2512.150703006896,
+              "crime.pipeline.pages": 1331,
+              "crime.pipeline.gcCount": 111,
+              "crime.pipeline.gcMs": 20.46500000000026,
+              "crime.pipeline.heapPeakMB": 48,
+              "crime.pipeline.liveParagraphsPeak": 483,
+              "crime.pipeline.livePagesPeak": 12,
+              "crime.stage.read": 88.1479580104351,
+              "crime.stage.parse": 99.83937811851501,
+              "crime.stage.blocks": 251.42741695046425,
+              "crime.stage.images": 0.4204999804496765,
+              "crime.stage.typeset": 455.8830800354481,
+              "crime.stage.paginate": 1.9592950344085693,
+              "crime.stage.picture": 23.635262459516525,
+              "reader.firstPageMs": 37.214208006858826,
+              "turn.count": 50,
+              "turn.latencyP50": 16.61591701209545,
+              "turn.latencyP95": 33.35042703598738,
+              "turn.latencyMax": 33.44004201889038,
+              "turn.commitP50": 1.7353750169277191,
+              "turn.commitP95": 2.39512120783329,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 23.733417004346848,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.666416972875595,
+              "frame.p95": 17.459716898202895,
+              "frame.max": 33.59654200077057,
+              "frame.over16pct": 4.037490987743331,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 30.57600000500679,
+              "nav.tocWarmMs": 1.6271249949932098,
+              "nav.cfiRestoreMs": 28.156125009059906,
+              "relayout.to14Ms": 31.44241699576378,
+              "relayout.to18Ms": 32.07683402299881,
+              "relayout.to24Ms": 39.73312500119209,
+              "relayout.back18Ms": 35.83395799994469,
+              "reader.gcCount": 19,
+              "reader.gcMs": 11.083000000000197,
+              "reader.heapMB": 36,
+              "crime.search.ms": 715.9594580233097,
+              "crime.search.hits": 12536,
+              "native.footprintAfter_openMB": 160,
+              "native.footprintAfter_pipelineMB": 116,
+              "native.footprintAfter_readerMB": 112,
+              "native.footprintAfter_searchMB": 123
+            }
+          }
+        ]
+      },
+      "baseline": {
+        "flags": {},
+        "fingerprint": {
+          "alice": "127xffp",
+          "wuthering": "10un7za",
+          "crime": "1l7rfup"
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "alice.open.ms": 49.630249977111816,
+              "alice.open.index": 0.9523749947547913,
+              "alice.open.opf": 9.390165984630585,
+              "alice.open.nav": 39.217083007097244,
+              "wuthering.open.ms": 7.92662501335144,
+              "wuthering.open.index": 0.18587499856948853,
+              "wuthering.open.opf": 4.03362500667572,
+              "wuthering.open.nav": 3.6896670162677765,
+              "crime.open.ms": 12.586167007684708,
+              "crime.open.index": 0.20333299040794373,
+              "crime.open.opf": 4.523208022117615,
+              "crime.open.nav": 7.844417005777359,
+              "alice.pipeline.total": 176.69924998283386,
+              "alice.pipeline.chapterP50": 12.031791985034943,
+              "alice.pipeline.chapterP95": 15.285612601041793,
+              "alice.pipeline.chapterMax": 16.079791992902756,
+              "alice.pipeline.pageDrawP50": 0.01695898175239563,
+              "alice.pipeline.pageDrawP95": 0.027458012104034424,
+              "alice.pipeline.charsPerMs": 3052.088571851793,
+              "alice.pipeline.pages": 241,
+              "alice.pipeline.gcCount": 22,
+              "alice.pipeline.gcMs": 6.472000000000008,
+              "alice.pipeline.heapPeakMB": 48,
+              "alice.pipeline.liveParagraphsPeak": 277,
+              "alice.pipeline.livePagesPeak": 12,
+              "alice.stage.read": 17.98875004053116,
+              "alice.stage.parse": 42.54341900348663,
+              "alice.stage.blocks": 43.270583003759384,
+              "alice.stage.images": 4.15545791387558,
+              "alice.stage.typeset": 54.030542075634,
+              "alice.stage.paginate": 0.962706983089447,
+              "alice.stage.picture": 4.3520448207855225,
+              "wuthering.pipeline.total": 438.2345429956913,
+              "wuthering.pipeline.chapterP50": 11.24958349764347,
+              "wuthering.pipeline.chapterP95": 22.374895744025707,
+              "wuthering.pipeline.chapterMax": 26.306458979845047,
+              "wuthering.pipeline.pageDrawP50": 0.01570799946784973,
+              "wuthering.pipeline.pageDrawP95": 0.02432260066270827,
+              "wuthering.pipeline.charsPerMs": 4246.887803390746,
+              "wuthering.pipeline.pages": 762,
+              "wuthering.pipeline.gcCount": 60,
+              "wuthering.pipeline.gcMs": 9.718999999999966,
+              "wuthering.pipeline.heapPeakMB": 48,
+              "wuthering.pipeline.liveParagraphsPeak": 304,
+              "wuthering.pipeline.livePagesPeak": 12,
+              "wuthering.stage.read": 56.69721099734306,
+              "wuthering.stage.parse": 56.664667934179306,
+              "wuthering.stage.blocks": 131.64757996797562,
+              "wuthering.stage.images": 0.5175840556621552,
+              "wuthering.stage.typeset": 155.35941389203072,
+              "wuthering.stage.paginate": 1.2348350584506989,
+              "wuthering.stage.picture": 12.692926406860352,
+              "crime.pipeline.total": 785.3149171769619,
+              "crime.pipeline.chapterP50": 17.334457993507385,
+              "crime.pipeline.chapterP95": 26.83415839076042,
+              "crime.pipeline.chapterMax": 30.977290987968445,
+              "crime.pipeline.pageDrawP50": 0.016541987657546997,
+              "crime.pipeline.pageDrawP95": 0.027145996689796448,
+              "crime.pipeline.charsPerMs": 4133.9191323316345,
+              "crime.pipeline.pages": 1331,
+              "crime.pipeline.gcCount": 110,
+              "crime.pipeline.gcMs": 18.411000000000087,
+              "crime.pipeline.heapPeakMB": 48,
+              "crime.pipeline.liveParagraphsPeak": 483,
+              "crime.pipeline.livePagesPeak": 12,
+              "crime.stage.read": 87.39370685815811,
+              "crime.stage.parse": 99.1198360323906,
+              "crime.stage.blocks": 247.36954706907272,
+              "crime.stage.images": 1.0410009622573853,
+              "crime.stage.typeset": 277.0366239249706,
+              "crime.stage.paginate": 1.9663740694522858,
+              "crime.stage.picture": 23.314048260450363,
+              "reader.firstPageMs": 28.622166991233826,
+              "turn.count": 50,
+              "turn.latencyP50": 16.70652051270008,
+              "turn.latencyP95": 32.62905450761318,
+              "turn.latencyMax": 33.35633400082588,
+              "turn.commitP50": 1.7693954855203629,
+              "turn.commitP95": 2.779810610413551,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 32.05029198527336,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.666833013296127,
+              "frame.p95": 17.5195416405797,
+              "frame.max": 37.993165999650955,
+              "frame.over16pct": 5.426917510853835,
+              "frame.over33pct": 0.0723589001447178,
+              "nav.tocColdMs": 26.45158302783966,
+              "nav.tocWarmMs": 1.093167006969452,
+              "nav.cfiRestoreMs": 18.729332983493805,
+              "relayout.to14Ms": 21.238750010728836,
+              "relayout.to18Ms": 23.680999994277954,
+              "relayout.to24Ms": 32.32420799136162,
+              "relayout.back18Ms": 27.406625002622604,
+              "reader.gcCount": 13,
+              "reader.gcMs": 7.970000000000056,
+              "reader.heapMB": 36,
+              "crime.search.ms": 712.0964590013027,
+              "crime.search.hits": 12536,
+              "native.footprintAfter_openMB": 80,
+              "native.footprintAfter_pipelineMB": 83,
+              "native.footprintAfter_readerMB": 96,
+              "native.footprintAfter_searchMB": 96
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "alice.open.ms": 52.673208981752396,
+              "alice.open.index": 1.2033750116825104,
+              "alice.open.opf": 9.92220801115036,
+              "alice.open.nav": 41.47962498664856,
+              "wuthering.open.ms": 8.61499997973442,
+              "wuthering.open.index": 0.1779170036315918,
+              "wuthering.open.opf": 4.147790998220444,
+              "wuthering.open.nav": 4.2725419998168945,
+              "crime.open.ms": 12.2309590280056,
+              "crime.open.index": 0.19733300805091858,
+              "crime.open.opf": 4.28337499499321,
+              "crime.open.nav": 7.736917018890381,
+              "alice.pipeline.total": 171.80654194951057,
+              "alice.pipeline.chapterP50": 12.07241702079773,
+              "alice.pipeline.chapterP95": 14.720133075118063,
+              "alice.pipeline.chapterMax": 15.214624971151352,
+              "alice.pipeline.pageDrawP50": 0.017208009958267212,
+              "alice.pipeline.pageDrawP95": 0.025540977716445923,
+              "alice.pipeline.charsPerMs": 3128.2310292083234,
+              "alice.pipeline.pages": 241,
+              "alice.pipeline.gcCount": 21,
+              "alice.pipeline.gcMs": 5.386000000000024,
+              "alice.pipeline.heapPeakMB": 52,
+              "alice.pipeline.liveParagraphsPeak": 277,
+              "alice.pipeline.livePagesPeak": 12,
+              "alice.stage.read": 18.32321000099182,
+              "alice.stage.parse": 42.91983300447464,
+              "alice.stage.blocks": 40.34874999523163,
+              "alice.stage.images": 4.24379301071167,
+              "alice.stage.typeset": 52.715415984392166,
+              "alice.stage.paginate": 0.4681279957294464,
+              "alice.stage.picture": 4.724626749753952,
+              "wuthering.pipeline.total": 435.32837295532227,
+              "wuthering.pipeline.chapterP50": 11.613103494048119,
+              "wuthering.pipeline.chapterP95": 22.45346900820732,
+              "wuthering.pipeline.chapterMax": 27.171459019184113,
+              "wuthering.pipeline.pageDrawP50": 0.015291988849639893,
+              "wuthering.pipeline.pageDrawP95": 0.022495858371257775,
+              "wuthering.pipeline.charsPerMs": 4321.150850298662,
+              "wuthering.pipeline.pages": 762,
+              "wuthering.pipeline.gcCount": 62,
+              "wuthering.pipeline.gcMs": 11.3900000000001,
+              "wuthering.pipeline.heapPeakMB": 52,
+              "wuthering.pipeline.liveParagraphsPeak": 304,
+              "wuthering.pipeline.livePagesPeak": 12,
+              "wuthering.stage.read": 56.273497968912125,
+              "wuthering.stage.parse": 55.50079298019409,
+              "wuthering.stage.blocks": 134.63812094926834,
+              "wuthering.stage.images": 0.2733779847621918,
+              "wuthering.stage.typeset": 152.68941605091095,
+              "wuthering.stage.paginate": 1.0300410389900208,
+              "wuthering.stage.picture": 12.07517620921135,
+              "crime.pipeline.total": 771.9848749935627,
+              "crime.pipeline.chapterP50": 16.70149999856949,
+              "crime.pipeline.chapterP95": 26.231200397014618,
+              "crime.pipeline.chapterMax": 29.622500002384186,
+              "crime.pipeline.pageDrawP50": 0.01595902442932129,
+              "crime.pipeline.pageDrawP95": 0.026583001017570496,
+              "crime.pipeline.charsPerMs": 4210.874592813535,
+              "crime.pipeline.pages": 1331,
+              "crime.pipeline.gcCount": 109,
+              "crime.pipeline.gcMs": 17.5870000000005,
+              "crime.pipeline.heapPeakMB": 44,
+              "crime.pipeline.liveParagraphsPeak": 483,
+              "crime.pipeline.livePagesPeak": 12,
+              "crime.stage.read": 86.70821312069893,
+              "crime.stage.parse": 97.61303877830505,
+              "crime.stage.blocks": 244.1937920153141,
+              "crime.stage.images": 0.4044170677661896,
+              "crime.stage.typeset": 271.9736659824848,
+              "crime.stage.paginate": 2.0079168379306793,
+              "crime.stage.picture": 22.691387832164764,
+              "reader.firstPageMs": 35.46979200839996,
+              "turn.count": 50,
+              "turn.latencyP50": 16.910520508885384,
+              "turn.latencyP95": 33.64633751064539,
+              "turn.latencyMax": 34.12191599607468,
+              "turn.commitP50": 2.118416488170624,
+              "turn.commitP95": 2.62798126488924,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 17.003084003925323,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.6662919819355,
+              "frame.p95": 17.412395691871644,
+              "frame.max": 38.895249992609024,
+              "frame.over16pct": 3.2444124008651767,
+              "frame.over33pct": 0.07209805335255948,
+              "nav.tocColdMs": 21.01095899939537,
+              "nav.tocWarmMs": 2.8008750081062317,
+              "nav.cfiRestoreMs": 28.868500024080276,
+              "relayout.to14Ms": 22.962917000055313,
+              "relayout.to18Ms": 31.901291996240616,
+              "relayout.to24Ms": 36.76854199171066,
+              "relayout.back18Ms": 12.848582983016968,
+              "reader.gcCount": 14,
+              "reader.gcMs": 7.968000000000018,
+              "reader.heapMB": 36,
+              "crime.search.ms": 759.5486249923706,
+              "crime.search.hits": 12536,
+              "native.footprintAfter_openMB": 91,
+              "native.footprintAfter_pipelineMB": 76,
+              "native.footprintAfter_readerMB": 96,
+              "native.footprintAfter_searchMB": 96
+            }
+          },
+          {
+            "iter": 3,
+            "metrics": {
+              "alice.open.ms": 37.696458995342255,
+              "alice.open.index": 1.1160420179367065,
+              "alice.open.opf": 8.985249996185303,
+              "alice.open.nav": 27.53779199719429,
+              "wuthering.open.ms": 6.66345801949501,
+              "wuthering.open.index": 0.1514579951763153,
+              "wuthering.open.opf": 3.397707998752594,
+              "wuthering.open.nav": 3.099582999944687,
+              "crime.open.ms": 11.6508329808712,
+              "crime.open.index": 0.3417080044746399,
+              "crime.open.opf": 3.531708002090454,
+              "crime.open.nav": 7.764709025621414,
+              "alice.pipeline.total": 173.44645899534225,
+              "alice.pipeline.chapterP50": 12.185333013534546,
+              "alice.pipeline.chapterP95": 14.223196199536323,
+              "alice.pipeline.chapterMax": 14.283832997083664,
+              "alice.pipeline.pageDrawP50": 0.01708298921585083,
+              "alice.pipeline.pageDrawP95": 0.027042001485824585,
+              "alice.pipeline.charsPerMs": 3103.2756858713574,
+              "alice.pipeline.pages": 241,
+              "alice.pipeline.gcCount": 22,
+              "alice.pipeline.gcMs": 6.334000000000003,
+              "alice.pipeline.heapPeakMB": 44,
+              "alice.pipeline.liveParagraphsPeak": 277,
+              "alice.pipeline.livePagesPeak": 12,
+              "alice.stage.read": 17.75695911049843,
+              "alice.stage.parse": 42.676667958498,
+              "alice.stage.blocks": 42.401542007923126,
+              "alice.stage.images": 3.628749042749405,
+              "alice.stage.typeset": 53.139332979917526,
+              "alice.stage.paginate": 0.6526249945163727,
+              "alice.stage.picture": 4.236419916152954,
+              "wuthering.pipeline.total": 447.72967210412025,
+              "wuthering.pipeline.chapterP50": 11.18750050663948,
+              "wuthering.pipeline.chapterP95": 22.847000509500504,
+              "wuthering.pipeline.chapterMax": 29.602041006088257,
+              "wuthering.pipeline.pageDrawP50": 0.016042008996009827,
+              "wuthering.pipeline.pageDrawP95": 0.024328850209712975,
+              "wuthering.pipeline.charsPerMs": 4198.050768136644,
+              "wuthering.pipeline.pages": 762,
+              "wuthering.pipeline.gcCount": 60,
+              "wuthering.pipeline.gcMs": 11.305000000000007,
+              "wuthering.pipeline.heapPeakMB": 44,
+              "wuthering.pipeline.liveParagraphsPeak": 304,
+              "wuthering.pipeline.livePagesPeak": 12,
+              "wuthering.stage.read": 58.02504497766495,
+              "wuthering.stage.parse": 57.33149901032448,
+              "wuthering.stage.blocks": 136.01566401124,
+              "wuthering.stage.images": 0.2974148392677307,
+              "wuthering.stage.typeset": 157.16675105690956,
+              "wuthering.stage.paginate": 1.0841280221939087,
+              "wuthering.stage.picture": 12.699216216802597,
+              "crime.pipeline.total": 780.0234999656677,
+              "crime.pipeline.chapterP50": 17.542000025510788,
+              "crime.pipeline.chapterP95": 27.02520800232887,
+              "crime.pipeline.chapterMax": 31.67279201745987,
+              "crime.pipeline.pageDrawP50": 0.01637500524520874,
+              "crime.pipeline.pageDrawP95": 0.028353989124298096,
+              "crime.pipeline.charsPerMs": 4168.390261887441,
+              "crime.pipeline.pages": 1331,
+              "crime.pipeline.gcCount": 110,
+              "crime.pipeline.gcMs": 18.847999999999786,
+              "crime.pipeline.heapPeakMB": 40,
+              "crime.pipeline.liveParagraphsPeak": 483,
+              "crime.pipeline.livePagesPeak": 12,
+              "crime.stage.read": 87.02787485718727,
+              "crime.stage.parse": 96.57508504390717,
+              "crime.stage.blocks": 245.48466596007347,
+              "crime.stage.images": 0.614704042673111,
+              "crime.stage.typeset": 274.7456279397011,
+              "crime.stage.paginate": 2.040459007024765,
+              "crime.stage.picture": 23.65453141927719,
+              "reader.firstPageMs": 36.119207978248596,
+              "turn.count": 50,
+              "turn.latencyP50": 16.45737500488758,
+              "turn.latencyP95": 32.80831685066223,
+              "turn.latencyMax": 33.6075000166893,
+              "turn.commitP50": 1.823895514011383,
+              "turn.commitP95": 2.9184142500162116,
+              "turn.recordedPerTurn": 0.82,
+              "turn.crossings": 2,
+              "turn.crossingLatencyMax": 33.21070897579193,
+              "turn.crossingMisses": 0,
+              "frame.p50": 16.66958400607109,
+              "frame.p95": 17.459674590826033,
+              "frame.max": 27.298958003520966,
+              "frame.over16pct": 3.9596832253419727,
+              "frame.over33pct": 0,
+              "nav.tocColdMs": 37.94062498211861,
+              "nav.tocWarmMs": 1.16525000333786,
+              "nav.cfiRestoreMs": 24.76195901632309,
+              "relayout.to14Ms": 24.559500008821487,
+              "relayout.to18Ms": 28.310125023126602,
+              "relayout.to24Ms": 29.800709009170532,
+              "relayout.back18Ms": 28.29654198884964,
+              "reader.gcCount": 14,
+              "reader.gcMs": 8.329000000000065,
+              "reader.heapMB": 32,
+              "crime.search.ms": 683.0118750035763,
+              "crime.search.hits": 12536,
+              "native.footprintAfter_openMB": 76,
+              "native.footprintAfter_pipelineMB": 72,
+              "native.footprintAfter_readerMB": 162,
+              "native.footprintAfter_searchMB": 177
+            }
+          }
+        ]
+      }
+    }
+  },
+  "samples": [
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "open",
+      "state": "start",
+      "footprintMB": 77
+    },
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "open",
+      "state": "end",
+      "footprintMB": 77
+    },
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 80
+    },
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 88
+    },
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 64
+    },
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 94
+    },
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "search",
+      "state": "start",
+      "footprintMB": 95
+    },
+    {
+      "variant": "legacy",
+      "iter": 0,
+      "phase": "search",
+      "state": "end",
+      "footprintMB": 88
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "open",
+      "state": "start",
+      "footprintMB": 88
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "open",
+      "state": "end",
+      "footprintMB": 88
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 88
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 73
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 73
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 92
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "search",
+      "state": "start",
+      "footprintMB": 92
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "search",
+      "state": "end",
+      "footprintMB": 97
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "open",
+      "state": "start",
+      "footprintMB": 79
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "open",
+      "state": "end",
+      "footprintMB": 80
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 83
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 83
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 77
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 96
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "search",
+      "state": "start",
+      "footprintMB": 96
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "search",
+      "state": "end",
+      "footprintMB": 96
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "open",
+      "state": "start",
+      "footprintMB": 76
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "open",
+      "state": "end",
+      "footprintMB": 77
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 79
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 76
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 76
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 96
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "search",
+      "state": "start",
+      "footprintMB": 96
+    },
+    {
+      "variant": "legacy",
+      "iter": 1,
+      "phase": "search",
+      "state": "end",
+      "footprintMB": 100
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "open",
+      "state": "start",
+      "footprintMB": 82
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "open",
+      "state": "end",
+      "footprintMB": 83
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 86
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 80
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 80
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 100
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "search",
+      "state": "start",
+      "footprintMB": 100
+    },
+    {
+      "variant": "legacy",
+      "iter": 2,
+      "phase": "search",
+      "state": "end",
+      "footprintMB": 109
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "open",
+      "state": "start",
+      "footprintMB": 91
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "open",
+      "state": "end",
+      "footprintMB": 91
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 91
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 76
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 76
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 96
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "search",
+      "state": "start",
+      "footprintMB": 96
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "search",
+      "state": "end",
+      "footprintMB": 96
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "open",
+      "state": "start",
+      "footprintMB": 76
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "open",
+      "state": "end",
+      "footprintMB": 76
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 76
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 72
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 72
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 162
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "search",
+      "state": "start",
+      "footprintMB": 162
+    },
+    {
+      "variant": "baseline",
+      "iter": 3,
+      "phase": "search",
+      "state": "end",
+      "footprintMB": 177
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "open",
+      "state": "start",
+      "footprintMB": 160
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "open",
+      "state": "end",
+      "footprintMB": 160
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 127
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 116
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "reader",
+      "state": "start",
+      "footprintMB": 93
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "reader",
+      "state": "end",
+      "footprintMB": 112
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "search",
+      "state": "start",
+      "footprintMB": 112
+    },
+    {
+      "variant": "legacy",
+      "iter": 3,
+      "phase": "search",
+      "state": "end",
+      "footprintMB": 123
+    }
+  ]
+}

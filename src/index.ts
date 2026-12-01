@@ -28,3 +28,6 @@ export { now as perfNow } from './perf';
 export type { Metric, MetricListener, MetricName } from './perf';
 export type { EngineOptions } from './react/engine';
 export type { LayoutStats } from './layout/typesetter';
+export { DEFAULT_EXPERIMENTS, LEGACY_EXPERIMENTS, resolveExperiments } from './experiments';
+export type { ExperimentFlags } from './experiments';
+export type { EngineStats, PageDrawable } from './react/engine';

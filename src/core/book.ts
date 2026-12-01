@@ -17,13 +17,19 @@ import { Packaging, type ManifestItem, type Metadata } from './packaging';
 import { PageList } from './pagelist';
 import type { Section } from './section';
 import { Spine } from './spine';
+import { resolveExperiments, type ExperimentFlags } from '../experiments';
+import { now, type MetricListener, type MetricName } from '../perf';
 import { lookupMime } from './utils/mime';
 import { resolve, resolveFrom } from './utils/path';
-import { parseXml, type Document, type XmlMime } from './utils/xml';
+import { parseHtmlLenient, parseXml, type Document, type XmlMime } from './utils/xml';
 
 export interface BookOpenOptions {
   /** Skip loading the nav/NCX (faster when only metadata is needed). */
   skipNavigation?: boolean;
+  /** Timing metrics for open / read / parse stages. */
+  onMetric?: MetricListener;
+  /** Performance experiments (archive index, XHTML parser). */
+  experiments?: Partial<ExperimentFlags>;
 }
 
 export class Book {
@@ -41,15 +47,32 @@ export class Book {
   cover = '';
   isOpen = false;
 
+  /** Receives open/read/parse timings (set by Book.open or a ReaderEngine). */
+  onMetric?: MetricListener;
+  experiments: ExperimentFlags = resolveExperiments();
+
   private constructor(readonly resources: ResourceProvider) {}
+
+  private emit(name: MetricName, section: number, ms: number, detail?: Record<string, number>): void {
+    try {
+      this.onMetric?.({ name, section, ms, detail });
+    } catch {
+      // listener errors must not break parsing
+    }
+  }
 
   /** Open a zipped .epub from bytes. */
   static async open(
     input: Uint8Array | ArrayBuffer | ResourceProvider,
     options: BookOpenOptions = {},
   ): Promise<Book> {
-    const provider = isProvider(input) ? input : new Archive(input);
+    const flags = resolveExperiments(options.experiments);
+    const t0 = now();
+    const provider = isProvider(input) ? input : new Archive(input, { index: flags.archiveIndex });
     const book = new Book(provider);
+    book.onMetric = options.onMetric;
+    book.experiments = flags;
+    book.emit('index', -1, now() - t0, { entries: provider.list().length });
     await book.unpack(options);
     return book;
   }
@@ -63,6 +86,7 @@ export class Book {
   }
 
   private async unpack(options: BookOpenOptions): Promise<void> {
+    const tOpf = now();
     if (!this.resources.has(CONTAINER_PATH)) {
       // Not a valid OCF container – try to find an OPF anywhere (some broken zips).
       const opf = this.resources.list().find((p) => p.toLowerCase().endsWith('.opf'));
@@ -78,8 +102,11 @@ export class Book {
     this.packaging.parse(await this.loadXml(this.packagePath, 'application/xml'));
     this.spine.unpack(this.packaging, this.packageDir, (section) => this.loadSection(section));
     this.cover = this.packaging.coverPath ? this.resolve(this.packaging.coverPath) : '';
+    this.emit('opf', -1, now() - tOpf, { spine: this.spine.length });
 
+    const tNav = now();
     if (!options.skipNavigation) await this.loadNavigation();
+    this.emit('nav', -1, now() - tNav, { toc: this.navigation.length });
 
     if (!this.metadata.layout && this.resources.has(DISPLAY_OPTIONS_PATH)) {
       try {
@@ -119,9 +146,14 @@ export class Book {
   }
 
   private async loadSection(section: Section): Promise<Document> {
+    const t0 = now();
     const text = await this.resources.getText(section.href);
+    const t1 = now();
+    this.emit('read', section.index, t1 - t0, { chars: text.length });
     const mime = section.mediaType === 'text/html' ? 'text/html' : 'application/xhtml+xml';
-    return parseXml(text, mime);
+    const doc = this.experiments.xhtmlParser === 'htmlparser2' ? parseHtmlLenient(text) : parseXml(text, mime);
+    this.emit('parse', section.index, now() - t1);
+    return doc;
   }
 
   /** Resolve a manifest-relative href (relative to the OPF) to an archive path. */

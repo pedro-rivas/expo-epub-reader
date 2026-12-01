@@ -2,13 +2,15 @@
  * Non-React reader engine: caches chapter content/layouts/pictures for one book and
  * resolves navigation targets (CFI, href#fragment, spine index) to pages.
  */
-import { Skia, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
+import { PixelRatio } from 'react-native';
+import { Skia, type SkImage, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
 
 import { htmlToBlocks, locateDomPosition, type ChapterContent } from '../content/htmlToBlocks';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
 import type { Section } from '../core/section';
 import { isAbsoluteUrl, splitFragment } from '../core/utils/path';
+import { layoutExperimentKey, resolveExperiments, type ExperimentFlags } from '../experiments';
 import { disposeLater } from '../layout/dispose';
 import { ImageCache } from '../layout/images';
 import { layoutKey, type ReaderTheme } from '../layout/theme';
@@ -22,6 +24,24 @@ export interface EngineOptions {
   width: number;
   height: number;
   fontProvider?: SkTypefaceFontProvider | null;
+  /** Performance experiments (see src/experiments.ts). */
+  experiments?: Partial<ExperimentFlags>;
+}
+
+/** What the pager draws for one page. */
+export interface PageDrawable {
+  picture?: SkPicture;
+  image?: SkImage;
+}
+
+/** Live object counts, for benchmarks and debugging. */
+export interface EngineStats {
+  layouts: number;
+  contents: number;
+  pictures: number;
+  pageImages: number;
+  paragraphs: number;
+  decodedImages: number;
 }
 
 export interface ResolvedTarget {
@@ -43,12 +63,8 @@ export interface ReaderLocation {
   atEnd: boolean;
 }
 
-/** Laid-out chapters kept alive: current + previous + next. */
-const MAX_LAYOUTS = 3;
 /** Parsed chapters (DOM + blocks) kept for fast relayout/CFI resolution. */
 const MAX_CONTENTS = 6;
-/** Recorded page pictures kept (the pager shows 3 at a time). */
-const MAX_PICTURES = 12;
 
 export class ReaderEngine {
   readonly images: ImageCache;
@@ -57,7 +73,8 @@ export class ReaderEngine {
   private contents = new Map<number, Promise<ChapterContent>>();
   private layouts = new Map<number, Promise<ChapterLayout>>();
   private ready = new Map<number, ChapterLayout>();
-  private pictures = new Map<string, SkPicture>();
+  private pictures = new Map<string, PageDrawable>();
+  private flags: ExperimentFlags;
   private lru: number[] = [];
   private contentLru: number[] = [];
   private generation = 0;
@@ -67,8 +84,23 @@ export class ReaderEngine {
     opts: EngineOptions,
   ) {
     this.opts = opts;
-    this.key = layoutKey(opts.theme, opts.width, opts.height);
+    this.flags = resolveExperiments(opts.experiments);
+    this.key = this.computeKey(opts);
     this.images = new ImageCache(book);
+    // Forward the book's read/parse timings to this engine's listener.
+    const previous = book.onMetric;
+    book.onMetric = (m) => {
+      previous?.(m);
+      this.emit(m);
+    };
+  }
+
+  private computeKey(opts: EngineOptions): string {
+    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}`;
+  }
+
+  get experiments(): ExperimentFlags {
+    return this.flags;
   }
 
   private emit(metric: Metric): void {
@@ -85,7 +117,8 @@ export class ReaderEngine {
 
   /** Update theme/size. Returns true when existing layouts were invalidated. */
   setOptions(opts: EngineOptions): boolean {
-    const key = layoutKey(opts.theme, opts.width, opts.height);
+    const key = this.computeKey(opts);
+    this.flags = resolveExperiments(opts.experiments);
     const spacingChanged = opts.theme.paragraphSpacing !== this.opts.theme.paragraphSpacing;
     const fontChanged = opts.fontProvider !== this.opts.fontProvider;
     this.opts = opts;
@@ -99,7 +132,7 @@ export class ReaderEngine {
   private invalidateLayouts(): void {
     this.generation++;
     for (const l of this.ready.values()) l.dispose();
-    disposeLater(...this.pictures.values());
+    for (const d of this.pictures.values()) disposeLater(d.picture, d.image);
     this.ready.clear();
     this.layouts.clear();
     this.pictures.clear();
@@ -120,11 +153,8 @@ export class ReaderEngine {
     if (!p) {
       const section = this.section(index);
       if (!section) return Promise.reject(new Error(`No section ${index}`));
-      const t0 = now();
-      const wasLoaded = !!section.document;
       p = section.load().then((doc) => {
         const t1 = now();
-        if (!wasLoaded) this.emit({ name: 'parse', section: index, ms: t1 - t0 });
         const content = htmlToBlocks(doc, { href: section.href, paragraphSpacing: this.opts.theme.paragraphSpacing });
         this.emit({ name: 'blocks', section: index, ms: now() - t1, detail: { blocks: content.blocks.length } });
         return content;
@@ -147,7 +177,14 @@ export class ReaderEngine {
       if (!section) return Promise.reject(new Error(`No section ${index}`));
       p = this.content(index).then(async (content) => {
         const { theme, width, height, fontProvider } = this.opts;
-        const layout = await layoutChapter(section, content, { theme, width, height, fontProvider, images: this.images });
+        const layout = await layoutChapter(section, content, {
+          theme,
+          width,
+          height,
+          fontProvider,
+          images: this.images,
+          experiments: this.flags,
+        });
         if (gen !== this.generation) {
           layout.dispose();
           throw new Error('stale layout');
@@ -186,14 +223,14 @@ export class ReaderEngine {
   private touch(index: number): void {
     this.touchContent(index);
     this.lru = [index, ...this.lru.filter((i) => i !== index)];
-    while (this.lru.length > MAX_LAYOUTS) {
+    while (this.lru.length > Math.max(1, this.flags.maxLayouts)) {
       const evict = this.lru.pop()!;
       const l = this.ready.get(evict);
       this.ready.delete(evict);
       this.layouts.delete(evict);
-      for (const [k, pic] of this.pictures) {
+      for (const [k, d] of this.pictures) {
         if (k.startsWith(`${evict}:`)) {
-          disposeLater(pic);
+          disposeLater(d.picture, d.image);
           this.pictures.delete(k);
         }
       }
@@ -201,31 +238,99 @@ export class ReaderEngine {
     }
   }
 
-  /** Recorded page picture (cached). */
-  picture(sectionIndex: number, page: number): SkPicture | undefined {
+  /** What to draw for a page: a recorded picture, or a rasterized image (experiment). */
+  page(sectionIndex: number, page: number): PageDrawable | undefined {
     const layout = this.ready.get(sectionIndex);
     if (!layout || page < 0 || page >= layout.pageCount) return undefined;
     const key = `${sectionIndex}:${page}`;
-    let pic = this.pictures.get(key);
-    if (pic) {
+    let d = this.pictures.get(key);
+    if (d) {
       // refresh LRU position
       this.pictures.delete(key);
-      this.pictures.set(key, pic);
-    } else {
-      const t0 = now();
-      const recorder = Skia.PictureRecorder();
-      const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, layout.width, layout.height));
-      layout.paintPage(canvas, page);
-      pic = recorder.finishRecordingAsPicture();
-      this.pictures.set(key, pic);
-      this.emit({ name: 'picture', section: sectionIndex, ms: now() - t0, detail: { page } });
-      while (this.pictures.size > MAX_PICTURES) {
-        const [oldKey, old] = this.pictures.entries().next().value as [string, SkPicture];
-        this.pictures.delete(oldKey);
-        disposeLater(old);
+      this.pictures.set(key, d);
+      return d;
+    }
+    const t0 = now();
+    const recorder = Skia.PictureRecorder();
+    const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, layout.width, layout.height));
+    layout.paintPage(canvas, page);
+    const picture = recorder.finishRecordingAsPicture();
+    this.emit({ name: 'picture', section: sectionIndex, ms: now() - t0, detail: { page } });
+    d = { picture };
+    if (this.flags.pageSurface === 'image') {
+      const image = this.rasterize(picture, layout.width, layout.height, sectionIndex, page);
+      if (image) {
+        disposeLater(picture);
+        d = { image };
       }
     }
-    return pic;
+    this.pictures.set(key, d);
+    while (this.pictures.size > Math.max(3, this.flags.maxPictures)) {
+      const [oldKey, old] = this.pictures.entries().next().value as [string, PageDrawable];
+      this.pictures.delete(oldKey);
+      disposeLater(old.picture, old.image);
+    }
+    return d;
+  }
+
+  /** Back-compat: the recorded picture for a page (undefined in image mode). */
+  picture(sectionIndex: number, page: number): SkPicture | undefined {
+    return this.page(sectionIndex, page)?.picture;
+  }
+
+  private rasterize(picture: SkPicture, width: number, height: number, section: number, page: number): SkImage | undefined {
+    const t0 = now();
+    try {
+      const scale = PixelRatio.get();
+      const surface = Skia.Surface.MakeOffscreen(Math.ceil(width * scale), Math.ceil(height * scale));
+      if (!surface) return undefined;
+      const canvas = surface.getCanvas();
+      canvas.scale(scale, scale);
+      canvas.drawPicture(picture);
+      surface.flush();
+      const image = surface.makeImageSnapshot();
+      this.emit({ name: 'pageImage', section, ms: now() - t0, detail: { page } });
+      return image;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Record the next `count` pages after (section, page) ahead of time. */
+  prerecord(sectionIndex: number, page: number, count: number): void {
+    let s = sectionIndex;
+    let p = page;
+    for (let i = 0; i < count; i++) {
+      const layout = this.ready.get(s);
+      if (!layout) return;
+      p++;
+      if (p >= layout.pageCount) {
+        const next = this.nextLinear(s);
+        if (next === undefined || !this.ready.get(next)) return;
+        s = next;
+        p = 0;
+      }
+      this.page(s, p);
+    }
+  }
+
+  stats(): EngineStats {
+    let paragraphs = 0;
+    for (const l of this.ready.values()) paragraphs += l.stats?.paragraphs ?? 0;
+    let pictures = 0;
+    let pageImages = 0;
+    for (const d of this.pictures.values()) {
+      if (d.picture) pictures++;
+      if (d.image) pageImages++;
+    }
+    return {
+      layouts: this.ready.size,
+      contents: this.contents.size,
+      pictures,
+      pageImages,
+      paragraphs,
+      decodedImages: this.images.size,
+    };
   }
 
   // --------------------------------------------------------------- navigation --
@@ -243,6 +348,13 @@ export class ReaderEngine {
    * index to a section + page.
    */
   async resolve(target: string | number): Promise<ResolvedTarget | undefined> {
+    const t0 = now();
+    const out = await this.resolveInner(target);
+    this.emit({ name: 'resolve', section: out?.section ?? -1, ms: now() - t0, detail: { cfi: typeof target === 'string' && target.startsWith('epubcfi(') ? 1 : 0 } });
+    return out;
+  }
+
+  private async resolveInner(target: string | number): Promise<ResolvedTarget | undefined> {
     if (typeof target === 'number') return this.section(target) ? { section: target, page: 0 } : undefined;
     if (EpubCFI.isCfiString(target)) {
       const cfi = new EpubCFI(target);

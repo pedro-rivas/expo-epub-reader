@@ -20,9 +20,10 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { Canvas, Picture, type SkTypefaceFontProvider } from 'react-native-skia';
+import { Canvas, Image as SkiaImage, Picture, type SkTypefaceFontProvider } from 'react-native-skia';
 
-import type { MetricListener } from '../perf';
+import { resolveExperiments, type ExperimentFlags } from '../experiments';
+import { now, type MetricListener } from '../perf';
 import { ReaderEngine, type ReaderLocation } from './engine';
 import type { Book } from '../core/book';
 import { isAbsoluteUrl } from '../core/utils/path';
@@ -44,6 +45,8 @@ export interface EpubReaderProps {
   onError?: (error: Error) => void;
   /** Timing metrics for each pipeline stage (parse, blocks, images, typeset, paginate, picture). */
   onMetric?: MetricListener;
+  /** Performance experiments (benchmarking only; see src/experiments.ts). */
+  experimental?: Partial<ExperimentFlags>;
   /** Fraction of the width used by the left/right tap-to-turn zones (default 0.28). */
   tapZoneWidth?: number;
   style?: StyleProp<ViewStyle>;
@@ -66,6 +69,7 @@ interface Pos {
 
 export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function EpubReader(props, ref) {
   const { book, fontProvider, initialLocation, tapZoneWidth = 0.28, style } = props;
+  const renderStart = now();
   const theme = useMemo(() => mergeTheme(props.theme), [props.theme]);
 
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -76,13 +80,17 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const callbacks = useRef(props);
   callbacks.current = props;
   const onMetric = useCallback<MetricListener>((m) => callbacks.current.onMetric?.(m), []);
+  const experimentsKey = JSON.stringify(props.experimental ?? {});
+   
+  const experiments = useMemo(() => resolveExperiments(props.experimental), [experimentsKey]);
+  const mountedAt = useRef(now());
 
   // ---- engine ------------------------------------------------------------------
   const engineRef = useRef<ReaderEngine | null>(null);
   const engineBook = useRef<Book | null>(null);
   if (size && (!engineRef.current || engineBook.current !== book)) {
     engineRef.current?.dispose();
-    engineRef.current = new ReaderEngine(book, { theme, width: size.width, height: size.height, fontProvider, onMetric });
+    engineRef.current = new ReaderEngine(book, { theme, width: size.width, height: size.height, fontProvider, onMetric, experiments });
     engineBook.current = book;
   }
   const engine = engineRef.current;
@@ -104,7 +112,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   // ---- theme / size changes: re-layout and keep the reading position ------------
   useEffect(() => {
     if (!engine || !size) return;
-    const changed = engine.setOptions({ theme, width: size.width, height: size.height, fontProvider, onMetric });
+    const changed = engine.setOptions({ theme, width: size.width, height: size.height, fontProvider, onMetric, experiments });
     if (changed && lastCfi.current) {
       const cfi = lastCfi.current;
       // Several quick theme changes can race; only the newest restore may apply,
@@ -124,7 +132,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     } else if (changed) {
       bump();
     }
-  }, [engine, theme, size, fontProvider, onMetric, bump, reportError]);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, bump, reportError]);
 
   // ---- initial location -------------------------------------------------------------
   const initialisedFor = useRef<Book | null>(null);
@@ -181,13 +189,22 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         }
         if (!readyFired.current) {
           readyFired.current = true;
+          onMetric({ name: 'firstPage', section: pos.section, ms: now() - mountedAt.current });
           callbacks.current.onReady?.();
         }
         // prefetch neighbours so page turns across chapters are instant
+        const flags = engine.experiments;
+        const nearEnd = flags.prefetchPolicy === 'nearEnd';
         const next = engine.nextLinear(pos.section);
         const prev = engine.prevLinear(pos.section);
-        if (next !== undefined) engine.layout(next).then(bump, () => {});
-        if (prev !== undefined) engine.layout(prev).then(bump, () => {});
+        if (next !== undefined && (!nearEnd || pos.page >= layout.pageCount - 3)) engine.layout(next).then(bump, () => {});
+        if (prev !== undefined && (!nearEnd || pos.page <= 2)) engine.layout(prev).then(bump, () => {});
+        if (flags.prerecord > 0) {
+          const { section, page } = pos;
+          setTimeout(() => {
+            if (!cancelled) engine.prerecord(section, page, flags.prerecord);
+          }, 0);
+        }
       })
       .catch(reportError);
     return () => {
@@ -339,6 +356,13 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     setSize((s) => (s && Math.abs(s.width - width) < 1 && Math.abs(s.height - height) < 1 ? s : { width, height }));
   }, []);
 
+  // Render + commit duration (works in production, unlike React.Profiler).
+  useLayoutEffect(() => {
+    if (callbacks.current.onMetric) {
+      onMetric({ name: 'commit', section: posRef.current?.section ?? -1, ms: now() - renderStart });
+    }
+  });
+
   // ---- render -----------------------------------------------------------------------
   const prevPos = neighbour(pos, -1);
   const nextPos = neighbour(pos, 1);
@@ -357,14 +381,17 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       {size && engine ? (
         <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX }] }]} {...responder.panHandlers}>
           {slots.map((slot) => {
-            const picture = slot.pos && slot.pos.page >= 0 ? engine.picture(slot.pos.section, slot.pos.page) : undefined;
+            const drawable = slot.pos && slot.pos.page >= 0 ? engine.page(slot.pos.section, slot.pos.page) : undefined;
             return (
               <View
                 key={slot.key}
                 style={[styles.page, { width: size.width, height: size.height, left: slot.offset * size.width, backgroundColor: theme.backgroundColor }]}
               >
                 <Canvas style={{ width: size.width, height: size.height }} pointerEvents="none">
-                  {picture ? <Picture picture={picture} /> : null}
+                  {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
+                  {drawable?.image ? (
+                    <SkiaImage image={drawable.image} x={0} y={0} width={size.width} height={size.height} fit="fill" />
+                  ) : null}
                 </Canvas>
               </View>
             );
