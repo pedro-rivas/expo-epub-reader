@@ -378,8 +378,9 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       const defaults = blockDefaults(tag);
       const blockStyle: BlockStyle = {
         ...ctx.block,
-        // margins/indent are not inherited
-        marginTop: 0,
+        // margins/indent are not inherited. Paragraphs get spacing above and below
+        // (collapsed like CSS), so a <p> after a <div>/heading is still set apart.
+        marginTop: tag === 'p' ? paragraphSpacing : 0,
         marginBottom: tag === 'p' ? paragraphSpacing : 0,
         indent: 0,
         pageBreakBefore: false,

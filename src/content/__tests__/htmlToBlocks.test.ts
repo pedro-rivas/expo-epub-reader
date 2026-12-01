@@ -108,6 +108,21 @@ describe('htmlToBlocks', () => {
     expect((blocks[0] as TextBlock).runs.find((r) => r.href)?.href).toBe('OEBPS/Text/ch1.xhtml#p1');
   });
 
+  it('sets a paragraph apart from a preceding div or heading', () => {
+    const { blocks } = htmlToBlocks(wrap(`<div>Lead text</div><p>Next paragraph</p><h2>Title</h2><p>Body</p>`), {
+      href: HREF,
+      paragraphSpacing: 0.5,
+    });
+    expect(blocks[0].marginBottom).toBe(0); // the div has no spacing of its own
+    expect(blocks[1].marginTop).toBe(0.5); // so the paragraph's top margin is what separates them
+    expect(blocks[3].marginTop).toBeGreaterThanOrEqual(0.5);
+  });
+
+  it('does not double the spacing between consecutive paragraphs', () => {
+    const { blocks } = htmlToBlocks(wrap(`<p>a</p><p>b</p>`), { href: HREF, paragraphSpacing: 0.5 });
+    expect([blocks[0].marginBottom, blocks[1].marginTop]).toEqual([0.5, 0.5]); // collapsed: gap = max(0.5, 0.5)
+  });
+
   it('drops empty paragraphs but keeps their spacing', () => {
     const { blocks } = htmlToBlocks(wrap(`<p>a</p><p>&#160;</p><p>b</p>`), { href: HREF });
     expect(blocks).toHaveLength(2);
