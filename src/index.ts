@@ -1,0 +1,30 @@
+// Core EPUB parsing (TypeScript port of epub.js) – no React Native dependencies.
+export * from './core';
+
+// Content model (XHTML → blocks)
+export { htmlToBlocks, blockText, cfiAt, domPositionAt, locateDomPosition } from './content/htmlToBlocks';
+export type { Anchor, Block, ChapterContent, ImageBlock, Run, RuleBlock, TextBlock } from './content/htmlToBlocks';
+export type { RunStyle, BlockStyle } from './content/styles';
+
+// Layout (Skia)
+export { paginate, pageForPosition } from './layout/paginator';
+export type { MeasuredBlock, MeasuredLine, Page, PagePosition, PageSlice } from './layout/paginator';
+export { ChapterLayout, layoutChapter } from './layout/typesetter';
+export type { HitResult, LaidOutBlock } from './layout/typesetter';
+export { ImageCache } from './layout/images';
+export { darkTheme, lightTheme, mergeTheme, sepiaTheme } from './layout/theme';
+export type { ReaderMargins, ReaderTheme } from './layout/theme';
+
+// Loaders + React
+export { downloadEpub, loadBytes, openEpub, readFileBytes } from './loaders';
+export type { EpubSource } from './loaders';
+export { ReaderEngine } from './react/engine';
+export type { ReaderLocation, ResolvedTarget } from './react/engine';
+export { EpubReader } from './react/EpubReader';
+export type { EpubReaderProps, EpubReaderRef } from './react/EpubReader';
+export { useEpub } from './react/useEpub';
+export type { UseEpubResult } from './react/useEpub';
+export { now as perfNow } from './perf';
+export type { Metric, MetricListener, MetricName } from './perf';
+export type { EngineOptions } from './react/engine';
+export type { LayoutStats } from './layout/typesetter';

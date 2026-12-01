@@ -1,0 +1,139 @@
+import { makeEpub } from '../__fixtures__/makeEpub';
+import { Book } from '../book';
+import { resolve, resolveFrom, normalize, relative } from '../utils/path';
+import { bodyOf, cleanText, parseXml } from '../utils/xml';
+
+describe('path utils', () => {
+  it('normalizes and resolves', () => {
+    expect(normalize('a/./b/../c//d')).toBe('a/c/d');
+    expect(resolve('OEBPS/Text', '../Images/x%20y.png')).toBe('OEBPS/Images/x y.png');
+    expect(resolve('OEBPS', '/root.css')).toBe('root.css');
+    expect(resolve('OEBPS', 'http://example.com/a')).toBe('http://example.com/a');
+    expect(resolveFrom('OEBPS/Text/ch1.xhtml', '#note')).toBe('OEBPS/Text/ch1.xhtml#note');
+    expect(resolveFrom('OEBPS/nav.xhtml', 'Text/ch1.xhtml#s2')).toBe('OEBPS/Text/ch1.xhtml#s2');
+    expect(relative('OEBPS/Text', 'OEBPS/Images/a.png')).toBe('../Images/a.png');
+  });
+});
+
+describe('Book (EPUB3 with nav)', () => {
+  let book: Book;
+  beforeAll(async () => {
+    book = await Book.open(
+      makeEpub({ version: '3.0', withNav: true, withNcx: true, navProperties: 'nav scripted', pageList: true }),
+    );
+  });
+
+  it('parses metadata', () => {
+    expect(book.metadata.title).toBe('Test Book');
+    expect(book.metadata.creator).toBe('Ada Lovelace');
+    expect(book.metadata.creators).toEqual(['Ada Lovelace', 'Charles Babbage']);
+    expect(book.metadata.language).toBe('en');
+    expect(book.metadata.publisher).toBe('Fixture Press');
+    expect(book.metadata.subjects).toEqual(['Testing']);
+    expect(book.metadata.modified_date).toBe('2026-01-01T00:00:00Z');
+    expect(book.metadata.direction).toBe('ltr');
+    expect(book.metadata.version).toBe('3.0');
+    expect(book.packaging.uniqueIdentifier).toBe('urn:uuid:1234');
+    expect(book.key()).toBe('epub:urn:uuid:1234');
+  });
+
+  it('finds the nav even with multiple properties tokens', () => {
+    expect(book.packaging.navPath).toBe('nav.xhtml');
+    expect(book.packaging.ncxPath).toBe('toc.ncx');
+  });
+
+  it('builds the spine with resolved hrefs and cfi bases', () => {
+    expect(book.spine.length).toBe(3);
+    const s0 = book.spine.get(0)!;
+    expect(s0.href).toBe('OEBPS/Text/ch1.xhtml');
+    expect(s0.cfiBase).toBe('/6/2[ch1]');
+    expect(book.spine.get('#ch2')!.index).toBe(1);
+    expect(book.spine.get('OEBPS/Text/ch2.xhtml#start')!.index).toBe(1);
+    expect(book.spine.get('epubcfi(/6/4[ch2]!/4/2/1:0)')!.index).toBe(1);
+    expect(s0.next()!.index).toBe(1);
+    expect(s0.prev()).toBeUndefined();
+  });
+
+  it('parses the nav toc tree with resolved hrefs', () => {
+    const toc = book.navigation.toc;
+    expect(toc.map((t) => t.label)).toEqual(['Chapter One', 'Chapter Two']);
+    expect(toc[0].href).toBe('OEBPS/Text/ch1.xhtml');
+    expect(toc[0].subitems[0].href).toBe('OEBPS/Text/ch1.xhtml#s2');
+    expect(toc[0].subitems[0].depth).toBe(1);
+    expect(book.navigation.length).toBe(3);
+    expect(book.navigation.get('OEBPS/Text/ch1.xhtml#s2')!.label).toBe('Section 1.2');
+    expect(book.navigation.landmark('bodymatter')!.href).toBe('OEBPS/Text/ch1.xhtml');
+  });
+
+  it('parses the page list', () => {
+    expect(book.pageList.items.map((i) => i.label)).toEqual(['1', '2']);
+    expect(book.pageList.firstPage).toBe(1);
+    expect(book.pageList.lastPage).toBe(2);
+  });
+
+  it('finds the epub3 cover', async () => {
+    expect(book.cover).toBe('OEBPS/Images/cover.png');
+    const bytes = await book.coverBytes();
+    expect(bytes![0]).toBe(137); // PNG signature
+  });
+
+  it('loads a section document and handles entities', async () => {
+    const doc = await book.spine.get(0)!.load();
+    const text = cleanText(bodyOf(doc));
+    expect(text).toContain('It was a dark and stormy night.');
+    expect(text).toContain('& entities work.');
+  });
+
+  it('searches a section and returns resolvable CFIs', async () => {
+    const section = book.spine.get(0)!;
+    const results = await section.find('needle');
+    expect(results).toHaveLength(2);
+    expect(results[0].cfi.startsWith('epubcfi(/6/2[ch1]!/4/')).toBe(true);
+    expect(results[0].excerpt).toContain('needle');
+  });
+});
+
+describe('Book (EPUB2 with NCX only)', () => {
+  it('parses the ncx toc, meta cover and linear="no"', async () => {
+    const book = await Book.open(
+      makeEpub({ version: '2.0', withNcx: true, coverStyle: 'epub2-meta', nonLinear: true, encodedHref: true, pageList: true }),
+    );
+    expect(book.packaging.navPath).toBe('');
+    expect(book.navigation.toc.map((t) => t.label)).toEqual(['Chapter One', 'Chapter Two']);
+    expect(book.navigation.toc[0].subitems[0].label).toBe('Section 1.2');
+    expect(book.navigation.toc[1].href).toBe('OEBPS/Text/chapter two.xhtml');
+    expect(book.cover).toBe('OEBPS/Images/cover.png');
+    expect(book.pageList.items).toHaveLength(1);
+
+    // encoded href resolution
+    const ch2 = book.spine.get('OEBPS/Text/chapter%20two.xhtml')!;
+    expect(ch2.index).toBe(1);
+    const doc = await ch2.load();
+    expect(cleanText(bodyOf(doc))).toContain('The end.');
+
+    // non-linear item is skipped by next()
+    expect(ch2.next()).toBeUndefined();
+    expect(book.spine.last()!.index).toBe(1);
+  });
+
+  it('works with the OPF at the container root and no cover', async () => {
+    const book = await Book.open(makeEpub({ version: '2.0', withNcx: true, opfDir: '', coverStyle: 'none' }));
+    expect(book.packageDir).toBe('');
+    expect(book.spine.get(0)!.href).toBe('Text/ch1.xhtml');
+    expect(book.cover).toBe('');
+    expect(await book.coverBytes()).toBeNull();
+  });
+});
+
+describe('parseXml fallback', () => {
+  it('parses sloppy html when xhtml parsing fails', () => {
+    const doc = parseXml('<html><body><p>Unclosed <br> tag &nbsp; here<p>next</body></html>', 'application/xhtml+xml');
+    expect(cleanText(bodyOf(doc))).toContain('Unclosed');
+  });
+});
+
+describe('Book errors', () => {
+  it('rejects non-epub data', async () => {
+    await expect(Book.open(new Uint8Array([1, 2, 3, 4]))).rejects.toThrow();
+  });
+});

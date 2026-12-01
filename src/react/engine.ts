@@ -1,0 +1,281 @@
+/**
+ * Non-React reader engine: caches chapter content/layouts/pictures for one book and
+ * resolves navigation targets (CFI, href#fragment, spine index) to pages.
+ */
+import { Skia, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
+
+import { htmlToBlocks, locateDomPosition, type ChapterContent } from '../content/htmlToBlocks';
+import type { Book } from '../core/book';
+import { EpubCFI } from '../core/epubcfi';
+import type { Section } from '../core/section';
+import { isAbsoluteUrl, splitFragment } from '../core/utils/path';
+import { disposeLater } from '../layout/dispose';
+import { ImageCache } from '../layout/images';
+import { layoutKey, type ReaderTheme } from '../layout/theme';
+import { ChapterLayout, layoutChapter } from '../layout/typesetter';
+import { now, type Metric, type MetricListener } from '../perf';
+
+export interface EngineOptions {
+  /** Receives timing metrics for each pipeline stage (parse, layout, picture…). */
+  onMetric?: MetricListener;
+  theme: ReaderTheme;
+  width: number;
+  height: number;
+  fontProvider?: SkTypefaceFontProvider | null;
+}
+
+export interface ResolvedTarget {
+  section: number;
+  /** Page index inside the section, or -1 for "last page". */
+  page: number;
+}
+
+/** Location reported to the app. */
+export interface ReaderLocation {
+  cfi: string;
+  href: string;
+  sectionIndex: number;
+  page: number;
+  totalPagesInSection: number;
+  /** 0..1 progress through the whole book (spine-weighted). */
+  progress: number;
+  atStart: boolean;
+  atEnd: boolean;
+}
+
+const MAX_LAYOUTS = 5;
+
+export class ReaderEngine {
+  readonly images: ImageCache;
+  private opts: EngineOptions;
+  private key: string;
+  private contents = new Map<number, Promise<ChapterContent>>();
+  private layouts = new Map<number, Promise<ChapterLayout>>();
+  private ready = new Map<number, ChapterLayout>();
+  private pictures = new Map<string, SkPicture>();
+  private lru: number[] = [];
+  private generation = 0;
+
+  constructor(
+    readonly book: Book,
+    opts: EngineOptions,
+  ) {
+    this.opts = opts;
+    this.key = layoutKey(opts.theme, opts.width, opts.height);
+    this.images = new ImageCache(book);
+  }
+
+  private emit(metric: Metric): void {
+    try {
+      this.opts.onMetric?.(metric);
+    } catch {
+      // listener errors must not break rendering
+    }
+  }
+
+  get theme(): ReaderTheme {
+    return this.opts.theme;
+  }
+
+  /** Update theme/size. Returns true when existing layouts were invalidated. */
+  setOptions(opts: EngineOptions): boolean {
+    const key = layoutKey(opts.theme, opts.width, opts.height);
+    const spacingChanged = opts.theme.paragraphSpacing !== this.opts.theme.paragraphSpacing;
+    const fontChanged = opts.fontProvider !== this.opts.fontProvider;
+    this.opts = opts;
+    if (key === this.key && !fontChanged) return false;
+    this.key = key;
+    if (spacingChanged) this.contents.clear();
+    this.invalidateLayouts();
+    return true;
+  }
+
+  private invalidateLayouts(): void {
+    this.generation++;
+    for (const l of this.ready.values()) l.dispose();
+    disposeLater(...this.pictures.values());
+    this.ready.clear();
+    this.layouts.clear();
+    this.pictures.clear();
+    this.lru = [];
+  }
+
+  get sectionCount(): number {
+    return this.book.spine.length;
+  }
+
+  section(index: number): Section | undefined {
+    return this.book.spine.get(index);
+  }
+
+  content(index: number): Promise<ChapterContent> {
+    let p = this.contents.get(index);
+    if (!p) {
+      const section = this.section(index);
+      if (!section) return Promise.reject(new Error(`No section ${index}`));
+      const t0 = now();
+      const wasLoaded = !!section.document;
+      p = section.load().then((doc) => {
+        const t1 = now();
+        if (!wasLoaded) this.emit({ name: 'parse', section: index, ms: t1 - t0 });
+        const content = htmlToBlocks(doc, { href: section.href, paragraphSpacing: this.opts.theme.paragraphSpacing });
+        this.emit({ name: 'blocks', section: index, ms: now() - t1, detail: { blocks: content.blocks.length } });
+        return content;
+      });
+      p.catch(() => this.contents.delete(index));
+      this.contents.set(index, p);
+    }
+    return p;
+  }
+
+  peekLayout(index: number): ChapterLayout | undefined {
+    return this.ready.get(index);
+  }
+
+  layout(index: number): Promise<ChapterLayout> {
+    let p = this.layouts.get(index);
+    if (!p) {
+      const gen = this.generation;
+      const section = this.section(index);
+      if (!section) return Promise.reject(new Error(`No section ${index}`));
+      p = this.content(index).then(async (content) => {
+        const { theme, width, height, fontProvider } = this.opts;
+        const layout = await layoutChapter(section, content, { theme, width, height, fontProvider, images: this.images });
+        if (gen !== this.generation) {
+          layout.dispose();
+          throw new Error('stale layout');
+        }
+        this.ready.set(index, layout);
+        this.touch(index);
+        const st = layout.stats;
+        if (st) {
+          this.emit({ name: 'images', section: index, ms: st.imagesMs, detail: { images: st.images } });
+          this.emit({ name: 'typeset', section: index, ms: st.typesetMs, detail: { paragraphs: st.paragraphs, chars: st.chars } });
+          this.emit({ name: 'paginate', section: index, ms: st.paginateMs, detail: { pages: st.pages } });
+        }
+        return layout;
+      });
+      p.catch(() => {
+        if (this.layouts.get(index) === p) this.layouts.delete(index);
+      });
+      this.layouts.set(index, p);
+    } else {
+      this.touch(index);
+    }
+    return p;
+  }
+
+  private touch(index: number): void {
+    this.lru = [index, ...this.lru.filter((i) => i !== index)];
+    while (this.lru.length > MAX_LAYOUTS) {
+      const evict = this.lru.pop()!;
+      const l = this.ready.get(evict);
+      this.ready.delete(evict);
+      this.layouts.delete(evict);
+      for (const [k, pic] of this.pictures) {
+        if (k.startsWith(`${evict}:`)) {
+          disposeLater(pic);
+          this.pictures.delete(k);
+        }
+      }
+      l?.dispose();
+    }
+  }
+
+  /** Recorded page picture (cached). */
+  picture(sectionIndex: number, page: number): SkPicture | undefined {
+    const layout = this.ready.get(sectionIndex);
+    if (!layout || page < 0 || page >= layout.pageCount) return undefined;
+    const key = `${sectionIndex}:${page}`;
+    let pic = this.pictures.get(key);
+    if (!pic) {
+      const t0 = now();
+      const recorder = Skia.PictureRecorder();
+      const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, layout.width, layout.height));
+      layout.paintPage(canvas, page);
+      pic = recorder.finishRecordingAsPicture();
+      this.pictures.set(key, pic);
+      this.emit({ name: 'picture', section: sectionIndex, ms: now() - t0, detail: { page } });
+    }
+    return pic;
+  }
+
+  // --------------------------------------------------------------- navigation --
+
+  nextLinear(sectionIndex: number): number | undefined {
+    return this.section(sectionIndex)?.next()?.index;
+  }
+
+  prevLinear(sectionIndex: number): number | undefined {
+    return this.section(sectionIndex)?.prev()?.index;
+  }
+
+  /**
+   * Resolve a CFI, an archive href (optionally with #fragment), a `#idref` or a spine
+   * index to a section + page.
+   */
+  async resolve(target: string | number): Promise<ResolvedTarget | undefined> {
+    if (typeof target === 'number') return this.section(target) ? { section: target, page: 0 } : undefined;
+    if (EpubCFI.isCfiString(target)) {
+      const cfi = new EpubCFI(target);
+      const section = this.section(cfi.spinePos);
+      if (!section) return undefined;
+      const [doc, layout] = await Promise.all([section.load(), this.layout(section.index)]);
+      const hit = cfi.resolve(doc);
+      if (!hit) return { section: section.index, page: 0 };
+      const pos = locateDomPosition(layout.content, hit.node, hit.offset);
+      return { section: section.index, page: pos ? layout.pageForPosition(pos) : 0 };
+    }
+    if (isAbsoluteUrl(target)) return undefined;
+    const [path, fragment] = splitFragment(target);
+    const section = this.book.spine.get(path || target);
+    if (!section) return undefined;
+    if (!fragment) return { section: section.index, page: 0 };
+    const layout = await this.layout(section.index);
+    const page = layout.pageForAnchor(fragment);
+    if (page !== undefined) return { section: section.index, page };
+    // Split books sometimes point at the wrong file; look for the id elsewhere.
+    const other = await this.findAnchorSection(fragment, section.index);
+    if (other !== undefined) {
+      const otherLayout = await this.layout(other);
+      return { section: other, page: otherLayout.pageForAnchor(fragment) ?? 0 };
+    }
+    return { section: section.index, page: 0 };
+  }
+
+  private async findAnchorSection(id: string, skip: number): Promise<number | undefined> {
+    for (const s of this.book.spine.spineItems) {
+      if (s.index === skip) continue;
+      try {
+        const content = await this.content(s.index);
+        if (content.anchors.has(id)) return s.index;
+      } catch {
+        // unreadable section – keep looking
+      }
+    }
+    return undefined;
+  }
+
+  location(sectionIndex: number, page: number): ReaderLocation | undefined {
+    const layout = this.ready.get(sectionIndex);
+    const section = this.section(sectionIndex);
+    if (!layout || !section) return undefined;
+    const total = this.sectionCount || 1;
+    const within = layout.pageCount > 1 ? page / (layout.pageCount - 1) : 1;
+    return {
+      cfi: layout.cfiForPage(page),
+      href: section.href,
+      sectionIndex,
+      page,
+      totalPagesInSection: layout.pageCount,
+      progress: Math.min(1, (sectionIndex + within) / total),
+      atStart: page === 0 && this.prevLinear(sectionIndex) === undefined,
+      atEnd: page === layout.pageCount - 1 && this.nextLinear(sectionIndex) === undefined,
+    };
+  }
+
+  dispose(): void {
+    this.invalidateLayouts();
+    this.images.clear();
+  }
+}

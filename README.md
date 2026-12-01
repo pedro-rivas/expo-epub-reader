@@ -1,0 +1,104 @@
+# expo-epub-reader
+
+EPUB parsing and a paginated reader for Expo / React Native, rendered with
+[React Native Skia](https://wcandillon.github.io/react-native-skia/).
+
+- **`core/`** – a TypeScript port of [epub.js](https://github.com/futurepress/epub.js)'s
+  parsing layer (container → OPF → spine / manifest / metadata, EPUB3 nav + EPUB2 NCX
+  table of contents, page-list, EPUB CFI) with no DOM or browser dependencies
+  (`@xmldom/xmldom` + `htmlparser2` for markup, `fflate` for unzip).
+- **`content/`** – converts chapter XHTML into styled text/image blocks (headings,
+  paragraphs, bold/italic, links, lists, blockquotes, tables, images, inline CSS).
+- **`layout/`** – typesets blocks with Skia's Paragraph API and paginates them
+  (line-level page splits, widows/orphans, keep-headings-with-next, full-page images).
+- **`react/`** – `<EpubReader>` (swipe / tap to turn pages, internal links, themes,
+  CFI locations) and `useEpub()`.
+
+## Install
+
+```sh
+npx expo install expo-epub-reader react-native-skia expo-file-system expo-build-properties
+```
+
+`react-native-skia` v3 needs a development build (not Expo Go) and Android `minSdkVersion` 26:
+
+```json
+{ "expo": { "plugins": [["expo-build-properties", { "android": { "minSdkVersion": 26 } }]] } }
+```
+
+## Usage
+
+```tsx
+import { EpubReader, useEpub, sepiaTheme, type EpubReaderRef } from 'expo-epub-reader';
+
+export function Reader({ uri }: { uri: string }) {
+  const source = useMemo(() => ({ uri }), [uri]);   // or { url } / { bytes }
+  const { book, loading, error } = useEpub(source);
+  const reader = useRef<EpubReaderRef>(null);
+
+  if (!book) return loading ? <ActivityIndicator /> : <Text>{error?.message}</Text>;
+  return (
+    <EpubReader
+      ref={reader}
+      book={book}
+      theme={{ ...sepiaTheme, fontSize: 20 }}
+      initialLocation={savedCfi}                       // CFI, href#fragment or spine index
+      onLocationChange={(loc) => save(loc.cfi)}       // { cfi, sectionIndex, page, totalPagesInSection, progress }
+      onLinkPress={(href) => Linking.openURL(href)}   // external links only
+      onPress={toggleToolbar}                         // tap in the middle of the page
+    />
+  );
+}
+
+// Navigation
+reader.current?.next();
+reader.current?.display(book.navigation.toc[3].href);
+```
+
+### Parsing only (works in Node, no Skia needed)
+
+```ts
+import { Book } from 'expo-epub-reader';
+
+const book = await Book.open(bytes);              // Uint8Array | ArrayBuffer
+book.metadata.title;                              // creators, language, publisher, …
+book.navigation.toc;                              // NavItem[] (resolved hrefs, depth)
+book.spine.get('#chapter1') ?? book.spine.get(2); // by idref / index / href / CFI
+const doc = await book.spine.get(2)!.load();      // xmldom Document
+await book.coverBytes();
+await book.spine.get(2)!.find('rabbit');          // [{ cfi, excerpt }]
+```
+
+### epub.js → expo-epub-reader
+
+| epub.js | here |
+| --- | --- |
+| `ePub(url)` + `book.loaded.*` | `await Book.open(bytes)` (everything parsed on open) |
+| `book.packaging.metadata` | `book.metadata` (adds `creators[]`, `subjects[]`, `version`) |
+| `book.navigation.toc` | same – hrefs are resolved archive paths |
+| `book.spine.get(target)` | same (index, href, `#idref`, CFI) |
+| `section.load()` | same – returns an xmldom `Document` |
+| `new EpubCFI(str)`, `compare` | `new EpubCFI(str)`, `EpubCFI.compare`, `cfi.resolve(doc)` |
+| `book.renderTo(el).display()` | `<EpubReader book={book} />` |
+
+## Development
+
+```sh
+npm install
+npm test          # unit + real-book integration tests
+npm run typecheck
+cd example && npm install && npx expo run:ios   # or run:android
+```
+
+The example app bundles three public-domain books from Project Gutenberg (EPUB3 with
+illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
+
+## Known limitations (v1)
+
+- The book's own CSS stylesheets are ignored; only built-in tag styles and inline
+  `style=""` are applied. No embedded fonts yet (pass a `fontProvider` for custom fonts).
+- No hyphenation, so justified text can have wide gaps in narrow columns
+  (`theme.textAlign: 'start'` avoids it).
+- Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page
+  progression are not rendered specially.
+- Text is drawn on a canvas: no text selection or screen-reader access yet.

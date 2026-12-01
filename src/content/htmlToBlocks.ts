@@ -1,0 +1,588 @@
+/**
+ * Converts a chapter's XHTML DOM into a flat list of layout blocks for the Skia
+ * typesetter. Each text run remembers which DOM text node (and offsets) it came from
+ * so page positions can be turned into CFIs and back.
+ */
+import {
+  DEFAULT_RUN_STYLE,
+  blockDefaults,
+  headingLevel,
+  inlineDefaults,
+  mergeRun,
+  parseInlineStyle,
+  sameRunStyle,
+  type BlockStyle,
+  type RunStyle,
+} from './styles';
+import { EpubCFI } from '../core/epubcfi';
+import { isAbsoluteUrl, resolveFrom } from '../core/utils/path';
+import {
+  ELEMENT_NODE,
+  NS,
+  bodyOf,
+  epubType,
+  isText,
+  localName,
+  type Document,
+  type Element,
+  type Node,
+} from '../core/utils/xml';
+
+export interface Run {
+  text: string;
+  style: RunStyle;
+  /** Resolved href for links (archive path with #fragment, or absolute URL). */
+  href?: string;
+  /** Source DOM text node; undefined for generated text (list markers, `\n`). */
+  node?: Node;
+  /** For each UTF-16 char of `text`, its offset inside `node` (same length as text). */
+  offsets?: number[];
+}
+
+export interface Anchor {
+  id: string;
+  /** Character index inside the block's concatenated text. */
+  index: number;
+}
+
+interface BlockBase {
+  /** Position in the chapter's block list. */
+  index: number;
+  marginTop: number;
+  marginBottom: number;
+  marginLeft: number;
+  /** ids of elements that start inside this block (for #fragment navigation). */
+  anchors: Anchor[];
+  pageBreakBefore?: boolean;
+}
+
+export interface TextBlock extends BlockBase {
+  kind: 'text';
+  tag: string;
+  runs: Run[];
+  align: BlockStyle['align'];
+  indent: number;
+  lineHeight?: number;
+  headingLevel?: number;
+  /** Avoid ending a page right after this block (headings). */
+  keepWithNext: boolean;
+}
+
+export interface ImageBlock extends BlockBase {
+  kind: 'image';
+  /** Archive path of the image. */
+  src: string;
+  alt: string;
+  /** Intrinsic size hints from attributes, if present. */
+  width?: number;
+  height?: number;
+  node: Node;
+  /** Full-page images (cover pages, plates) get their own page. */
+  fullPage: boolean;
+}
+
+export interface RuleBlock extends BlockBase {
+  kind: 'rule';
+}
+
+export type Block = TextBlock | ImageBlock | RuleBlock;
+
+export interface ChapterContent {
+  href: string;
+  blocks: Block[];
+  /** id → block index (first block containing the anchor). */
+  anchors: Map<string, { block: number; index: number }>;
+}
+
+const HIDDEN = new Set(['head', 'script', 'style', 'title', 'noscript', 'template', 'meta', 'link', 'object', 'audio', 'video', 'math', 'iframe', 'button', 'input', 'select', 'textarea']);
+const BLOCK_TAGS = new Set([
+  'html', 'body', 'p', 'div', 'section', 'article', 'aside', 'header', 'footer', 'nav', 'main', 'blockquote',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'pre', 'figure', 'figcaption',
+  'table', 'thead', 'tbody', 'tfoot', 'tr', 'caption', 'hr', 'address', 'center', 'hgroup', 'details', 'summary',
+]);
+const WS = /[ \t\n\r\f]/;
+
+interface Ctx {
+  run: RunStyle;
+  block: BlockStyle;
+  tag: string; // nearest block tag
+  href?: string;
+  list?: { ordered: boolean; counter: number };
+  /** Inside a table cell: block elements are laid out inline. */
+  inCell?: boolean;
+}
+
+export interface HtmlToBlocksOptions {
+  /** Archive path of the chapter (to resolve image/link hrefs). */
+  href: string;
+  /** Default paragraph spacing in em (applied as margin-bottom to plain <p>). */
+  paragraphSpacing?: number;
+}
+
+export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): ChapterContent {
+  const { href } = options;
+  const paragraphSpacing = options.paragraphSpacing ?? 0.5;
+  const blocks: Block[] = [];
+  const anchors = new Map<string, { block: number; index: number }>();
+  let pendingMarginTop = 0;
+  let pendingAnchors: string[] = [];
+  let pendingBreak = false;
+
+  // The text block being filled
+  let cur: TextBlock | null = null;
+  let curLen = 0;
+  let lastWasSpace = true; // at block start, leading whitespace is dropped
+
+  const baseBlock: BlockStyle = {
+    align: 'start',
+    indent: 0,
+    marginLeft: 0,
+    marginTop: 0,
+    marginBottom: 0,
+    preformatted: false,
+    hidden: false,
+    pageBreakBefore: false,
+    pageBreakAfter: false,
+  };
+
+  const registerAnchor = (id: string, block: number, index: number) => {
+    if (!anchors.has(id)) anchors.set(id, { block, index });
+  };
+
+  const pushBlock = (b: Block) => {
+    b.marginTop = Math.max(b.marginTop, pendingMarginTop);
+    pendingMarginTop = 0;
+    if (pendingBreak) {
+      b.pageBreakBefore = true;
+      pendingBreak = false;
+    }
+    for (const id of pendingAnchors) {
+      b.anchors.push({ id, index: 0 });
+      registerAnchor(id, b.index, 0);
+    }
+    pendingAnchors = [];
+    blocks.push(b);
+  };
+
+  const ensureBlock = (ctx: Ctx): TextBlock => {
+    if (cur) return cur;
+    const level = headingLevel(ctx.tag);
+    cur = {
+      kind: 'text',
+      index: blocks.length,
+      tag: ctx.tag,
+      runs: [],
+      align: ctx.block.align,
+      indent: ctx.block.indent,
+      lineHeight: ctx.block.lineHeight,
+      marginTop: ctx.block.marginTop,
+      marginBottom: ctx.block.marginBottom,
+      marginLeft: ctx.block.marginLeft,
+      anchors: [],
+      headingLevel: level,
+      keepWithNext: level !== undefined,
+    };
+    curLen = 0;
+    lastWasSpace = true;
+    pushBlock(cur);
+    if (ctx.list && ctx.tag === 'li') {
+      const marker = ctx.list.ordered ? `${ctx.list.counter}. ` : '• ';
+      appendRun(cur, { text: marker, style: ctx.run });
+      lastWasSpace = true;
+    }
+    return cur;
+  };
+
+  const appendRun = (block: TextBlock, run: Run) => {
+    const last = block.runs[block.runs.length - 1];
+    if (
+      last &&
+      last.node === run.node &&
+      last.href === run.href &&
+      sameRunStyle(last.style, run.style) &&
+      (!!last.offsets === !!run.offsets)
+    ) {
+      last.text += run.text;
+      if (last.offsets && run.offsets) last.offsets.push(...run.offsets);
+    } else {
+      block.runs.push(run);
+    }
+    curLen += run.text.length;
+  };
+
+  const flush = () => {
+    if (!cur) return;
+    // trim trailing collapsible whitespace
+    for (let i = cur.runs.length - 1; i >= 0; i--) {
+      const r = cur.runs[i];
+      const trimmed = r.text.replace(/ +$/, '');
+      if (trimmed.length !== r.text.length) {
+        if (r.offsets) r.offsets.length = trimmed.length;
+        r.text = trimmed;
+      }
+      if (r.text.length) break;
+      cur.runs.pop();
+    }
+    if (!cur.runs.length || cur.runs.every((r) => !r.text.replace(/[\s\u00a0]/g, ''))) {
+      // empty block (e.g. <p>&nbsp;</p>): keep its vertical space, drop it
+      blocks.pop();
+      pendingMarginTop = Math.max(pendingMarginTop, cur.marginTop + 0.8);
+      for (const a of cur.anchors) {
+        pendingAnchors.push(a.id);
+        anchors.delete(a.id);
+      }
+    }
+    cur = null;
+    curLen = 0;
+  };
+
+  const addText = (node: Node, ctx: Ctx) => {
+    const raw = node.nodeValue ?? '';
+    if (!raw) return;
+    if (!ctx.block.preformatted && !cur && !/[^ \t\n\r\f]/.test(raw)) return; // inter-block whitespace
+    const block = ensureBlock(ctx);
+    let text = '';
+    const offsets: number[] = [];
+    const transform = ctx.run.transform;
+    for (let i = 0; i < raw.length; i++) {
+      let ch = raw[i];
+      if (!ctx.block.preformatted && WS.test(ch)) {
+        if (lastWasSpace) continue;
+        ch = ' ';
+        lastWasSpace = true;
+      } else {
+        lastWasSpace = ch === '\n';
+      }
+      if (transform === 'uppercase') ch = ch.toUpperCase();
+      else if (transform === 'lowercase') ch = ch.toLowerCase();
+      text += ch;
+      offsets.push(i);
+    }
+    if (transform === 'capitalize') text = text.replace(/(^|\s)(\p{L})/gu, (_m, s: string, c: string) => s + c.toUpperCase());
+    if (!text) return;
+    appendRun(block, { text, style: ctx.run, href: ctx.href, node, offsets });
+  };
+
+  const addImage = (el: Element, src: string, ctx: Ctx) => {
+    flush();
+    const resolved = isAbsoluteUrl(src) ? src : resolveFrom(href, src).split('#')[0];
+    const num = (v: string | null) => {
+      const n = v ? parseFloat(v) : NaN;
+      return isNaN(n) || (v && v.endsWith('%')) ? undefined : n;
+    };
+    const img: ImageBlock = {
+      kind: 'image',
+      index: blocks.length,
+      src: resolved,
+      alt: el.getAttribute('alt') || '',
+      width: num(el.getAttribute('width')),
+      height: num(el.getAttribute('height')),
+      node: el,
+      marginTop: Math.max(ctx.block.marginTop, 0.4),
+      marginBottom: 0.4,
+      marginLeft: ctx.block.marginLeft,
+      anchors: [],
+      fullPage: false,
+    };
+    const id = el.getAttribute('id');
+    if (id) pendingAnchors.push(id);
+    pushBlock(img);
+  };
+
+  const walk = (node: Node, ctx: Ctx) => {
+    const kids = node.childNodes;
+    for (let i = 0; i < kids.length; i++) {
+      const child = kids[i];
+      if (isText(child)) {
+        addText(child, ctx);
+        continue;
+      }
+      if (child.nodeType !== ELEMENT_NODE) continue;
+      const el = child as Element;
+      const tag = localName(el);
+      if (HIDDEN.has(tag)) continue;
+      if (el.hasAttribute('hidden')) continue;
+      const type = epubType(el);
+      if (/\bpagebreak\b/.test(type) && !el.textContent?.trim()) continue;
+
+      const css = el.getAttribute('style') ? parseInlineStyle(el.getAttribute('style')!, ctx.run.fontScale) : null;
+      if (css?.display === 'none') continue;
+
+      // ---- images ------------------------------------------------------
+      if (tag === 'img') {
+        const src = el.getAttribute('src');
+        if (src) addImage(el, src, ctx);
+        continue;
+      }
+      if (tag === 'image') {
+        // SVG <image xlink:href="..."> (common for cover pages)
+        const src = el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || el.getAttribute('xlink:href') || el.getAttribute('href');
+        if (src) addImage(el, src, ctx);
+        continue;
+      }
+      if (tag === 'svg') {
+        // only images inside svg are supported
+        walkSvg(el, ctx);
+        continue;
+      }
+      if (tag === 'br') {
+        const block = ensureBlock(ctx);
+        appendRun(block, { text: '\n', style: ctx.run });
+        lastWasSpace = true;
+        continue;
+      }
+      if (tag === 'hr') {
+        flush();
+        pushBlock({ kind: 'rule', index: blocks.length, marginTop: 0.8, marginBottom: 0.8, marginLeft: 0, anchors: [] });
+        continue;
+      }
+
+      // Table cells: each row becomes one line, cells separated by an em space; block
+      // elements inside a cell (Gutenberg wraps cell text in <div>) are treated as inline.
+      const isCell = tag === 'td' || tag === 'th';
+      if (isCell && cur && curLen > 0) {
+        appendRun(cur, { text: ' ', style: ctx.run });
+        lastWasSpace = true;
+      }
+      const isBlock =
+        !isCell &&
+        (!ctx.inCell || tag === 'table') &&
+        (BLOCK_TAGS.has(tag) || (css?.display !== undefined && ['block', 'list-item', 'table', 'flex'].includes(css.display)));
+      const id = el.getAttribute('id') || el.getAttribute('name');
+
+      // ---- child context -------------------------------------------------
+      let run = mergeRun(ctx.run, inlineDefaults(tag));
+      if (css) run = mergeRun(run, css.run);
+      const next: Ctx = { ...ctx, run };
+      if (isCell) next.inCell = true;
+      if (tag === 'table') next.inCell = false;
+      if (tag === 'a') {
+        const linkHref = el.getAttribute('href');
+        if (linkHref) next.href = isAbsoluteUrl(linkHref) ? linkHref : resolveFrom(href, linkHref);
+        else next.run = { ...next.run, link: false };
+      }
+
+      if (!isBlock) {
+        if (id) {
+          if (cur) {
+            cur.anchors.push({ id, index: curLen });
+            registerAnchor(id, cur.index, curLen);
+          } else pendingAnchors.push(id);
+        }
+        walk(el, next);
+        continue;
+      }
+
+      // ---- block element ------------------------------------------------
+      flush();
+      const defaults = blockDefaults(tag);
+      const blockStyle: BlockStyle = {
+        ...ctx.block,
+        // margins/indent are not inherited
+        marginTop: 0,
+        marginBottom: tag === 'p' ? paragraphSpacing : 0,
+        indent: 0,
+        pageBreakBefore: false,
+        pageBreakAfter: false,
+      };
+      if (defaults) {
+        if (defaults.align) blockStyle.align = defaults.align;
+        if (defaults.marginTop !== undefined) blockStyle.marginTop = defaults.marginTop;
+        if (defaults.marginBottom !== undefined) blockStyle.marginBottom = defaults.marginBottom;
+        if (defaults.marginLeft) blockStyle.marginLeft = ctx.block.marginLeft + defaults.marginLeft;
+        if (defaults.preformatted) blockStyle.preformatted = true;
+      }
+      const alignAttr = el.getAttribute('align')?.toLowerCase();
+      if (alignAttr && ['left', 'right', 'center', 'justify'].includes(alignAttr)) blockStyle.align = alignAttr as BlockStyle['align'];
+      if (css) {
+        const b = css.block;
+        if (b.align) blockStyle.align = b.align;
+        if (b.indent !== undefined) blockStyle.indent = b.indent;
+        if (b.marginTop !== undefined) blockStyle.marginTop = b.marginTop;
+        if (b.marginBottom !== undefined) blockStyle.marginBottom = b.marginBottom;
+        if (b.marginLeft !== undefined) blockStyle.marginLeft = ctx.block.marginLeft + b.marginLeft;
+        if (b.lineHeight !== undefined) blockStyle.lineHeight = b.lineHeight;
+        if (b.pageBreakBefore) blockStyle.pageBreakBefore = true;
+        if (b.pageBreakAfter) blockStyle.pageBreakAfter = true;
+      }
+      if (blockStyle.pageBreakBefore && blocks.length) pendingBreak = true;
+      if (id) pendingAnchors.push(id);
+
+      next.block = blockStyle;
+      next.tag = ['div', 'section', 'article', 'aside', 'header', 'footer', 'main', 'body', 'html', 'td', 'th', 'tr', 'table', 'tbody', 'thead', 'tfoot', 'center', 'hgroup'].includes(tag)
+        ? ctx.tag === 'li' && tag === 'div'
+          ? 'li'
+          : tag === 'body' || tag === 'html'
+            ? 'p'
+            : ctx.tag
+        : tag;
+      if (tag === 'ul' || tag === 'ol') {
+        const start = parseInt(el.getAttribute('start') || '1', 10);
+        next.list = { ordered: tag === 'ol', counter: (isNaN(start) ? 1 : start) - 1 };
+        next.tag = ctx.tag;
+      }
+      if (tag === 'li' && next.list) {
+        // each li gets its own counter value
+        const parentList = ctx.list!;
+        parentList.counter += 1;
+        next.list = { ...parentList };
+      }
+
+      pendingMarginTop = Math.max(pendingMarginTop, blockStyle.marginTop);
+      const before = blocks.length;
+      walk(el, next);
+      flush();
+      if (blocks.length > before) {
+        const last = blocks[blocks.length - 1];
+        last.marginBottom = Math.max(last.marginBottom, blockStyle.marginBottom);
+      } else {
+        pendingMarginTop = Math.max(pendingMarginTop, blockStyle.marginBottom);
+      }
+      if (blockStyle.pageBreakAfter) pendingBreak = true;
+    }
+  };
+
+  const walkSvg = (svg: Element, ctx: Ctx) => {
+    const stack: Element[] = [svg];
+    while (stack.length) {
+      const el = stack.pop()!;
+      for (let i = el.childNodes.length - 1; i >= 0; i--) {
+        const c = el.childNodes[i];
+        if (c.nodeType !== ELEMENT_NODE) continue;
+        const ce = c as Element;
+        if (localName(ce) === 'image') {
+          const src = ce.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || ce.getAttribute('xlink:href') || ce.getAttribute('href');
+          if (src) addImage(ce, src, ctx);
+        } else stack.push(ce);
+      }
+    }
+  };
+
+  const body = bodyOf(doc);
+  if (body) {
+    const rootCtx: Ctx = { run: DEFAULT_RUN_STYLE, block: baseBlock, tag: 'p' };
+    const css = body.getAttribute('style') ? parseInlineStyle(body.getAttribute('style')!) : null;
+    if (css?.block.align) rootCtx.block = { ...baseBlock, align: css.block.align };
+    walk(body, rootCtx);
+    flush();
+  }
+
+  // Anchors after the last visible content (e.g. `<p><a id="Page_1"/></p>` at the end of
+  // a file) point at the end of the chapter.
+  if (pendingAnchors.length) {
+    const last = blocks[blocks.length - 1];
+    const index = last?.kind === 'text' ? blockText(last).length : 0;
+    for (const id of pendingAnchors) {
+      if (last) last.anchors.push({ id, index });
+      registerAnchor(id, last ? last.index : 0, index);
+    }
+    pendingAnchors = [];
+  }
+
+  // A chapter that is only an image (cover / plate pages) renders it full page.
+  if (blocks.length === 1 && blocks[0].kind === 'image') blocks[0].fullPage = true;
+
+  return { href, blocks, anchors };
+}
+
+/** Concatenated plain text of a text block. */
+export function blockText(block: TextBlock): string {
+  return block.runs.map((r) => r.text).join('');
+}
+
+/**
+ * Map a character index inside a text block to a DOM position (for CFIs).
+ * Falls back to the nearest run that has a source node.
+ */
+export function domPositionAt(block: Block, charIndex: number): { node: Node; offset?: number } | undefined {
+  if (block.kind !== 'text') return block.kind === 'image' ? { node: block.node } : undefined;
+  let pos = 0;
+  let fallback: { node: Node; offset?: number } | undefined;
+  for (const run of block.runs) {
+    const end = pos + run.text.length;
+    if (run.node && run.offsets) {
+      if (charIndex < end) {
+        const local = Math.max(0, charIndex - pos);
+        return { node: run.node, offset: run.offsets[local] ?? 0 };
+      }
+      fallback = { node: run.node, offset: run.offsets[run.offsets.length - 1] ?? 0 };
+    }
+    pos = end;
+  }
+  return fallback ?? firstNode(block);
+}
+
+function firstNode(block: TextBlock): { node: Node; offset?: number } | undefined {
+  const r = block.runs.find((x) => x.node);
+  return r?.node ? { node: r.node, offset: r.offsets?.[0] ?? 0 } : undefined;
+}
+
+/** Build a CFI for a character position in a block. */
+export function cfiAt(block: Block, charIndex: number, cfiBase: string): string | undefined {
+  const pos = domPositionAt(block, charIndex);
+  if (!pos) return undefined;
+  return EpubCFI.fromNode(pos.node, cfiBase, pos.offset ?? null).toString();
+}
+
+/**
+ * Inverse of `cfiAt`: find the block + char index for a DOM node/offset.
+ * For element nodes, returns the first block whose content lies inside that element.
+ */
+export function locateDomPosition(
+  content: ChapterContent,
+  node: Node,
+  offset = 0,
+): { block: number; index: number } | undefined {
+  const isEl = node.nodeType === ELEMENT_NODE;
+  for (const block of content.blocks) {
+    if (block.kind === 'image') {
+      if (block.node === node || (isEl && contains(node, block.node))) return { block: block.index, index: 0 };
+      continue;
+    }
+    if (block.kind !== 'text') continue;
+    let pos = 0;
+    for (const run of block.runs) {
+      if (run.node && (run.node === node || (isEl && contains(node, run.node)))) {
+        if (run.node === node && run.offsets) {
+          // first char whose source offset >= offset
+          const idx = run.offsets.findIndex((o) => o >= offset);
+          if (idx !== -1) return { block: block.index, index: pos + idx };
+          // offset is past this run – a later run may hold the rest of the node
+          pos += run.text.length;
+          continue;
+        }
+        return { block: block.index, index: pos };
+      }
+      pos += run.text.length;
+    }
+  }
+  // Node may have produced no visible text (e.g. empty anchor): search by id
+  if (isEl) {
+    const id = (node as Element).getAttribute('id');
+    if (id && content.anchors.has(id)) return content.anchors.get(id);
+  }
+  // A text node whose offset ran past all runs: return the end of its last run
+  for (let b = content.blocks.length - 1; b >= 0; b--) {
+    const block = content.blocks[b];
+    if (block.kind !== 'text') continue;
+    let pos = 0;
+    let hit: number | undefined;
+    for (const run of block.runs) {
+      if (run.node === node) hit = pos + run.text.length - 1;
+      pos += run.text.length;
+    }
+    if (hit !== undefined) return { block: b, index: Math.max(0, hit) };
+  }
+  return undefined;
+}
+
+function contains(ancestor: Node, node: Node): boolean {
+  let n: Node | null = node;
+  while (n) {
+    if (n === ancestor) return true;
+    n = n.parentNode;
+  }
+  return false;
+}
+
+export { NS };

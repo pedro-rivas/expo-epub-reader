@@ -1,0 +1,143 @@
+import { EpubCFI } from '../../core/epubcfi';
+import { parseXml } from '../../core/utils/xml';
+import { blockText, cfiAt, htmlToBlocks, locateDomPosition, type TextBlock } from '../htmlToBlocks';
+import { parseInlineStyle } from '../styles';
+
+const wrap = (body: string) =>
+  parseXml(
+    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>x</title><style>p{}</style></head><body>${body}</body></html>`,
+    'application/xhtml+xml',
+  );
+
+const HREF = 'OEBPS/Text/ch1.xhtml';
+
+describe('htmlToBlocks', () => {
+  it('collapses whitespace and keeps inline styles as runs', () => {
+    const { blocks } = htmlToBlocks(wrap(`<p>  Hello\n   <em>big</em>   <strong>bold</strong> world.  </p>`), { href: HREF });
+    expect(blocks).toHaveLength(1);
+    const b = blocks[0] as TextBlock;
+    expect(blockText(b)).toBe('Hello big bold world.');
+    expect(b.runs.map((r) => [r.text, r.style.italic, r.style.bold])).toEqual([
+      ['Hello ', false, false],
+      ['big', true, false],
+      [' ', false, false],
+      ['bold', false, true],
+      [' world.', false, false],
+    ]);
+  });
+
+  it('produces headings with scale and keepWithNext', () => {
+    const { blocks } = htmlToBlocks(wrap(`<h1>Title</h1><p>Body</p>`), { href: HREF });
+    const h = blocks[0] as TextBlock;
+    expect(h.headingLevel).toBe(1);
+    expect(h.keepWithNext).toBe(true);
+    expect(h.runs[0].style.bold).toBe(true);
+    expect(h.runs[0].style.fontScale).toBeGreaterThan(1);
+  });
+
+  it('flattens nested divs and keeps separate paragraphs', () => {
+    const { blocks } = htmlToBlocks(wrap(`<div><div><p>a</p><p>b</p></div>c</div>`), { href: HREF });
+    expect(blocks.map((b) => blockText(b as TextBlock))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('handles br, hr, images and links', () => {
+    const { blocks } = htmlToBlocks(
+      wrap(`<p>line1<br/>line2 <a href="ch2.xhtml#x">go</a></p><hr/><p><img src="../Images/pic.jpg" alt="Pic" width="300"/></p>`),
+      { href: HREF },
+    );
+    expect(blocks.map((b) => b.kind)).toEqual(['text', 'rule', 'image']);
+    const t = blocks[0] as TextBlock;
+    expect(blockText(t)).toBe('line1\nline2 go');
+    const link = t.runs.find((r) => r.href)!;
+    expect(link.href).toBe('OEBPS/Text/ch2.xhtml#x');
+    expect(link.style.link).toBe(true);
+    const img = blocks[2];
+    expect(img.kind === 'image' && img.src).toBe('OEBPS/Images/pic.jpg');
+    expect(img.kind === 'image' && img.width).toBe(300);
+  });
+
+  it('marks a single-image chapter as full page (svg cover)', () => {
+    const { blocks } = htmlToBlocks(
+      wrap(`<div><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image xlink:href="../Images/cover.jpg"/></svg></div>`),
+      { href: HREF },
+    );
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0].kind === 'image' && blocks[0].fullPage).toBe(true);
+  });
+
+  it('numbers ordered lists and bullets unordered ones', () => {
+    const { blocks } = htmlToBlocks(wrap(`<ol start="3"><li>three</li><li>four</li></ol><ul><li>dot</li></ul>`), { href: HREF });
+    expect(blocks.map((b) => blockText(b as TextBlock))).toEqual(['3. three', '4. four', '• dot']);
+    expect((blocks[0] as TextBlock).marginLeft).toBeGreaterThan(0);
+  });
+
+  it('applies inline css', () => {
+    const { blocks } = htmlToBlocks(
+      wrap(`<p style="text-align:center; text-indent: 2em; font-size: 150%"><span style="font-weight:bold;text-transform:uppercase">loud</span></p><p style="display:none">gone</p>`),
+      { href: HREF },
+    );
+    expect(blocks).toHaveLength(1);
+    const b = blocks[0] as TextBlock;
+    expect(b.align).toBe('center');
+    expect(b.indent).toBe(2);
+    expect(b.runs[0].text).toBe('LOUD');
+    expect(b.runs[0].style.bold).toBe(true);
+    expect(b.runs[0].style.fontScale).toBeCloseTo(1.5);
+  });
+
+  it('records anchors for fragment navigation', () => {
+    const { anchors } = htmlToBlocks(wrap(`<p>intro</p><h2 id="s2">Sec</h2><p>text <span id="mid">here</span></p><a id="empty"></a><p>after</p>`), { href: HREF });
+    expect(anchors.get('s2')).toEqual({ block: 1, index: 0 });
+    expect(anchors.get('mid')).toEqual({ block: 2, index: 5 });
+    expect(anchors.get('empty')).toEqual({ block: 3, index: 0 });
+  });
+
+  it('keeps anchors that come after the last visible content', () => {
+    const { anchors, blocks } = htmlToBlocks(wrap(`<p>only text</p><hr/><p><span id="pg"><a id="Page_1"></a></span></p>`), { href: HREF });
+    expect(blocks.map((b) => b.kind)).toEqual(['text', 'rule']);
+    expect(anchors.get('Page_1')).toEqual({ block: 1, index: 0 });
+    expect(anchors.get('pg')).toEqual({ block: 1, index: 0 });
+  });
+
+  it('lays out a table row as one line', () => {
+    const { blocks } = htmlToBlocks(
+      wrap(`<table><tr><td><div>I.</div></td><td><div>Down the Rabbit-hole</div></td><td><a href="#p1">1</a></td></tr><tr><td>II.</td><td>Pool</td></tr></table>`),
+      { href: HREF },
+    );
+    expect(blocks.map((b) => blockText(b as TextBlock))).toEqual(['I. Down the Rabbit-hole 1', 'II. Pool']);
+    expect((blocks[0] as TextBlock).runs.find((r) => r.href)?.href).toBe('OEBPS/Text/ch1.xhtml#p1');
+  });
+
+  it('drops empty paragraphs but keeps their spacing', () => {
+    const { blocks } = htmlToBlocks(wrap(`<p>a</p><p>&#160;</p><p>b</p>`), { href: HREF });
+    expect(blocks).toHaveLength(2);
+    expect(blocks[1].marginTop).toBeGreaterThan(0);
+  });
+
+  it('maps text positions to CFIs and back', () => {
+    const doc = wrap(`<p>zero</p><p id="p1">Hello   <em>big</em> world</p>`);
+    const content = htmlToBlocks(doc, { href: HREF });
+    const b = content.blocks[1] as TextBlock;
+    // 'Hello big world' — index 10 is 'w' of world; whitespace collapsing must not shift the offset
+    const cfi = cfiAt(b, 10, '/6/2[ch1]')!;
+    expect(cfi).toBe('epubcfi(/6/2[ch1]!/4/4[p1]/3:1)');
+    const hit = new EpubCFI(cfi).resolve(doc)!;
+    expect(locateDomPosition(content, hit.node, hit.offset)).toEqual({ block: 1, index: 10 });
+    // offset inside collapsed whitespace "Hello   " → next visible char
+    const t0 = cfiAt(b, 5, '/6/2[ch1]')!;
+    expect(t0).toBe('epubcfi(/6/2[ch1]!/4/4[p1]/1:5)');
+  });
+});
+
+describe('parseInlineStyle', () => {
+  it('parses common declarations', () => {
+    const s = parseInlineStyle('font-size: 24px; font-style: italic; margin: 1em 0 2em 1.5em; color: #333; text-decoration: underline');
+    expect(s.run.fontScale).toBeCloseTo(1.5);
+    expect(s.run.italic).toBe(true);
+    expect(s.run.color).toBe('#333');
+    expect(s.run.underline).toBe(true);
+    expect(s.block.marginTop).toBe(1);
+    expect(s.block.marginBottom).toBe(2);
+    expect(s.block.marginLeft).toBe(1.5);
+  });
+});

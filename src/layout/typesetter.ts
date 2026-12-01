@@ -1,0 +1,423 @@
+/**
+ * Skia typesetter: turns content blocks into laid-out SkParagraphs, paginates them and
+ * paints pages. Measuring follows the react-native-skia examples:
+ * `ParagraphBuilder.Make → pushStyle/addText/pop → build → layout(width) → getLineMetrics`.
+ */
+import {
+  FontSlant,
+  FontWeight,
+  PlaceholderAlignment,
+  Skia,
+  TextAlign,
+  TextBaseline,
+  TextDecoration,
+  type SkCanvas,
+  type SkImage,
+  type SkParagraph,
+  type SkTextStyle,
+  type SkTypefaceFontProvider,
+} from 'react-native-skia';
+
+import { now } from '../perf';
+import { disposeLater } from './dispose';
+import type { ImageCache } from './images';
+import { paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition } from './paginator';
+import type { ReaderTheme } from './theme';
+import {
+  blockText,
+  cfiAt,
+  type Block,
+  type ChapterContent,
+  type ImageBlock,
+  type Run,
+  type TextBlock,
+} from '../content/htmlToBlocks';
+import type { RunStyle } from '../content/styles';
+import type { Section } from '../core/section';
+
+export interface LaidOutBlock {
+  block: Block;
+  /** Left offset inside the content area. */
+  x: number;
+  width: number;
+  height: number;
+  paragraph?: SkParagraph;
+  /** Number of leading placeholder code units (text-indent) before the block text. */
+  textOffset: number;
+  /** Paragraph-index → block-char-index converter (handles UTF-8 metrics). */
+  toBlockIndex?: (paragraphIndex: number) => number;
+  image?: SkImage | null;
+  imageWidth?: number;
+  imageHeight?: number;
+  lines: MeasuredLine[];
+}
+
+export interface HitResult {
+  block: number;
+  charIndex: number;
+  href?: string;
+}
+
+export interface TypesetOptions {
+  width: number;
+  height: number;
+  theme: ReaderTheme;
+  fontProvider?: SkTypefaceFontProvider | null;
+  images: ImageCache;
+}
+
+// ---------------------------------------------------------------- index units --
+
+let indexUnits: 'utf16' | 'utf8' | undefined;
+
+/**
+ * Skia's LineMetrics indices may be UTF-8 byte offsets depending on the platform
+ * build. Detect once with a two-line paragraph whose first line contains a 2-byte char.
+ */
+function detectIndexUnits(): 'utf16' | 'utf8' {
+  if (indexUnits) return indexUnits;
+  try {
+    const p = Skia.ParagraphBuilder.Make({}).pushStyle({ fontSize: 14 }).addText('é\nab').pop().build();
+    p.layout(1000);
+    const lines = p.getLineMetrics();
+    indexUnits = lines[1] && lines[1].startIndex === 3 ? 'utf8' : 'utf16';
+    p.dispose?.();
+  } catch {
+    indexUnits = 'utf16';
+  }
+  return indexUnits;
+}
+
+function utf8ToUtf16Mapper(text: string): (i: number) => number {
+  // byte offset → utf16 offset; built lazily only for non-ASCII text
+   
+  if (!/[^\x00-\x7f]/.test(text)) return (i) => i;
+  const map: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const code = text.codePointAt(i)!;
+    const bytes = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    for (let b = 0; b < bytes; b++) map.push(i);
+    if (code > 0xffff) i++; // surrogate pair
+  }
+  return (byte) => (byte >= map.length ? text.length : map[byte]);
+}
+
+// ---------------------------------------------------------------- styling -------
+
+function familiesFor(style: RunStyle, theme: ReaderTheme, heading: boolean): string[] {
+  const base =
+    style.family === 'monospace'
+      ? theme.monospaceFamilies
+      : style.family === 'sans-serif'
+        ? theme.sansSerifFamilies
+        : heading && theme.headingFontFamilies
+          ? theme.headingFontFamilies
+          : theme.fontFamilies;
+  return style.families ? [...style.families, ...base] : base;
+}
+
+function safeColor(value: string | undefined, fallback: string) {
+  if (value) {
+    try {
+      return Skia.Color(value);
+    } catch {
+      // invalid CSS color
+    }
+  }
+  return Skia.Color(fallback);
+}
+
+function textStyleFor(run: Run, theme: ReaderTheme, heading: boolean, lineHeight: number): SkTextStyle {
+  const s = run.style;
+  const color = safeColor(s.link && run.href ? theme.linkColor : s.color, s.link && run.href ? theme.linkColor : theme.textColor);
+  let decoration = TextDecoration.NoDecoration;
+  if (s.underline) decoration |= TextDecoration.Underline;
+  if (s.strike) decoration |= TextDecoration.LineThrough;
+  const style: SkTextStyle = {
+    color,
+    fontSize: theme.fontSize * s.fontScale,
+    fontFamilies: familiesFor(s, theme, heading),
+    fontStyle: {
+      weight: s.bold ? FontWeight.Bold : FontWeight.Normal,
+      slant: s.italic ? FontSlant.Italic : FontSlant.Upright,
+    },
+    heightMultiplier: lineHeight,
+    halfLeading: true,
+  };
+  if (decoration !== TextDecoration.NoDecoration) {
+    style.decoration = decoration;
+    style.decorationColor = color;
+  }
+  if (s.smallCaps) style.fontFeatures = [{ name: 'smcp', value: 1 }];
+  return style;
+}
+
+function alignFor(block: TextBlock, theme: ReaderTheme): TextAlign {
+  switch (block.align) {
+    case 'center':
+      return TextAlign.Center;
+    case 'right':
+      return TextAlign.Right;
+    case 'justify':
+      return TextAlign.Justify;
+    case 'left':
+      return TextAlign.Left;
+    default:
+      return theme.textAlign === 'justify' && !block.headingLevel && block.tag !== 'pre' ? TextAlign.Justify : TextAlign.Start;
+  }
+}
+
+// ---------------------------------------------------------------- building ------
+
+function buildTextBlock(
+  block: TextBlock,
+  theme: ReaderTheme,
+  width: number,
+  fontProvider: SkTypefaceFontProvider | null | undefined,
+): LaidOutBlock {
+  const em = theme.fontSize;
+  const x = block.marginLeft * em;
+  const w = Math.max(40, width - x);
+  const heading = block.headingLevel !== undefined;
+  const lineHeight = block.lineHeight ?? (heading ? Math.max(1.2, theme.lineHeight - 0.2) : theme.lineHeight);
+  const builder = fontProvider
+    ? Skia.ParagraphBuilder.Make({ textAlign: alignFor(block, theme) }, fontProvider)
+    : Skia.ParagraphBuilder.Make({ textAlign: alignFor(block, theme) });
+
+  let textOffset = 0;
+  const indentPx = block.indent * em;
+  if (indentPx > 0.5) {
+    builder.addPlaceholder(indentPx, 1, PlaceholderAlignment.Baseline, TextBaseline.Alphabetic, 0);
+    textOffset = 1;
+  }
+  for (const run of block.runs) {
+    builder.pushStyle(textStyleFor(run, theme, heading, lineHeight));
+    builder.addText(run.text);
+    builder.pop();
+  }
+  const paragraph = builder.build();
+  paragraph.layout(w);
+
+  const fullText = (textOffset ? '￼' : '') + blockText(block);
+  const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(fullText) : (i: number) => i;
+  const toBlockIndex = (i: number) => Math.max(0, fromSkia(i) - textOffset);
+
+  const metrics = paragraph.getLineMetrics();
+  const lines: MeasuredLine[] = [];
+  let prevBottom = 0;
+  for (const m of metrics) {
+    const bottom = Math.max(prevBottom, m.baseline + m.descent);
+    lines.push({
+      top: prevBottom,
+      bottom,
+      start: toBlockIndex(m.startIndex),
+      end: toBlockIndex(m.endIncludingNewline ?? m.endIndex),
+    });
+    prevBottom = bottom;
+  }
+  const height = Math.max(paragraph.getHeight(), prevBottom);
+  if (lines.length) lines[lines.length - 1].bottom = height;
+  return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, lines };
+}
+
+function buildImageBlock(block: ImageBlock, image: SkImage | null, width: number, pageHeight: number, theme: ReaderTheme): LaidOutBlock {
+  const x = block.marginLeft * theme.fontSize;
+  const avail = Math.max(40, width - x);
+  if (!image) {
+    // alt-text placeholder box
+    const h = theme.fontSize * 3;
+    return { block, x, width: avail, height: h, image: null, imageWidth: avail, imageHeight: h, textOffset: 0, lines: [] };
+  }
+  let w = block.width ?? image.width();
+  let h = block.height ?? (block.width ? (image.height() * block.width) / image.width() : image.height());
+  const maxH = block.fullPage ? pageHeight : pageHeight * 0.92;
+  const scale = Math.min(1, avail / w, maxH / h);
+  // small inline-ish images (e.g. ornaments) keep their size; big ones fit the column
+  w *= scale;
+  h *= scale;
+  if (block.fullPage) {
+    const fit = Math.min(avail / image.width(), pageHeight / image.height());
+    w = image.width() * fit;
+    h = image.height() * fit;
+  }
+  return { block, x: x + (avail - w) / 2, width: w, height: h, image, imageWidth: w, imageHeight: h, textOffset: 0, lines: [] };
+}
+
+// ---------------------------------------------------------------- ChapterLayout --
+
+export interface LayoutStats {
+  imagesMs: number;
+  typesetMs: number;
+  paginateMs: number;
+  images: number;
+  paragraphs: number;
+  chars: number;
+  pages: number;
+}
+
+export class ChapterLayout {
+  pages: Page[] = [];
+  /** Timings/counters of the last layout pass. */
+  stats?: LayoutStats;
+  readonly contentWidth: number;
+  readonly contentHeight: number;
+
+  constructor(
+    readonly section: Section,
+    readonly content: ChapterContent,
+    readonly blocks: LaidOutBlock[],
+    readonly theme: ReaderTheme,
+    readonly width: number,
+    readonly height: number,
+  ) {
+    this.contentWidth = width - theme.margins.left - theme.margins.right;
+    this.contentHeight = height - theme.margins.top - theme.margins.bottom;
+    const em = theme.fontSize;
+    const measured: MeasuredBlock[] = blocks.map((b) => ({
+      kind: b.block.kind,
+      height: b.height,
+      marginTop: b.block.marginTop * em,
+      marginBottom: b.block.marginBottom * em,
+      lines: b.block.kind === 'text' ? b.lines : undefined,
+      keepWithNext: b.block.kind === 'text' ? b.block.keepWithNext : false,
+      pageBreakBefore: b.block.pageBreakBefore,
+      fullPage: b.block.kind === 'image' ? b.block.fullPage : false,
+    }));
+    this.pages = paginate(measured, this.contentHeight);
+  }
+
+  get pageCount(): number {
+    return this.pages.length;
+  }
+
+  /** CFI of the first visible character of a page. */
+  cfiForPage(pageIndex: number): string {
+    const page = this.pages[pageIndex];
+    if (!page || !page.slices.length) return this.section.cfiStart();
+    const block = this.content.blocks[page.start.block];
+    return (block && cfiAt(block, page.start.index, this.section.cfiBase)) ?? this.section.cfiStart();
+  }
+
+  pageForPosition(pos: PagePosition): number {
+    return pageForPosition(this.pages, pos);
+  }
+
+  /** Page containing an element id (for #fragment links). */
+  pageForAnchor(id: string): number | undefined {
+    const a = this.content.anchors.get(id);
+    return a ? this.pageForPosition(a) : undefined;
+  }
+
+  /** Paint a page; (0,0) is the page's top-left corner including margins. */
+  paintPage(canvas: SkCanvas, pageIndex: number): void {
+    const page = this.pages[pageIndex];
+    if (!page) return;
+    const { margins } = this.theme;
+    const muted = Skia.Color(this.theme.mutedColor);
+    for (const slice of page.slices) {
+      const lb = this.blocks[slice.block];
+      const top = margins.top + slice.y;
+      const left = margins.left + lb.x;
+      if (lb.paragraph) {
+        canvas.save();
+        // clip vertically to the slice; generous horizontally for italic overhangs
+        canvas.clipRect(Skia.XYWHRect(0, top - 0.5, this.width, slice.height + 1), 1, true);
+        lb.paragraph.paint(canvas, left, top - slice.offsetY);
+        canvas.restore();
+      } else if (lb.block.kind === 'image') {
+        const paint = Skia.Paint();
+        if (lb.image) {
+          canvas.drawImageRect(
+            lb.image,
+            Skia.XYWHRect(0, 0, lb.image.width(), lb.image.height()),
+            Skia.XYWHRect(left, top, lb.imageWidth!, Math.min(lb.imageHeight!, slice.height)),
+            paint,
+          );
+        } else {
+          paint.setColor(muted);
+          paint.setStyle(1); // stroke
+          canvas.drawRect(Skia.XYWHRect(left, top, lb.imageWidth!, slice.height), paint);
+        }
+      } else if (lb.block.kind === 'rule') {
+        const paint = Skia.Paint();
+        paint.setColor(muted);
+        paint.setStrokeWidth(1);
+        const cx = margins.left + this.contentWidth / 2;
+        const half = this.contentWidth * 0.2;
+        canvas.drawLine(cx - half, top + slice.height / 2, cx + half, top + slice.height / 2, paint);
+      }
+    }
+  }
+
+  /** Map a tap at page coordinates to a block/char (and link href, if any). */
+  hitTest(pageIndex: number, x: number, y: number): HitResult | undefined {
+    const page = this.pages[pageIndex];
+    if (!page) return undefined;
+    const { margins } = this.theme;
+    for (const slice of page.slices) {
+      const top = margins.top + slice.y;
+      if (y < top || y > top + slice.height) continue;
+      const lb = this.blocks[slice.block];
+      if (!lb.paragraph || lb.block.kind !== 'text') return { block: slice.block, charIndex: 0 };
+      const px = x - margins.left - lb.x;
+      const py = y - top + slice.offsetY;
+      const block = lb.block;
+      // links: check run rects (UTF-16 indices + placeholder offset)
+      let pos = 0;
+      for (const run of block.runs) {
+        const end = pos + run.text.length;
+        if (run.href) {
+          const rects = lb.paragraph.getRectsForRange(pos + lb.textOffset, end + lb.textOffset);
+          const slop = 6;
+          if (rects.some((r) => px >= r.x - slop && px <= r.x + r.width + slop && py >= r.y - slop && py <= r.y + r.height + slop)) {
+            return { block: slice.block, charIndex: pos, href: run.href };
+          }
+        }
+        pos = end;
+      }
+      const glyph = lb.paragraph.getGlyphPositionAtCoordinate(px, py);
+      return { block: slice.block, charIndex: Math.max(0, glyph - lb.textOffset) };
+    }
+    return undefined;
+  }
+
+  dispose(): void {
+    disposeLater(...this.blocks.map((b) => b.paragraph));
+  }
+}
+
+/** Load images, build paragraphs and paginate one chapter. */
+export async function layoutChapter(section: Section, content: ChapterContent, opts: TypesetOptions): Promise<ChapterLayout> {
+  const { theme, width, height, images, fontProvider } = opts;
+  const contentWidth = width - theme.margins.left - theme.margins.right;
+  const contentHeight = height - theme.margins.top - theme.margins.bottom;
+
+  const t0 = now();
+  const imagePaths = content.blocks.filter((b): b is ImageBlock => b.kind === 'image').map((b) => b.src);
+  const loaded = new Map<string, SkImage | null>();
+  await Promise.all(imagePaths.map(async (p) => loaded.set(p, await images.load(p))));
+  const t1 = now();
+
+  let chars = 0;
+  const blocks: LaidOutBlock[] = content.blocks.map((block) => {
+    if (block.kind === 'text') {
+      for (const r of block.runs) chars += r.text.length;
+      return buildTextBlock(block, theme, contentWidth, fontProvider);
+    }
+    if (block.kind === 'image') return buildImageBlock(block, loaded.get(block.src) ?? null, contentWidth, contentHeight, theme);
+    return { block, x: 0, width: contentWidth, height: theme.fontSize, textOffset: 0, lines: [] };
+  });
+  const t2 = now();
+  const layout = new ChapterLayout(section, content, blocks, theme, width, height);
+  const t3 = now();
+  layout.stats = {
+    imagesMs: t1 - t0,
+    typesetMs: t2 - t1,
+    paginateMs: t3 - t2,
+    images: imagePaths.length,
+    paragraphs: blocks.filter((b) => b.paragraph).length,
+    chars,
+    pages: layout.pageCount,
+  };
+  return layout;
+}
