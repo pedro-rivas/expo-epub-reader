@@ -1,0 +1,549 @@
+{
+  "report": {
+    "excluded": {
+      "baseline": "1/1"
+    },
+    "calFloor": 23.61254100035876,
+    "device": "emulator-5554",
+    "platform": "android",
+    "osVersion": "34",
+    "dev": false,
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 1,
+      "phases": [
+        "coverage"
+      ],
+      "label": "android-coverage-css"
+    },
+    "baseline": "baseline",
+    "metrics": {
+      "env.calibrationMs": {
+        "baseline": {
+          "med": 23.61254100035876,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.graphicsAfter_coverageMB": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.pssAfter_coverageMB": {
+        "baseline": {
+          "med": 238.4833984375,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pages": {
+        "baseline": {
+          "med": 249,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pages": {
+        "baseline": {
+          "med": 414,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pages": {
+        "baseline": {
+          "med": 1313,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pages": {
+        "baseline": {
+          "med": 2333,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pages": {
+        "baseline": {
+          "med": 750,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pages": {
+        "baseline": {
+          "med": 1332,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "baseline": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T19:57:17.550Z",
+    "platform": "android",
+    "osVersion": "34",
+    "dev": false,
+    "window": {
+      "width": 411.42857142857144,
+      "height": 914.2857142857143,
+      "readerHeight": 734.2857142857143
+    },
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 1,
+      "phases": [
+        "coverage"
+      ],
+      "label": "android-coverage-css"
+    },
+    "results": {
+      "baseline": {
+        "flags": {},
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "qa.alice.18pt.pages": 249,
+              "qa.alice.18pt.pageGap": 0,
+              "qa.alice.18pt.pageDup": 0,
+              "qa.alice.18pt.clippedLine": 0,
+              "qa.alice.18pt.clippedBlock": 0,
+              "qa.alice.18pt.lineGap": 0,
+              "qa.alice.18pt.scroll": 0,
+              "qa.alice.24pt.pages": 414,
+              "qa.alice.24pt.pageGap": 0,
+              "qa.alice.24pt.pageDup": 0,
+              "qa.alice.24pt.clippedLine": 0,
+              "qa.alice.24pt.clippedBlock": 0,
+              "qa.alice.24pt.lineGap": 0,
+              "qa.alice.24pt.scroll": 0,
+              "qa.wuthering.18pt.pages": 750,
+              "qa.wuthering.18pt.pageGap": 0,
+              "qa.wuthering.18pt.pageDup": 0,
+              "qa.wuthering.18pt.clippedLine": 0,
+              "qa.wuthering.18pt.clippedBlock": 0,
+              "qa.wuthering.18pt.lineGap": 0,
+              "qa.wuthering.18pt.scroll": 0,
+              "qa.wuthering.24pt.pages": 1332,
+              "qa.wuthering.24pt.pageGap": 0,
+              "qa.wuthering.24pt.pageDup": 0,
+              "qa.wuthering.24pt.clippedLine": 0,
+              "qa.wuthering.24pt.clippedBlock": 0,
+              "qa.wuthering.24pt.lineGap": 0,
+              "qa.wuthering.24pt.scroll": 0,
+              "qa.crime.18pt.pages": 1313,
+              "qa.crime.18pt.pageGap": 0,
+              "qa.crime.18pt.pageDup": 0,
+              "qa.crime.18pt.clippedLine": 0,
+              "qa.crime.18pt.clippedBlock": 0,
+              "qa.crime.18pt.lineGap": 0,
+              "qa.crime.18pt.scroll": 0,
+              "qa.crime.24pt.pages": 2333,
+              "qa.crime.24pt.pageGap": 0,
+              "qa.crime.24pt.pageDup": 0,
+              "qa.crime.24pt.clippedLine": 0,
+              "qa.crime.24pt.clippedBlock": 0,
+              "qa.crime.24pt.lineGap": 0,
+              "qa.crime.24pt.scroll": 0,
+              "env.calibrationMs": 23.61254100035876,
+              "native.pssAfter_coverageMB": 238.4833984375,
+              "native.graphicsAfter_coverageMB": 0
+            }
+          }
+        ],
+        "excludedRuns": []
+      }
+    },
+    "qa": [],
+    "qaTotal": 0
+  },
+  "samples": [
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "coverage",
+      "state": "start",
+      "pssMB": 141.8828125,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "coverage",
+      "state": "end",
+      "pssMB": 248.2412109375,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "coverage",
+      "state": "start",
+      "pssMB": 162.1669921875,
+      "graphicsMB": 0
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "coverage",
+      "state": "end",
+      "pssMB": 238.4833984375,
+      "graphicsMB": 0
+    }
+  ]
+}

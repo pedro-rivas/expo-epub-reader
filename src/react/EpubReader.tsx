@@ -25,6 +25,12 @@ export interface EpubReaderProps {
   /** 'paginated' (default): pages you swipe/tap through; 'scrolled': one continuous vertical column. */
   flow?: ReaderFlow;
   theme?: Partial<ReaderTheme>;
+  /**
+   * Apply the book's own stylesheets (default true): heading alignment, indents,
+   * margins, font sizes and styles. Colours, font families and page margins always
+   * follow `theme`.
+   */
+  publisherStyles?: boolean;
   /** Custom fonts (e.g. from Skia's `useFonts`). System fonts are used as fallback. */
   fontProvider?: SkTypefaceFontProvider | null;
   /** CFI, href (with optional #fragment) or spine index to open at. */
@@ -58,6 +64,7 @@ const isCfi = (t: unknown): t is string => typeof t === 'string' && t.startsWith
 
 export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function EpubReader(props, ref) {
   const { book, fontProvider, initialLocation, tapZoneWidth = 0.28, style } = props;
+  const publisherStyles = props.publisherStyles !== false;
   const flow: ReaderFlow = props.flow ?? 'paginated';
   const theme = useMemo(() => mergeTheme(props.theme), [props.theme]);
 
@@ -81,7 +88,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const engineBook = useRef<Book | null>(null);
   if (size && (!engineRef.current || engineBook.current !== book)) {
     engineRef.current?.dispose();
-    engineRef.current = new ReaderEngine(book, { theme, width: size.width, height: size.height, fontProvider, onMetric, experiments });
+    engineRef.current = new ReaderEngine(book, { theme, width: size.width, height: size.height, fontProvider, onMetric, experiments, publisherStyles });
     engineBook.current = book;
   }
   const engine = engineRef.current;
@@ -106,7 +113,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   // ---- theme / size changes: re-layout and keep the reading position ------------
   useEffect(() => {
     if (!engine || !size) return;
-    const changed = engine.setOptions({ theme, width: size.width, height: size.height, fontProvider, onMetric, experiments });
+    const changed = engine.setOptions({ theme, width: size.width, height: size.height, fontProvider, onMetric, experiments, publisherStyles });
     if (!changed) return;
     const cfi = lastCfi.current;
     if (!cfi) {
@@ -120,7 +127,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         if (t && token === restoreToken.current) go(t, true);
       })
       .catch(reportError);
-  }, [engine, theme, size, fontProvider, onMetric, experiments, go, reportError]);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, go, reportError]);
 
   // ---- initial location -------------------------------------------------------------
   const initialisedFor = useRef<Book | null>(null);

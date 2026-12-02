@@ -12,8 +12,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
+import { StyleResolver, parseStyleSheet, stylesheetRefs } from '../src/content/css';
 import { blockText, htmlToBlocks } from '../src/content/htmlToBlocks';
 import { Book } from '../src/core';
+import { resolveFrom } from '../src/core/utils/path';
 
 const BOOKS = ['alice-illustrated', 'wuthering-heights-epub2', 'crime-and-punishment'];
 const ROOT = join(__dirname, '..', 'example');
@@ -71,7 +73,17 @@ test('parser coverage of the example books', async () => {
     for (const section of book.spine.spineItems) {
       const doc = await section.load();
       const src = source(doc as unknown as Document);
-      const content = htmlToBlocks(doc, { href: section.href, paragraphSpacing: 1 });
+      // the book's stylesheets, loaded like ReaderEngine does (display:none may hide text)
+      const sheets = [];
+      for (const r of stylesheetRefs(doc as never)) {
+        if ('text' in r) sheets.push(parseStyleSheet(r.text));
+        else {
+          const path = resolveFrom(section.href, r.href);
+          if (book.has(path)) sheets.push(parseStyleSheet(await book.getText(path)));
+        }
+      }
+      const styles = sheets.length ? new StyleResolver(sheets) : null;
+      const content = htmlToBlocks(doc, { href: section.href, paragraphSpacing: 1, styles });
       const got = strip(content.blocks.map((b) => (b.kind === 'text' ? blockText(b) : '')).join(''));
       sourceImages += src.images;
       imageBlocks += content.blocks.filter((b) => b.kind === 'image').length;

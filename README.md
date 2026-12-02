@@ -8,7 +8,8 @@ EPUB parsing and a paginated reader for Expo / React Native, rendered with
   table of contents, page-list, EPUB CFI) with no DOM or browser dependencies
   (`@xmldom/xmldom` + `htmlparser2` for markup, `fflate` for unzip).
 - **`content/`** – converts chapter XHTML into styled text/image blocks (headings,
-  paragraphs, bold/italic, links, lists, blockquotes, tables, images, inline CSS).
+  paragraphs, bold/italic, links, lists, blockquotes, tables, images) and applies the
+  book's stylesheets and inline CSS through a small CSS engine (`content/css.ts`).
 - **`layout/`** – typesets blocks with Skia's Paragraph API and paginates them
   (line-level page splits, widows/orphans, keep-headings-with-next, full-page images).
 - **`react/`** – `<EpubReader>` with two reading modes: paginated (swipe / tap to
@@ -45,6 +46,7 @@ export function Reader({ uri }: { uri: string }) {
       book={book}
       flow={scrolled ? 'scrolled' : 'paginated'}       // switch any time; position is kept
       theme={{ ...sepiaTheme, fontSize: 20 }}
+      publisherStyles                                 // book CSS on (default); false = reader styles only
       initialLocation={savedCfi}                       // CFI, href#fragment or spine index
       onLocationChange={(loc) => save(loc.cfi)}       // { cfi, sectionIndex, page, totalPagesInSection, progress }
       onLinkPress={(href) => Linking.openURL(href)}   // external links only
@@ -108,8 +110,13 @@ illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
 
 ## Known limitations (v1)
 
-- The book's own CSS stylesheets are ignored; only built-in tag styles and inline
-  `style=""` are applied. No embedded fonts yet (pass a `fontProvider` for custom fonts).
+- Book stylesheets are applied with a subset of CSS:
+  - **Selectors:** type, class, id, attribute, descendant/child/sibling combinators, `:first-child`, `:last-child` and `:link`. Rules using anything else (pseudo-elements, `:hover`, `:not()`, `:nth-child()`) are skipped.
+  - **Properties:** the ones the renderer understands: alignment, text-indent, vertical margins, left margin, font size/weight/style/variant, text-transform, text-decoration, line-height, page breaks and `display: none`/`block`.
+  - **Not supported:** floats, borders, backgrounds and widths. Floated figures render as full-width blocks.
+  - **Reader control:** colours, font families and page margins always follow the reader's theme. `text-align: justify` defers to `theme.textAlign`.
+  - **Opting out:** set `publisherStyles={false}` to ignore book CSS.
+- No embedded fonts yet (pass a `fontProvider` for custom fonts).
 - No hyphenation, so justified text can have wide gaps in narrow columns
   (`theme.textAlign: 'start'` avoids it).
 - Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page

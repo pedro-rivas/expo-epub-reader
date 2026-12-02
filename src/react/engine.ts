@@ -5,11 +5,13 @@
 import { PixelRatio } from 'react-native';
 import { Skia, type SkImage, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
 
+import { StyleResolver, parseStyleSheet, stylesheetRefs, type StyleSheet } from '../content/css';
 import { htmlToBlocks, locateDomPosition, type ChapterContent } from '../content/htmlToBlocks';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
 import type { Section } from '../core/section';
-import { isAbsoluteUrl, splitFragment } from '../core/utils/path';
+import { isAbsoluteUrl, resolveFrom, splitFragment } from '../core/utils/path';
+import type { Document } from '../core/utils/xml';
 import { layoutExperimentKey, resolveExperiments, type ExperimentFlags } from '../experiments';
 import { disposeLater } from '../layout/dispose';
 import { ImageCache } from '../layout/images';
@@ -27,6 +29,11 @@ export interface EngineOptions {
   fontProvider?: SkTypefaceFontProvider | null;
   /** Performance experiments (see src/experiments.ts). */
   experiments?: Partial<ExperimentFlags>;
+  /**
+   * Apply the book's own stylesheets (default true): alignment, indents, margins, font
+   * sizes/styles. Colours, font families and page margins stay under the reader's control.
+   */
+  publisherStyles?: boolean;
 }
 
 /** What the pager draws for one page. */
@@ -99,7 +106,7 @@ export class ReaderEngine {
   }
 
   private computeKey(opts: EngineOptions): string {
-    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}`;
+    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}`;
   }
 
   get experiments(): ExperimentFlags {
@@ -122,7 +129,8 @@ export class ReaderEngine {
   setOptions(opts: EngineOptions): boolean {
     const key = this.computeKey(opts);
     this.flags = resolveExperiments(opts.experiments);
-    const spacingChanged = opts.theme.paragraphSpacing !== this.opts.theme.paragraphSpacing;
+    const spacingChanged =
+      opts.theme.paragraphSpacing !== this.opts.theme.paragraphSpacing || (opts.publisherStyles !== false) !== (this.opts.publisherStyles !== false);
     const fontChanged = opts.fontProvider !== this.opts.fontProvider;
     this.opts = opts;
     if (key === this.key && !fontChanged) return false;
@@ -150,16 +158,53 @@ export class ReaderEngine {
     return this.book.spine.get(index);
   }
 
+  /** Parsed stylesheet files, by archive path (shared by every chapter that links them). */
+  private sheets = new Map<string, Promise<StyleSheet | null>>();
+  /** Resolvers by the list of linked sheets (most chapters link the same ones). */
+  private resolvers = new Map<string, StyleResolver>();
+
+  private sheet(path: string): Promise<StyleSheet | null> {
+    let p = this.sheets.get(path);
+    if (!p) {
+      p = (this.book.has(path) ? this.book.getText(path) : Promise.resolve(''))
+        .then((text) => (text ? parseStyleSheet(text) : null))
+        .catch(() => null); // a broken or missing stylesheet must not break the chapter
+      this.sheets.set(path, p);
+    }
+    return p;
+  }
+
+  /** The book's stylesheets for a chapter, or null when it has none. */
+  private async stylesFor(section: Section, doc: Document): Promise<StyleResolver | null> {
+    const refs = stylesheetRefs(doc);
+    if (!refs.length) return null;
+    const embedded = refs.some((r) => 'text' in r);
+    const key = refs.map((r) => ('href' in r ? resolveFrom(section.href, r.href) : '')).join('|');
+    if (!embedded) {
+      const hit = this.resolvers.get(key);
+      if (hit) return hit;
+    }
+    const sheets: StyleSheet[] = [];
+    for (const r of refs) {
+      const s = 'href' in r ? await this.sheet(resolveFrom(section.href, r.href.split('#')[0])) : parseStyleSheet(r.text);
+      if (s) sheets.push(s);
+    }
+    const resolver = new StyleResolver(sheets);
+    if (!embedded) this.resolvers.set(key, resolver);
+    return resolver;
+  }
+
   content(index: number): Promise<ChapterContent> {
     this.touchContent(index);
     let p = this.contents.get(index);
     if (!p) {
       const section = this.section(index);
       if (!section) return Promise.reject(new Error(`No section ${index}`));
-      p = section.load().then((doc) => {
+      p = section.load().then(async (doc) => {
+        const styles = this.opts.publisherStyles === false ? null : await this.stylesFor(section, doc);
         const t1 = now();
-        const content = htmlToBlocks(doc, { href: section.href, paragraphSpacing: this.opts.theme.paragraphSpacing });
-        this.emit({ name: 'blocks', section: index, ms: now() - t1, detail: { blocks: content.blocks.length } });
+        const content = htmlToBlocks(doc, { href: section.href, paragraphSpacing: this.opts.theme.paragraphSpacing, styles });
+        this.emit({ name: 'blocks', section: index, ms: now() - t1, detail: { blocks: content.blocks.length, cssRules: styles?.size ?? 0 } });
         return content;
       });
       p.catch(() => this.contents.delete(index));
@@ -471,5 +516,7 @@ export class ReaderEngine {
     this.images.clear();
     this.contents.clear();
     this.contentLru = [];
+    this.sheets.clear();
+    this.resolvers.clear();
   }
 }

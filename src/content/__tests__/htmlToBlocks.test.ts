@@ -1,5 +1,6 @@
 import { EpubCFI } from '../../core/epubcfi';
 import { parseXml } from '../../core/utils/xml';
+import { StyleResolver, parseStyleSheet, readerDeclarations } from '../css';
 import { blockText, cfiAt, htmlToBlocks, locateDomPosition, type TextBlock } from '../htmlToBlocks';
 import { parseInlineStyle } from '../styles';
 
@@ -154,5 +155,62 @@ describe('parseInlineStyle', () => {
     expect(s.block.marginTop).toBe(1);
     expect(s.block.marginBottom).toBe(2);
     expect(s.block.marginLeft).toBe(1.5);
+  });
+});
+
+describe('book stylesheets', () => {
+  const GUTENBERG = `
+    body { margin-left: 10%; margin-right: 10%; text-align: justify; color: black; font-family: Georgia, serif }
+    h1, h2, h3 { text-align: center; font-weight: normal; line-height: 1.5 }
+    h2 { font-size: 150%; margin-top: 2em; margin-bottom: 1em }
+    p { text-indent: 1em; margin-top: 0.25em; margin-bottom: 0.25em }
+    p.noindent { text-indent: 0 }
+    .poem { margin-left: 30%; text-align: left }
+    .smcap { font-variant: small-caps }
+    .hidden { display: none }
+    code { font-family: Courier, monospace }
+  `;
+  const styles = new StyleResolver([parseStyleSheet(GUTENBERG)]);
+  const convert = (body: string) => htmlToBlocks(wrap(body), { href: HREF, styles }).blocks as TextBlock[];
+
+  it('applies heading and paragraph rules over the built-in defaults', () => {
+    const [h, p, q] = convert(`<h2>CHAPTER I</h2><p>First.</p><p class="noindent">Second.</p>`);
+    expect(h.align).toBe('center');
+    expect(h.runs[0].style.bold).toBe(false);
+    expect(h.runs[0].style.fontScale).toBeCloseTo(1.5);
+    expect(h.marginTop).toBe(2);
+    expect(p.indent).toBe(1);
+    expect(p.marginTop).toBe(0.25);
+    expect(q.indent).toBe(0);
+  });
+
+  it('keeps what the reader controls: colour, font family, page margins, justification', () => {
+    const [p] = convert(`<p>Text</p>`);
+    expect(p.runs[0].style.color).toBeUndefined();
+    expect(p.runs[0].style.families).toBeUndefined();
+    expect(p.marginLeft).toBe(0); // body margin-left: 10% is not applied
+    expect(p.align).not.toBe('justify'); // the theme's textAlign decides
+    const [c] = convert(`<p><code>x = 1</code></p>`);
+    expect(c.runs[0].style.family).toBe('monospace');
+  });
+
+  it('applies class rules and lets inline style win', () => {
+    const [poem, styled] = convert(`<div class="poem">Verse</div><p class="noindent" style="text-indent: 2em">x</p>`);
+    expect(poem.marginLeft).toBe(3);
+    expect(poem.align).toBe('left');
+    expect(styled.indent).toBe(2);
+    const [sc] = convert(`<p><span class="smcap">Curiouser</span></p>`);
+    expect(sc.runs[0].style.smallCaps).toBe(true);
+  });
+
+  it('hides display:none content and works without stylesheets', () => {
+    expect(convert(`<p>a</p><p class="hidden">secret</p>`).map(blockText)).toEqual(['a']);
+    const plain = htmlToBlocks(wrap(`<h2>T</h2><p>x</p>`), { href: HREF }).blocks as TextBlock[];
+    expect(plain[0].runs[0].style.bold).toBe(true); // built-in defaults unchanged
+  });
+
+  it('filters reader-controlled declarations', () => {
+    expect(readerDeclarations('color: red; text-align: justify; font-weight: bold', 'p')).toBe('font-weight: bold');
+    expect(readerDeclarations('margin-left: 10%; font-size: 12px; font-size: 1.1em', 'body')).toBe('font-size: 1.1em');
   });
 });

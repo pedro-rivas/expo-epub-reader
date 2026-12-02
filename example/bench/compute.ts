@@ -72,6 +72,7 @@ export async function runPipeline(
     width: size.width,
     height: size.height,
     experiments: flags,
+    publisherStyles: (flags as { publisherStyles?: boolean }).publisherStyles,
     onMetric: (m) => metrics.push(m),
   });
   const gc0 = hermes();

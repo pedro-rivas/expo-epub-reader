@@ -95,10 +95,47 @@ What already matches: text content, italics (`<i>`), quotes and dashes, justific
 - **Screenshots:** `paragraph-spacing-fix.jpg`, before/after on both platforms. On iOS the next paragraph now moves to the following page (the orphan rule keeps at least 2 lines together), and page 2 shows the gap before "Just then her head…".
 - **Side effect:** an empty paragraph (`<p>&nbsp;</p>`) now leaves 1.3em instead of 0.8em. That is closer to what a browser shows (about 2.4em).
 
+## Book stylesheets: implemented
+
+The reader now applies each chapter's linked and embedded CSS (`src/content/css.ts`):
+- **Cascade:** reader defaults < book CSS < inline `style`. Specificity and source order work as in a browser.
+- **Reader keeps control of:** colours and backgrounds (themes and dark mode), font families (generic `monospace` is kept), margins/padding/line-height/absolute font size on `html`/`body`, and `text-align: justify` (the theme's `textAlign` decides).
+- **Opting out:** `publisherStyles={false}` (default `true`).
+
+Screenshots: `stylesheets-wuthering-ios.jpg` (before / book CSS / book CSS in dark mode / Safari), `stylesheets-wuthering-android.jpg`, `stylesheets-alice-android.jpg`.
+
+| # | Element | Now |
+|---|---|---|
+| 1 | Chapter headings | ✅ Centred, normal weight, 150%, as in Safari/Chrome |
+| 2 | First-line indent | ✅ 1em (Wuthering, Crime) / 1.25em (Alice); `.unindent` / `p.noindent` stay flush |
+| 3 | Paragraph after a div | ✅ (paragraph-spacing fix) |
+| 4 | Drop-cap image | ❌ Still a centred block. Needs floats |
+| 5 | Illustrations | ⚠️ Captions now styled (bold, 70%, centred); images are still full-width blocks (no float wrap) |
+| 6 | Sidenotes | ⚠️ Centred and smaller as styled; no box or float |
+| 7 | Verse blocks | ⚠️ Block indent applied (`.poem` margin-left 30%); per-line `<span style="margin-left">` stepping still ignored |
+| 8 | `.chapter` label size | ✅ 150% |
+| 9 | `.smcap` | ⚠️ Applied, but the serif font shows no small caps (no `smcp` feature): needs synthesised small caps |
+| 10 | Paragraph spacing | ✅ Follows the book (0.25em in Wuthering/Crime, 0.75em in Alice) |
+| — | Links | ✅ Underlined per `a[href]`; colour stays the theme's (dark mode safe) |
+
+**Checks:**
+- **Content:** layout coverage with book CSS: iOS 6,432 pages, Android 6,391 pages, 0 issues. Parser coverage with book CSS is unchanged, so no text is hidden by `display: none`.
+- **Tests:** 100/100 pass, including 7 CSS-engine tests and 5 integration tests in `htmlToBlocks.test.ts`.
+- **Cost:** iOS A/B in the same session (`../../bench-results/2026-12-01-19-59-ios-ios-css-cost.md`, `noBookCss` vs `baseline`):
+  - `blocks` stage: +4% (Wuthering), +8% (Crime), +18% (Alice)
+  - whole-book layout: +2–8%, about 0.5 ms per chapter
+  - matched declarations and parsed styles are memoized per stylesheet set
+
+**Still open, for you to decide:**
+- floats: drop caps (#4), wrapped figures (#5), sidenote boxes (#6)
+- per-line indents from inline `margin-left` on spans (#7)
+- synthesised small caps (#9)
+- anchors at the end of a file (#12)
+
 ## Options for fixing (for you to decide)
 
 1. ~~**Paragraph spacing after non-`p` blocks (#3).**~~ Done (see above).
-2. **Book stylesheet support (#1, #2, #7–#9, part of #5).**
+2. ~~**Book stylesheet support (#1, #2, #7–#9, part of #5).**~~ Done (see above).
    - Parse the EPUB's linked CSS with a small subset: type/class/descendant selectors, specificity, and the properties the renderer already supports (text-align, text-indent, margins, font-size/weight/style/variant, colour).
    - This is the larger item and makes most differences disappear.
    - It needs a "publisher styles on/off" option, since readers often override the book's spacing and fonts.

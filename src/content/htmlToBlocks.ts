@@ -3,6 +3,7 @@
  * typesetter. Each text run remembers which DOM text node (and offsets) it came from
  * so page positions can be turned into CFIs and back.
  */
+import { readerDeclarations, type StyleResolver } from './css';
 import {
   DEFAULT_RUN_STYLE,
   blockDefaults,
@@ -11,6 +12,7 @@ import {
   mergeRun,
   parseInlineStyle,
   sameRunStyle,
+  type InlineCss,
   type BlockStyle,
   type RunStyle,
 } from './styles';
@@ -115,13 +117,47 @@ interface Ctx {
 export interface HtmlToBlocksOptions {
   /** Archive path of the chapter (to resolve image/link hrefs). */
   href: string;
-  /** Default paragraph spacing in em (applied as margin-bottom to plain <p>). */
+  /** Default paragraph spacing in em (margin above and below plain <p>, collapsed). */
   paragraphSpacing?: number;
+  /**
+   * The book's stylesheets for this chapter. Matched declarations are applied before
+   * the element's own `style=""` (reader defaults < book CSS < inline style), after
+   * `readerDeclarations` removes what the reader controls (colours, fonts, page margins).
+   */
+  styles?: StyleResolver | null;
 }
 
 export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): ChapterContent {
   const { href } = options;
   const paragraphSpacing = options.paragraphSpacing ?? 0.5;
+  const styles = options.styles ?? null;
+  /** Book CSS + inline style of an element, parsed together in cascade order. */
+  const styleOf = (el: Element, tag: string, parentScale: number): InlineCss | null => {
+    const inline = el.getAttribute('style') ?? '';
+    let book = '';
+    if (styles) {
+      const matched = styles.declarationsFor(el);
+      if (matched) {
+        // memoized per resolver: chapters sharing a stylesheet share the work
+        const key = `r|${tag === 'body' || tag === 'html' ? 'root' : ''}|${matched}`;
+        book = styles.memo.get(key) as string | undefined ?? '';
+        if (!styles.memo.has(key)) {
+          book = readerDeclarations(matched, tag);
+          styles.memo.set(key, book);
+        }
+      }
+    }
+    if (!book && !inline) return null;
+    const decls = book && inline ? `${book};${inline}` : book || inline;
+    if (!styles || inline) return parseInlineStyle(decls, parentScale);
+    const key = `p|${parentScale}|${decls}`;
+    let parsed = styles.memo.get(key) as InlineCss | undefined;
+    if (!parsed) {
+      parsed = parseInlineStyle(decls, parentScale);
+      styles.memo.set(key, parsed);
+    }
+    return parsed;
+  };
   const blocks: Block[] = [];
   const anchors = new Map<string, { block: number; index: number }>();
   let pendingMarginTop = 0;
@@ -305,7 +341,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       const type = epubType(el);
       if (/\bpagebreak\b/.test(type) && !el.textContent?.trim()) continue;
 
-      const css = el.getAttribute('style') ? parseInlineStyle(el.getAttribute('style')!, ctx.run.fontScale) : null;
+      const css = styleOf(el, tag, ctx.run.fontScale);
       if (css?.display === 'none') continue;
 
       // ---- images ------------------------------------------------------
@@ -462,8 +498,15 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
   const body = bodyOf(doc);
   if (body) {
     const rootCtx: Ctx = { run: DEFAULT_RUN_STYLE, block: baseBlock, tag: 'p' };
-    const css = body.getAttribute('style') ? parseInlineStyle(body.getAttribute('style')!) : null;
-    if (css?.block.align) rootCtx.block = { ...baseBlock, align: css.block.align };
+    // html and body styles are inherited by everything (alignment, font size, style…)
+    const html = body.parentNode && (body.parentNode as Node).nodeType === ELEMENT_NODE ? (body.parentNode as Element) : null;
+    for (const el of [html, body]) {
+      if (!el) continue;
+      const css = styleOf(el, localName(el), rootCtx.run.fontScale);
+      if (!css) continue;
+      rootCtx.run = mergeRun(rootCtx.run, css.run);
+      if (css.block.align) rootCtx.block = { ...rootCtx.block, align: css.block.align };
+    }
     walk(body, rootCtx);
     flush();
   }
