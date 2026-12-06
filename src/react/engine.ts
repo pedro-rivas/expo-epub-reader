@@ -909,7 +909,8 @@ export class ReaderEngine {
     const wpm = Math.max(1, this.opts.wordsPerMinute ?? DEFAULT_WORDS_PER_MINUTE);
     const stats = this.statsOf(layout.content);
     const before = pos ? charsBefore(stats, pos) : 0;
-    const chapterProgress = stats.chars > 0 ? Math.min(1, before / stats.chars) : 1;
+    // a location is the start of its page: a chapter without text (a cover, a plate) is at 0
+    const chapterProgress = stats.chars > 0 ? Math.min(1, before / stats.chars) : 0;
     const chapterWordsLeft = stats.words * (1 - chapterProgress);
     const minutesLeftInChapter = chapterWordsLeft / wpm;
     const index = this.bookTextIndex;

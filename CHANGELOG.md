@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- A chapter without text, such as a cover image, reports its start (`progress` and `chapterProgress` 0) instead of its end. Before the text index was built, a book's cover showed 7% (1 of 14 chapters) and the next page 0%.
+
 ## 0.2.0 — 2026-12-06
 
 First release published to npm. 0.1.0 was never published, so the upgrade notes below only matter if you used it from git.

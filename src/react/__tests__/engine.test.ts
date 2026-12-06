@@ -388,6 +388,27 @@ async function longBook(): Promise<Book> {
     expect(slow.location(0, 0)!.minutesLeftInChapter).toBeCloseTo(locs[0].minutesLeftInChapter * 2, 3);
   });
 
+  it('puts a chapter without text (a cover) at its start, before and after the text index', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(chapterXhtml('Cover', '<div><img src="../Images/cover.png" alt=""/></div>'));
+    files['OEBPS/Text/ch2.xhtml'] = strToU8(chapterXhtml('Two', `<p>${LOREM}</p>`));
+    const covered = await Book.open(zipSync(files));
+    const e = new ReaderEngine(covered, { theme: lightTheme, width: 320, height: 480, fontProvider: provider, experiments: { layoutMode: 'sync' } });
+    e.store = memoryContentStore();
+    engines.push(e);
+    await e.layout(0);
+    const estimate = e.location(0, 0)!;
+    expect(estimate.progressIsEstimate).toBe(true);
+    expect(estimate.chapterProgress).toBe(0);
+    expect(estimate.progress).toBe(0); // was 1 / chapters: the cover read as already finished
+
+    await e.buildTextIndex();
+    const exact = e.location(0, 0)!;
+    expect(exact.progressIsEstimate).toBe(false);
+    expect(exact.chapterProgress).toBe(0);
+    expect(exact.progress).toBe(0);
+  });
+
   it('exposes every line of text exactly once to screen readers, page by page and tile by tile', async () => {
     const e = make();
     const layout = await e.layout(0);
