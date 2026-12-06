@@ -17,6 +17,7 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BenchmarkScreen, { DEFAULT_CONFIG, parseBenchUrl, type BenchConfig } from './bench/BenchmarkScreen';
+import ShotsScreen from './bench/ShotsScreen';
 import { VARIANTS } from './bench/variants';
 import { Canvas, Image as SkiaImage, Skia, type SkImage } from 'react-native-skia';
 import {
@@ -52,9 +53,16 @@ interface LibraryEntry {
 export default function App() {
   const [open, setOpen] = useState<{ source: EpubSource; title: string } | null>(null);
   const [bench, setBench] = useState<BenchConfig | null>(null);
+  const [shots, setShots] = useState<string | null>(null);
   // epubbench://run?variants=…&iterations=…&phases=… starts the benchmark (used by scripts/bench.mjs)
   useEffect(() => {
     const handle = (url: string | null | undefined) => {
+      // epubbench://shots?variant=… renders fixed pages for screenshots (scripts/shots.mjs)
+      const shotsMatch = url?.match(/^epubbench:\/\/shots\?(?:.*&)?variant=([^&]+)/);
+      if (shotsMatch) {
+        setShots(decodeURIComponent(shotsMatch[1]));
+        return;
+      }
       const cfg = url ? parseBenchUrl(url) : null;
       if (cfg) setBench(cfg);
     };
@@ -64,7 +72,9 @@ export default function App() {
   }, []);
   return (
     <SafeAreaProvider>
-      {bench ? (
+      {shots ? (
+        <ShotsScreen key={shots} variant={shots} onClose={() => setShots(null)} />
+      ) : bench ? (
         <BenchmarkScreen key={JSON.stringify(bench)} config={bench} onClose={() => setBench(null)} />
       ) : open ? (
         <ReaderScreen source={open.source} onClose={() => setOpen(null)} />

@@ -3,9 +3,12 @@
  * forward + 10 back, TOC jumps (cold/warm), CFI restore and font-size relayouts.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Dimensions, Platform, View } from 'react-native';
 import {
   EpubReader,
+  ReaderEngine,
+  lightTheme,
+  mergeTheme,
   perfNow,
   type Book,
   type EpubReaderRef,
@@ -15,7 +18,9 @@ import {
 } from 'expo-epub-reader';
 
 import type { Metrics } from './compute';
-import { frameMonitor, hermes, median, quantile, sum } from './stats';
+import { frameMonitor, hermes, median, quantile, sum, taskMonitor } from './stats';
+import { UiFrameProbe, type UiFrameProbeHandle } from './UiFrameProbe';
+import type { VariantFlags } from './variants';
 
 const ANIMATION_MS = 220;
 const TURN_INTERVAL_MS = 450;
@@ -25,6 +30,17 @@ interface Props {
   flags: Partial<ExperimentFlags>;
   /** Also run the scrolled-flow section (scroll performance + mode-switch drift). */
   scroll?: boolean;
+  /**
+   * Also run turns while a background engine lays out other chapters back to back
+   * (realistic prefetch work, as a stress load). A separate Book instance, so the
+   * background engine can't unload documents the visible reader still uses.
+   */
+  loadBook?: Book;
+  /**
+   * Also run page turns while the JS thread is kept ~60% busy, measuring UI-thread frames
+   * (Android: real swipes sent by the host script; iOS: programmatic turns).
+   */
+  busy?: boolean;
   height: number;
   onDone: (metrics: Metrics) => void;
   onError: (e: unknown) => void;
@@ -32,7 +48,8 @@ interface Props {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function ReaderHarness({ book, flags, height, onDone, onError, scroll }: Props) {
+export function ReaderHarness({ book, flags, height, onDone, onError, scroll, loadBook, busy }: Props) {
+  const probe = useRef<UiFrameProbeHandle>(null);
   const reader = useRef<EpubReaderRef>(null);
   const [fontSize, setFontSize] = useState(18);
   const [flow, setFlow] = useState<'paginated' | 'scrolled'>('paginated');
@@ -59,6 +76,7 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll }: 
 
     // ---- turns ----------------------------------------------------------------
     const frames = frameMonitor();
+    const tasks = taskMonitor();
     const latency: number[] = [];
     const commit: number[] = [];
     const recorded: number[] = [];
@@ -85,7 +103,11 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll }: 
       await sleep(Math.max(0, TURN_INTERVAL_MS - (perfNow() - t0)));
     }
     const f = frames.stop();
+    const tk = tasks.stop();
     Object.assign(out, {
+      'jank.longTaskMax': tk.max,
+      'jank.over50': tk.over50,
+      'jank.blockedMs': tk.blockedMs,
       'turn.count': latency.length,
       'turn.latencyP50': median(latency),
       'turn.latencyP95': quantile(latency, 0.95),
@@ -145,6 +167,8 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll }: 
       await sleep(300);
     }
 
+    if (loadBook) Object.assign(out, await runLoad(loadBook));
+    if (busy) Object.assign(out, await runBusy());
     if (scroll) Object.assign(out, await runScroll());
 
     const gc1 = hermes();
@@ -152,6 +176,102 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll }: 
     out['reader.gcMs'] = gc1.gcMs - gc0.gcMs;
     out['reader.heapMB'] = gc1.heapMB;
     onDone(out);
+  };
+
+  /** Turns while another engine lays out chapters continuously (prefetch-like load). */
+  const runLoad = async (bgBook: Book): Promise<Metrics> => {
+    const { width } = Dimensions.get('window');
+    const bg = new ReaderEngine(bgBook, {
+      theme: mergeTheme({ ...lightTheme, fontSize }),
+      width,
+      height,
+      experiments: flags,
+      publisherStyles: (flags as VariantFlags).publisherStyles,
+    });
+    let stop = false;
+    let layouts = 0;
+    const n = bgBook.spine.length;
+    const first = (lastLoc.current?.sectionIndex ?? 0) + 10;
+    const loop = (async () => {
+      for (let k = 0; !stop; k++) {
+        await bg.layout((first + k) % n, { background: true }).catch(() => {}); // like prefetch
+        layouts++;
+        await sleep(0);
+      }
+    })();
+    await sleep(300);
+    const frames = frameMonitor();
+    const tasks = taskMonitor();
+    const latency: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const t0 = perfNow();
+      const wait = nextLocation(3000);
+      if (i % 10 < 8) reader.current?.next();
+      else reader.current?.prev();
+      const loc = await wait;
+      if (loc) latency.push(perfNow() - t0 - ANIMATION_MS);
+      await sleep(Math.max(0, TURN_INTERVAL_MS - (perfNow() - t0)));
+    }
+    const f = frames.stop();
+    const tk = tasks.stop();
+    stop = true;
+    await loop;
+    bg.dispose();
+    await sleep(300);
+    return {
+      'load.turnP50': median(latency),
+      'load.turnP95': quantile(latency, 0.95),
+      'load.turnMax': latency.length ? Math.max(...latency) : NaN,
+      'load.frameOver33pct': f.over33pct,
+      'load.frameP95': f.p95,
+      'load.longTaskMax': tk.max,
+      'load.longTaskP99': tk.p99,
+      'load.layouts': layouts,
+    };
+  };
+
+  /** Turns while JS is busy (busy-wait 60 ms every 100 ms); UI-thread frames measured. */
+  const runBusy = async (): Promise<Metrics> => {
+    const spin = (ms: number) => {
+      const end = perfNow() + ms;
+      while (perfNow() < end) {
+        // busy JS thread
+      }
+    };
+    let turns = 0;
+    let counting = true;
+    const counter = (async () => {
+      while (counting) {
+        const loc = await nextLocation(2000);
+        if (loc && counting) turns++;
+      }
+    })();
+    probe.current?.start();
+    const timer = setInterval(() => spin(60), 100);
+    // eslint-disable-next-line no-console
+    console.log(`[perf] ${JSON.stringify({ tag: 'swipes', state: 'start' })}`);
+    if (Platform.OS === 'android') {
+      await sleep(12000); // the host script swipes during this window
+    } else {
+      for (let i = 0; i < 16; i++) {
+        if (i % 8 < 6) reader.current?.next();
+        else reader.current?.prev();
+        await sleep(700);
+      }
+    }
+    // eslint-disable-next-line no-console
+    console.log(`[perf] ${JSON.stringify({ tag: 'swipes', state: 'stop' })}`);
+    clearInterval(timer);
+    const ui = probe.current?.stop() ?? { frames: 0, jankPct: NaN, maxMs: NaN };
+    await sleep(1200);
+    counting = false;
+    await counter;
+    return {
+      'busy.uiFrames': ui.frames,
+      'busy.uiJankPct': ui.jankPct,
+      'busy.uiFrameMaxMs': ui.maxMs,
+      'busy.turns': turns,
+    };
   };
 
   /** Scrolled flow: scroll performance, then paged↔scrolled round trips (must not drift). */
@@ -249,12 +369,14 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll }: 
 
   return (
     <View style={{ height }}>
+      {busy ? <UiFrameProbe ref={probe} /> : null}
       <EpubReader
         ref={reader}
         book={book}
         theme={{ fontSize }}
         flow={flow}
         experimental={flags}
+        publisherStyles={(flags as VariantFlags).publisherStyles}
         initialLocation={6}
         onMetric={(m) => metrics.current.push({ t: perfNow(), m })}
         onReady={() => {

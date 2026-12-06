@@ -145,6 +145,12 @@ function androidDriver() {
       }
     },
     readResult: () => null, // reassembled from log chunks
+    /** Real swipes during the harness 'busy' window (3 forward, 1 back). */
+    swipe(i) {
+      const fwd = i % 4 !== 3;
+      const [x1, x2] = fwd ? [950, 130] : [130, 950];
+      spawn(adb, ['-s', serial, 'shell', 'input', 'swipe', String(x1), '1100', String(x2), '1100', '220']);
+    },
   };
 }
 
@@ -156,6 +162,7 @@ driver.launch();
 await sleep(platform === 'android' ? 8000 : 5000);
 
 const samples = [];
+let swipeTimer = null;
 const chunks = [];
 let doneFile = null;
 let failed = null;
@@ -175,6 +182,15 @@ stream.stdout.on('data', (chunk) => {
       ev = JSON.parse(line.slice(i + 7));
     } catch {
       continue;
+    }
+    if (ev.tag === 'swipes' && driver.swipe) {
+      if (ev.state === 'start' && !swipeTimer) {
+        let i = 0;
+        swipeTimer = setInterval(() => driver.swipe(i++), 800);
+      } else if (ev.state === 'stop' && swipeTimer) {
+        clearInterval(swipeTimer);
+        swipeTimer = null;
+      }
     }
     if (ev.tag === 'phase') {
       if (ev.phase === 'reader' && ev.state === 'start') driver.gfxReset();

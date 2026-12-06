@@ -16,7 +16,7 @@ import { runCoverage, type QaIssue } from './coverage';
 import { calibrate, median } from './stats';
 import { flagsFor } from './variants';
 
-export type Phase = 'open' | 'pipeline' | 'reader' | 'scroll' | 'search' | 'coverage';
+export type Phase = 'open' | 'pipeline' | 'reader' | 'scroll' | 'load' | 'busy' | 'search' | 'coverage';
 
 export interface BenchConfig {
   variants: string[];
@@ -75,6 +75,8 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
     book: Book;
     flags: object;
     scroll: boolean;
+    loadBook?: Book;
+    busy: boolean;
     resolve: (m: Metrics) => void;
     reject: (e: unknown) => void;
   } | null>(
@@ -123,12 +125,14 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
           });
           await phase('reader', async () => {
             const book = await Book.open(await bookBytes(READER_BOOK), { experiments: flags });
+            const loadBook = config.phases.includes('load') ? await Book.open(await bookBytes(READER_BOOK), { experiments: flags }) : undefined;
             const m = await new Promise<Metrics>((resolve, reject) =>
-              setHarness({ key: `${variant}-${iter}`, book, flags, scroll: config.phases.includes('scroll'), resolve, reject }),
+              setHarness({ key: `${variant}-${iter}`, book, flags, scroll: config.phases.includes('scroll'), loadBook, busy: config.phases.includes('busy'), resolve, reject }),
             );
             setHarness(null);
             await sleep(300);
             book.destroy();
+            loadBook?.destroy();
             Object.assign(metrics, m);
           });
           await phase('coverage', async () => {
@@ -211,6 +215,8 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
           book={harness.book}
           flags={harness.flags}
           scroll={harness.scroll}
+          loadBook={harness.loadBook}
+          busy={harness.busy}
           height={readerHeight}
           onDone={harness.resolve}
           onError={harness.reject}
