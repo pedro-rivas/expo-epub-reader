@@ -81,6 +81,15 @@ export interface EpubReaderProps {
   onSelectionChange?: (selection: ReaderSelection | null) => void;
   /** Colour of the selection (default translucent blue). */
   selectionColor?: string;
+  /**
+   * Book-wide progress by text (default true): after the first page, the text of every
+   * chapter is counted in the background (once per book; the counts are cached), making
+   * `progress` exact and `minutesLeftInBook` available. Until then `progress` is an
+   * estimate (`progressIsEstimate`).
+   */
+  bookProgress?: boolean;
+  /** Reading speed for the `minutesLeft…` estimates (default 230 words per minute). */
+  wordsPerMinute?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -100,6 +109,8 @@ export interface EpubReaderRef {
    * ```
    */
   search(query: string, options?: BookSearchOptions): AsyncGenerator<SearchHit>;
+  /** Book progress (0..1) at a CFI, e.g. to label bookmarks; builds the text index if needed. */
+  progressOf(cfi: string): Promise<number | undefined>;
   /** The current text selection, if any. */
   getSelection(): ReaderSelection | undefined;
   clearSelection(): void;
@@ -114,6 +125,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const { book, fontProvider, initialLocation, tapZoneWidth = 0.28, style } = props;
   const publisherStyles = props.publisherStyles !== false;
   const footnotePopups = !!props.onFootnote;
+  const wordsPerMinute = props.wordsPerMinute;
   const flow: ReaderFlow = props.flow ?? 'paginated';
   const theme = useMemo(() => mergeTheme(props.theme), [props.theme]);
 
@@ -148,6 +160,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       experiments,
       publisherStyles,
       footnotePopups,
+      wordsPerMinute,
     });
     engineBook.current = book;
   }
@@ -215,8 +228,12 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       experiments,
       publisherStyles,
       footnotePopups,
+      wordsPerMinute,
     });
-    if (!changed) return;
+    if (!changed) {
+      viewRef.current?.refresh(); // e.g. a new reading speed changes the time estimates
+      return;
+    }
     select(null);
     const cfi = lastCfi.current;
     if (!cfi) {
@@ -230,7 +247,14 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         if (t && token === restoreToken.current) go(t, true);
       })
       .catch(reportError);
-  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, go, reportError, select]);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, wordsPerMinute, go, reportError, select]);
+
+  // ---- book-wide progress: count the book's text in the background ------------------
+  useEffect(() => {
+    if (!engine) return;
+    // re-report the location when progress becomes exact
+    return engine.onTextIndex(() => viewRef.current?.refresh());
+  }, [engine]);
 
   // ---- initial location -------------------------------------------------------------
   const initialisedFor = useRef<Book | null>(null);
@@ -279,7 +303,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   // ---- callbacks shared by both views -----------------------------------------------
   const report = useCallback((loc: ReaderLocation, anchored: boolean) => {
     if (!anchored) lastCfi.current = loc.cfi;
-    const key = `${loc.cfi}|${loc.page}|${loc.totalPagesInSection}`;
+    const key = `${loc.cfi}|${loc.page}|${loc.totalPagesInSection}|${loc.progress.toFixed(5)}|${loc.progressIsEstimate}|${Math.round(loc.minutesLeftInChapter)}`;
     if (key === lastReported.current) return;
     lastReported.current = key;
     callbacks.current.onLocationChange?.(loc);
@@ -291,6 +315,11 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       readyFired.current = true;
       onMetric({ name: 'firstPage', section, ms: now() - mountedAt.current });
       callbacks.current.onReady?.();
+      // after the first page has settled, count the book's text for exact progress
+      if (callbacks.current.bookProgress !== false) {
+        const e = engineRef.current;
+        setTimeout(() => e?.buildTextIndex().catch(() => {}), 1500);
+      }
     },
     [onMetric],
   );
@@ -345,6 +374,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       display,
       getLocation: () => viewRef.current?.getLocation(),
       search: (query: string, options?: BookSearchOptions) => (engine ? engine.search(query, options) : noResults()),
+      progressOf: async (cfi: string) => (engine ? engine.progressOf(cfi) : undefined),
       getSelection: () => (selectionRef.current ? engine?.describeSelection(selectionRef.current) : undefined),
       clearSelection: () => select(null),
     }),

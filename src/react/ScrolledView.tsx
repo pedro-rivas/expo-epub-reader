@@ -315,6 +315,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       next: () => scrollBy(1),
       prev: () => scrollBy(-1),
       getLocation: () => lastLoc.current,
+      refresh: () => reportAtRef.current(scrollY.current, true),
     }),
     [scrollBy],
   );

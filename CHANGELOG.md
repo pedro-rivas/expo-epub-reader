@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Stable reading progress:** `ReaderLocation.progress` is measured in characters of the book's linear text, so it no longer depends on the page size, and chapters are no longer weighted equally. New fields: `progressIsEstimate`, `chapterProgress`, `minutesLeftInChapter`, `minutesLeftInBook`. A text index is built in the background after the first page and cached, after which the location is re-reported. New props `bookProgress` and `wordsPerMinute`, and `ref.progressOf(cfi)`.
 - **Footnote popups:** `onFootnote({ text, label, href, sectionIndex })` is called when a note reference is tapped (EPUB 3 `noteref`, `doc-noteref`, or a superscript/short-marker link to a note). Backlinks are stripped from the note text. With it set, `<aside epub:type="footnote">` notes are hidden from the text. Note markers get a larger tap area. Helpers `noteElement` / `noteText` are exported. The content cache format is bumped (cached chapters are re-parsed once).
 - **Fix:** in the scrolled flow, a long-press right after opening or switching flow is no longer cancelled by the list settling its scroll position.
 - **Text selection:** long-press selects a word; drag to extend (paginated) or use the handles (both flows); a tap clears it. `onSelectionChange({ cfiRange, text, sectionIndex } | null)`, `selectionColor`, and `getSelection()` / `clearSelection()` on the ref. Exported helpers: `wordRangeAt`, `comparePositions`, `unionRanges`.

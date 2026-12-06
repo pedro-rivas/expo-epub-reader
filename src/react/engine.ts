@@ -14,6 +14,7 @@ import { linkedStylesheets } from '../content/parseWorker';
 import { cfiForRange, locateRange, rangeText, wordRangeAt, type ContentRange } from '../content/ranges';
 import { searchContent, type SearchOptions } from '../content/search';
 import { CONTENT_FORMAT, deserializeContent, serializeContent } from '../content/serialize';
+import { charsBefore, textStats, type TextStats } from '../content/stats';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
 import type { Section } from '../core/section';
@@ -41,6 +42,8 @@ export interface EngineOptions {
    * sizes/styles. Colours, font families and page margins stay under the reader's control.
    */
   publisherStyles?: boolean;
+  /** Reading speed for the `minutesLeft…` estimates (default 230 words per minute). */
+  wordsPerMinute?: number;
   /**
    * Notes are shown in popups: leave `<aside epub:type="footnote">` notes out of the
    * text (they'd otherwise appear inline after their paragraph).
@@ -79,8 +82,20 @@ export interface ReaderLocation {
   sectionIndex: number;
   page: number;
   totalPagesInSection: number;
-  /** 0..1 progress through the whole book (spine-weighted). */
+  /**
+   * 0..1 progress through the book's text (linear chapters, by characters): stable across
+   * font sizes, themes, screens and flows. Until the book's text index is built (in the
+   * background after the first page) it is an estimate: see `progressIsEstimate`.
+   */
   progress: number;
+  /** `progress` is still estimated from chapter positions (the text index isn't ready). */
+  progressIsEstimate: boolean;
+  /** 0..1 progress through the current chapter's text. */
+  chapterProgress: number;
+  /** Estimated reading time left in the chapter, in minutes (at `wordsPerMinute`). */
+  minutesLeftInChapter: number;
+  /** Estimated reading time left in the book, in minutes; undefined until the text index is ready. */
+  minutesLeftInBook?: number;
   atStart: boolean;
   atEnd: boolean;
 }
@@ -128,6 +143,13 @@ export interface BookSearchOptions extends SearchOptions {
   signal?: AbortSignal;
 }
 
+/** Characters and words of every spine item (book-wide progress and reading time). */
+export interface BookTextIndex {
+  chars: number[];
+  words: number[];
+}
+
+export const DEFAULT_WORDS_PER_MINUTE = 230;
 export const DEFAULT_HIGHLIGHT_COLOR = 'rgba(255, 196, 0, 0.38)';
 export const DEFAULT_SELECTION_COLOR = 'rgba(0, 122, 255, 0.26)';
 
@@ -155,6 +177,14 @@ const NO_SHAPES: HighlightShape[] = [];
 
 /** Parsed chapters (DOM + blocks) kept for fast relayout/CFI resolution. */
 const MAX_CONTENTS = 6;
+
+/** Wait for an idle moment (background work must not delay frames or input). */
+const idle = () =>
+  new Promise<void>((r) => {
+    const ric = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+    if (typeof ric === 'function') ric(() => r(), { timeout: 500 });
+    else setTimeout(r, 16);
+  });
 
 const nextChar = (p: PagePosition): PagePosition => ({ block: p.block, index: p.index + 1 });
 const prevChar = (p: PagePosition): PagePosition => ({ block: p.block, index: Math.max(0, p.index - 1) });
@@ -677,7 +707,6 @@ export class ReaderEngine {
     const layout = this.ready.get(sectionIndex);
     const section = this.section(sectionIndex);
     if (!layout || !section) return undefined;
-    const total = this.sectionCount || 1;
     const height = layout.scrollHeight;
     const y = Math.max(0, Math.min(offset, height));
     const pages = Math.max(1, Math.ceil(height / Math.max(1, viewportHeight)));
@@ -687,10 +716,190 @@ export class ReaderEngine {
       sectionIndex,
       page: Math.min(pages - 1, Math.floor(y / Math.max(1, viewportHeight))),
       totalPagesInSection: pages,
-      progress: Math.min(1, (sectionIndex + y / Math.max(1, height)) / total),
+      ...this.progressAt(sectionIndex, layout, layout.positionAtOffset(y)),
       atStart: y <= 1 && this.prevLinear(sectionIndex) === undefined,
       atEnd: y + viewportHeight >= height - 1 && this.nextLinear(sectionIndex) === undefined,
     };
+  }
+
+  // ------------------------------------------------------------ reading progress --
+
+  private statsCache = new WeakMap<ChapterContent, TextStats>();
+  private statsOf(content: ChapterContent): TextStats {
+    let st = this.statsCache.get(content);
+    if (!st) this.statsCache.set(content, (st = textStats(content)));
+    return st;
+  }
+
+  private textIndex?: { key: string; index: BookTextIndex };
+  private textIndexJob?: { key: string; promise: Promise<BookTextIndex | undefined> };
+  private textIndexListeners = new Set<() => void>();
+
+  /** Everything that changes the content model's text is part of the key. */
+  private textIndexKey(): string {
+    const b = this.book;
+    return `textindex|${CONTENT_FORMAT}|${b.key()}|${b.metadata.modified_date}|${b.spine.length}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}`;
+  }
+
+  /** The book's text index, if built (see `buildTextIndex`). */
+  get bookTextIndex(): BookTextIndex | undefined {
+    const t = this.textIndex;
+    return t && t.key === this.textIndexKey() ? t.index : undefined;
+  }
+
+  /** Called when the text index becomes available (locations can then be re-reported). */
+  onTextIndex(fn: () => void): () => void {
+    this.textIndexListeners.add(fn);
+    return () => this.textIndexListeners.delete(fn);
+  }
+
+  /**
+   * Count the text of every chapter, quietly and in the background (one chapter per idle
+   * slot), or load the counts saved by an earlier run. Resolves to the index, or
+   * undefined if it was superseded by an options change or the engine was disposed.
+   */
+  buildTextIndex(): Promise<BookTextIndex | undefined> {
+    const key = this.textIndexKey();
+    const have = this.bookTextIndex;
+    if (have) return Promise.resolve(have);
+    if (this.textIndexJob?.key === key) return this.textIndexJob.promise;
+    const promise = this.computeTextIndex(key).then(
+      (index) => {
+        if (!index || key !== this.textIndexKey() || this.disposed) return undefined;
+        this.textIndex = { key, index };
+        for (const fn of [...this.textIndexListeners]) fn();
+        return index;
+      },
+      () => undefined,
+    );
+    this.textIndexJob = { key, promise };
+    return promise;
+  }
+
+  private async computeTextIndex(key: string): Promise<BookTextIndex | undefined> {
+    const store = this.flags.contentCache === 'disk' ? (this.store ?? diskContentStore()) : null;
+    const n = this.book.spine.length;
+    const saved = store ? await store.get(key) : undefined;
+    if (saved) {
+      try {
+        const doc = JSON.parse(saved) as BookTextIndex;
+        if (doc.chars?.length === n && doc.words?.length === n) return doc;
+      } catch {
+        // rebuild
+      }
+    }
+    const chars: number[] = [];
+    const words: number[] = [];
+    for (const section of this.book.spine.spineItems) {
+      if (key !== this.textIndexKey() || this.disposed) return undefined;
+      await idle();
+      let stats: TextStats;
+      try {
+        stats = this.statsOf(await this.quietContent(section, store));
+      } catch {
+        stats = { chars: 0, words: 0, blockStarts: [] }; // unreadable chapter: no weight
+      }
+      chars[section.index] = stats.chars;
+      words[section.index] = stats.words;
+    }
+    const index = { chars, words };
+    if (store) store.set(key, JSON.stringify(index)).catch(() => {});
+    return index;
+  }
+
+  /**
+   * A chapter's content without the side effects of `content()` (no metrics, no LRU
+   * churn, no cache writes): from memory, the content cache, or a quiet parse.
+   */
+  private async quietContent(section: Section, store: ContentStore | null): Promise<ChapterContent> {
+    const known = this.contents.get(section.index);
+    if (known) return known;
+    if (store) {
+      const json = await store.get(this.contentKey(section));
+      const cached = json ? deserializeContent(json) : undefined;
+      if (cached) return cached;
+    }
+    const wasLoaded = !!section.document;
+    const doc = await section.load();
+    try {
+      const styles = this.opts.publisherStyles === false ? null : await this.stylesFor(section, doc);
+      return htmlToBlocks(doc, {
+        href: section.href,
+        paragraphSpacing: this.opts.theme.paragraphSpacing,
+        styles,
+        hideFootnotes: !!this.opts.footnotePopups,
+      });
+    } finally {
+      if (!wasLoaded && !this.contents.has(section.index)) section.unload();
+    }
+  }
+
+  /** Progress fields of a location at `pos` (a page start or scroll position). */
+  private progressAt(
+    sectionIndex: number,
+    layout: ChapterLayout,
+    pos: PagePosition | undefined,
+  ): Pick<ReaderLocation, 'progress' | 'progressIsEstimate' | 'chapterProgress' | 'minutesLeftInChapter' | 'minutesLeftInBook'> {
+    const wpm = Math.max(1, this.opts.wordsPerMinute ?? DEFAULT_WORDS_PER_MINUTE);
+    const stats = this.statsOf(layout.content);
+    const before = pos ? charsBefore(stats, pos) : 0;
+    const chapterProgress = stats.chars > 0 ? Math.min(1, before / stats.chars) : 1;
+    const chapterWordsLeft = stats.words * (1 - chapterProgress);
+    const minutesLeftInChapter = chapterWordsLeft / wpm;
+    const index = this.bookTextIndex;
+    const section = this.section(sectionIndex);
+    if (!index || !section) {
+      const total = this.sectionCount || 1;
+      return {
+        progress: Math.min(1, (sectionIndex + chapterProgress) / total),
+        progressIsEstimate: true,
+        chapterProgress,
+        minutesLeftInChapter,
+      };
+    }
+    let totalChars = 0;
+    let charsBeforeSection = 0;
+    let wordsAfter = 0;
+    for (const s of this.book.spine.spineItems) {
+      if (!s.linear) continue;
+      const c = index.chars[s.index] ?? 0;
+      totalChars += c;
+      if (s.index < sectionIndex) charsBeforeSection += c;
+      if (s.index > sectionIndex) wordsAfter += index.words[s.index] ?? 0;
+    }
+    // non-linear chapters (notes, extras) sit at their place in the spine without weight
+    const within = section.linear ? chapterProgress * (index.chars[sectionIndex] ?? 0) : 0;
+    return {
+      progress: totalChars > 0 ? Math.min(1, (charsBeforeSection + within) / totalChars) : 0,
+      progressIsEstimate: false,
+      chapterProgress,
+      minutesLeftInChapter,
+      minutesLeftInBook: ((section.linear ? chapterWordsLeft : 0) + wordsAfter) / wpm,
+    };
+  }
+
+  /**
+   * Book progress (0..1) at a CFI — e.g. to label bookmarks or highlights with a
+   * percentage. Builds the text index if needed.
+   */
+  async progressOf(cfi: string): Promise<number | undefined> {
+    const index = await this.buildTextIndex();
+    const c = new EpubCFI(cfi).collapse();
+    const section = this.section(c.spinePos);
+    if (!index || !section) return undefined;
+    const content = await this.content(section.index);
+    const pos = locateStepPosition(content, c.path.steps, c.path.terminal.offset ?? 0) ?? { block: 0, index: 0 };
+    const stats = this.statsOf(content);
+    let totalChars = 0;
+    let beforeSection = 0;
+    for (const s of this.book.spine.spineItems) {
+      if (!s.linear) continue;
+      const n = index.chars[s.index] ?? 0;
+      totalChars += n;
+      if (s.index < section.index) beforeSection += n;
+    }
+    const within = section.linear && stats.chars > 0 ? (charsBefore(stats, pos) / stats.chars) * (index.chars[section.index] ?? 0) : 0;
+    return totalChars > 0 ? Math.min(1, (beforeSection + within) / totalChars) : undefined;
   }
 
   // --------------------------------------------------------------- navigation --
@@ -969,22 +1178,24 @@ export class ReaderEngine {
     const layout = this.peekPartial(sectionIndex);
     const section = this.section(sectionIndex);
     if (!layout || !section || page >= layout.pageCount) return undefined;
-    const total = this.sectionCount || 1;
     const pages = layout.estimatedPageCount;
-    const within = pages > 1 ? Math.min(1, page / (pages - 1)) : 1;
     return {
       cfi: layout.cfiForPage(page),
       href: section.href,
       sectionIndex,
       page,
       totalPagesInSection: pages,
-      progress: Math.min(1, (sectionIndex + within) / total),
+      ...this.progressAt(sectionIndex, layout, layout.pages[page]?.start),
       atStart: page === 0 && this.prevLinear(sectionIndex) === undefined,
       atEnd: layout.complete && page === layout.pageCount - 1 && this.nextLinear(sectionIndex) === undefined,
     };
   }
 
+  private disposed = false;
+
   dispose(): void {
+    this.disposed = true;
+    this.textIndexListeners.clear();
     this.invalidateLayouts();
     this.images.clear();
     this.contents.clear();
