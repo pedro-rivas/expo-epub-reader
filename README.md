@@ -130,6 +130,26 @@ const [note, setNote] = useState<Footnote | null>(null); // { text, label, href,
 - **Without `onFootnote`:** nothing changes, and note references are followed like any other link.
 - **Sample book:** the example app includes one with three note styles, `example/assets/samples/footnotes.epub`, built by `example/scripts/make-footnotes-sample.mjs`.
 
+### Typography
+
+- **Hyphenation:** pass a function that inserts soft hyphens, e.g. from the [`hyphen`](https://www.npmjs.com/package/hyphen) package:
+
+  ```tsx
+  import { hyphenateSync } from 'hyphen/en-us'; // one import per language
+
+  <EpubReader book={book} hyphenate={hyphenateSync} />;
+  ```
+
+  - Body paragraphs are hyphenated at layout time, not headings or preformatted text. The book's text, CFIs, search, selection and progress don't change.
+  - A hyphen is drawn at each hyphenated line end; Skia versions that draw their own are detected.
+  - Keep the function identity stable, because changing it re-lays out the book.
+- **Publisher fonts:** `publisherFonts` uses the fonts embedded in the book (`@font-face`) wherever its CSS asks for them; other text keeps the theme's fonts.
+  - Obfuscated fonts (IDPF and Adobe schemes) are decoded.
+  - With a `fontProvider`, the book's fonts are registered in it.
+  - Fonts load once per book, when the first chapter is laid out.
+- **Superscript and subscript** are raised and lowered. Skia's paragraph API has no baseline shift, so the glyphs are drawn as an offset copy while the line keeps its normal metrics.
+- **Small caps** (`font-variant: small-caps`) are synthesized as reduced capitals, which works with any font.
+
 ### Accessibility
 
 - **Screen readers:** pages are drawn on a canvas, so while VoiceOver or TalkBack is running the reader adds invisible accessible elements over the text.
@@ -258,10 +278,8 @@ Measurements and methodology: [`example/bench-results/README.md`](example/bench-
   - **Not supported:** floats, borders, backgrounds and widths. Floated figures render as full-width blocks.
   - **Reader control:** colours, font families and page margins always follow the reader's theme. `text-align: justify` defers to `theme.textAlign`.
   - **Opting out:** set `publisherStyles={false}` to ignore book CSS.
-- No embedded fonts yet (pass a `fontProvider` for custom fonts).
-- No hyphenation, so justified text can have wide gaps in narrow columns
-  (`theme.textAlign: 'start'` avoids it).
-- Superscript and subscript (`<sup>`, `<sub>`, `vertical-align`) are drawn smaller but not raised or lowered.
+- Floats and drop caps (`float`, `::first-letter`) are not supported; floated content is laid out as a full-width block.
+- Embedded fonts in WOFF2 format can't be loaded by Skia; other `src` formats (TTF, OTF, WOFF) are tried instead.
 - Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page
   progression are not rendered specially.
 

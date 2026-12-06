@@ -11,7 +11,8 @@
  * `:hover`, `:not(...)`, …) is skipped: only that rule, not the stylesheet.
  *
  * At-rules: `@media` blocks apply when the query mentions `screen`/`all` or is empty
- * (not `print`, not negated); `@import`, `@font-face`, `@page`, `@namespace`, … are ignored.
+ * (not `print`, not negated); `@font-face` rules are collected (`StyleSheet.fontFaces`);
+ * `@import`, `@page`, `@namespace`, … are ignored.
  */
 import { localName, type Element, type Node } from '../core/utils/xml';
 
@@ -44,8 +45,19 @@ export interface CssRule {
   order: number;
 }
 
+/** An `@font-face` rule: an embedded font for a family. */
+export interface FontFace {
+  family: string;
+  /** `url(...)` values of `src`, as written (relative to the stylesheet). */
+  urls: string[];
+  /** CSS weight (400 normal, 700 bold). */
+  weight: number;
+  italic: boolean;
+}
+
 export interface StyleSheet {
   rules: CssRule[];
+  fontFaces: FontFace[];
 }
 
 // ---------------------------------------------------------------------- parsing --
@@ -105,7 +117,8 @@ function walkBlocks(css: string, onRule: (prelude: string, body: string) => void
     if (prelude.startsWith('@')) {
       const m = /^@media\b([\s\S]*)$/i.exec(prelude);
       if (m && mediaApplies(m[1])) walkBlocks(body, onRule);
-      // other at-rules (@font-face, @page, @supports, @keyframes…) are ignored
+      else if (/^@font-face\b/i.test(prelude)) onRule('@font-face', body);
+      // other at-rules (@page, @supports, @keyframes…) are ignored
     } else if (prelude) {
       onRule(prelude, body);
     }
@@ -215,9 +228,36 @@ function splitList(prelude: string): string[] {
 
 let orderCounter = 0;
 
+/** Parse the declarations of an `@font-face` rule. */
+function parseFontFace(body: string): FontFace | null {
+  let family = '';
+  let urls: string[] = [];
+  let weight = 400;
+  let italic = false;
+  for (const decl of body.split(';')) {
+    const idx = decl.indexOf(':');
+    if (idx === -1) continue;
+    const prop = decl.slice(0, idx).trim().toLowerCase();
+    const value = decl.slice(idx + 1).trim();
+    if (prop === 'font-family') family = value.replace(/^['"]|['"]$/g, '').trim();
+    else if (prop === 'src') urls = [...value.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)].map((m) => m[2].trim());
+    else if (prop === 'font-weight') {
+      const v = value.toLowerCase();
+      weight = v === 'bold' || v === 'bolder' ? 700 : v === 'normal' || v === 'lighter' ? 400 : parseInt(v, 10) || 400;
+    } else if (prop === 'font-style') italic = /italic|oblique/i.test(value);
+  }
+  return family && urls.length ? { family, urls, weight, italic } : null;
+}
+
 export function parseStyleSheet(css: string): StyleSheet {
   const rules: CssRule[] = [];
+  const fontFaces: FontFace[] = [];
   walkBlocks(stripComments(css), (prelude, body) => {
+    if (prelude === '@font-face') {
+      const face = parseFontFace(body);
+      if (face) fontFaces.push(face);
+      return;
+    }
     const declarations = body.trim();
     if (!declarations) return;
     const order = orderCounter++;
@@ -226,7 +266,7 @@ export function parseStyleSheet(css: string): StyleSheet {
       if (selector) rules.push({ selector, declarations, order });
     }
   });
-  return { rules };
+  return { rules, fontFaces };
 }
 
 // --------------------------------------------------------------------- matching --
@@ -402,11 +442,12 @@ const ROOT_TAGS = new Set(['html', 'body']);
 /**
  * Keep the parts of a book's CSS that describe the text, drop the parts the reader
  * (and the person reading) control: colours and backgrounds (themes, dark mode),
- * specific font families (the reader's font; generic `monospace` is kept for code),
+ * specific font families (the reader's font; generic `monospace` is kept for code, and
+ * the book's embedded fonts when `embeddedFonts` lists them),
  * page-level margins/padding/line-height/absolute font size on `html`/`body`, and
  * `text-align: justify` (the theme's `textAlign` decides; other alignments are kept).
  */
-export function readerDeclarations(declarations: string, tag: string): string {
+export function readerDeclarations(declarations: string, tag: string, embeddedFonts?: ReadonlySet<string>): string {
   const root = ROOT_TAGS.has(tag);
   const out: string[] = [];
   for (const decl of declarations.split(';')) {
@@ -417,7 +458,15 @@ export function readerDeclarations(declarations: string, tag: string): string {
     const lower = value.toLowerCase().replace(/!important/, '').trim();
     if (prop === 'color' || prop.startsWith('background') || prop.startsWith('border')) continue;
     if (prop === 'font-family') {
-      if (/\bmonospace\b/.test(lower)) out.push('font-family: monospace');
+      // the book's own embedded fonts are kept when publisher fonts are on
+      const embedded = embeddedFonts?.size
+        ? value
+            .split(',')
+            .map((f) => f.trim().replace(/^['"]|['"]$/g, ''))
+            .find((f) => embeddedFonts.has(f.toLowerCase()))
+        : undefined;
+      if (embedded) out.push(`font-family: "${embedded}"${/\bmonospace\b/.test(lower) ? ', monospace' : ''}`);
+      else if (/\bmonospace\b/.test(lower)) out.push('font-family: monospace');
       continue;
     }
     if (prop === 'text-align' && lower === 'justify') continue;

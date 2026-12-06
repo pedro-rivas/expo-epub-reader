@@ -5,14 +5,14 @@
  * CanvasKit has no built-in fonts, so a system serif is registered; the suite is skipped
  * where none of the candidate fonts exist.
  *
- * @jest-environment ./node_modules/react-native-skia/jestEnv.js
+ * @jest-environment ./internal/jest/skia-env.js
  */
 
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { blockText } from '../../content/htmlToBlocks';
+import { blockText, type TextBlock } from '../../content/htmlToBlocks';
 import { cfiForRange, comparePositions } from '../../content/ranges';
 import { chapterXhtml, makeEpub } from '../../core/__fixtures__/makeEpub';
 import { Book } from '../../core/book';
@@ -441,5 +441,95 @@ async function longBook(): Promise<Book> {
     const links = e.accessibilityOnPage(0, 0).filter((i) => i.kind === 'link');
     expect(links[0]).toMatchObject({ text: '1', noteref: true, href: 'OEBPS/ch1.xhtml#fn1' });
     expect(links[0].width).toBeGreaterThan(0);
+  });
+
+  it('hyphenates body text at layout time without changing text positions', async () => {
+    const { hyphenateSync } = require('hyphen/en-us') as { hyphenateSync: (t: string) => string };
+    const plain = make({ width: 220 });
+    const hyph = make({ width: 220, hyphenate: hyphenateSync });
+    const [a, b] = [await plain.layout(0), await hyph.layout(0)];
+    expect(b.pageCount).toBeLessThanOrEqual(a.pageCount);
+
+    const lb = (b as unknown as { blocks: import('../../layout/typesetter').LaidOutBlock[] }).blocks;
+    let broken = 0;
+    for (const block of lb) {
+      if (block.block.kind !== 'text') continue;
+      const text = blockText(block.block);
+      expect(text).not.toContain('\u00ad'); // the content model keeps the book's text
+      // lines still tile the block text exactly
+      expect(block.lines[0].start).toBe(0);
+      for (let i = 1; i < block.lines.length; i++) expect(block.lines[i].start).toBe(block.lines[i - 1].end);
+      expect(block.lines[block.lines.length - 1].end).toBe(text.length);
+      // a line ending inside a word is a hyphenated break, and gets a drawn hyphen
+      const midWord = block.lines.slice(0, -1).filter((l) => /\p{L}/u.test(text[l.end - 1] ?? '') && /\p{L}/u.test(text[l.end] ?? '')).length;
+      expect(block.hyphenMarks?.length ?? 0).toBe(midWord);
+      broken += midWord;
+    }
+    expect(broken).toBeGreaterThan(0);
+
+    // taps and selection still land on the right characters
+    const page = 2;
+    const first = b.pages[page].slices.find((sl) => lb[sl.block].block.kind === 'text')!;
+    const text = blockText(lb[first.block].block as TextBlock);
+    for (let i = first.startChar; i < Math.min(first.endChar, first.startChar + 120); i++) {
+      if (!/\S/.test(text[i])) continue;
+      const r = b.rangeRectsOnPage(page, { block: first.block, index: i }, { block: first.block, index: i + 1 })[0];
+      if (!r) continue;
+      const hit = b.hitTest(page, r.x + r.width * 0.25, r.y + r.height / 2)!;
+      expect(hit.charIndex === i || hit.charIndex === i + 1).toBe(true);
+    }
+  });
+
+  it('uses obfuscated embedded fonts where the book asks for them (publisherFonts)', async () => {
+    const monoPath = ['/System/Library/Fonts/Supplemental/Courier New.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'].find((f) => fs.existsSync(f));
+    if (!monoPath) return;
+    const { deobfuscateFont } = require('../../core/fonts') as typeof import('../../core/fonts');
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    files['OEBPS/Fonts/ledger.ttf'] = deobfuscateFont(new Uint8Array(fs.readFileSync(monoPath)), 'idpf', 'urn:uuid:1234');
+    files['META-INF/encryption.xml'] = strToU8(`<?xml version="1.0"?>
+<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+  <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.idpf.org/2008/embedding"/>
+    <enc:CipherData><enc:CipherReference URI="OEBPS/Fonts/ledger.ttf"/></enc:CipherData></enc:EncryptedData>
+</encryption>`);
+    files['OEBPS/Styles/style.css'] = strToU8(`@font-face { font-family: "Ledger"; src: url(../Fonts/ledger.ttf); }
+.ledger { font-family: "Ledger", serif; }`);
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(chapterXhtml('One', '<p class="ledger">iiiiiiiiii</p><p>iiiiiiiiii</p>'));
+    const opf = Object.keys(files).find((k) => k.endsWith('.opf'))!;
+    files[opf] = strToU8(new TextDecoder().decode(files[opf]).replace('</manifest>', '<item id="f" href="Fonts/ledger.ttf" media-type="font/ttf"/></manifest>'));
+    const fontBook = await Book.open(zipSync(files));
+    const widths = async (publisherFonts: boolean) => {
+      const e = new ReaderEngine(fontBook, { theme: lightTheme, width: 320, height: 480, fontProvider: fontProvider(), publisherFonts, experiments: { layoutMode: 'sync' } });
+      e.store = memoryContentStore();
+      engines.push(e);
+      const layout = await e.layout(0);
+      const lb = (layout as unknown as { blocks: import('../../layout/typesetter').LaidOutBlock[] }).blocks;
+      return lb.filter((b) => b.block.kind === 'text').map((b) => b.paragraph!.getMaxIntrinsicWidth());
+    };
+    const [ledgerOff, plainOff] = await widths(false);
+    const [ledgerOn, plainOn] = await widths(true);
+    expect(ledgerOff).toBeCloseTo(plainOff, 1); // same theme font without publisher fonts
+    expect(plainOn).toBeCloseTo(plainOff, 1); // other text keeps the theme font
+    expect(ledgerOn).toBeGreaterThan(plainOn * 1.5); // monospace "i"s are much wider
+  });
+
+  it('synthesizes small caps without changing the text', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(
+      chapterXhtml(
+        'One',
+        '<p>quiet harbour town</p><p style="font-variant: small-caps">quiet harbour town</p><p>QUIET HARBOUR TOWN</p>',
+      ),
+    );
+    const scBook = await Book.open(zipSync(files));
+    const e = new ReaderEngine(scBook, { theme: lightTheme, width: 320, height: 480, fontProvider: provider, experiments: { layoutMode: 'sync' } });
+    e.store = memoryContentStore();
+    engines.push(e);
+    const layout = await e.layout(0);
+    const lb = (layout as unknown as { blocks: import('../../layout/typesetter').LaidOutBlock[] }).blocks.filter((b) => b.block.kind === 'text');
+    const [lower, small, upper] = lb.map((b) => b.paragraph!.getMaxIntrinsicWidth());
+    expect(small).toBeGreaterThan(lower);
+    expect(small).toBeLessThan(upper);
+    expect(blockText(lb[1].block as TextBlock)).toBe('quiet harbour town');
+    expect(e.accessibilityOnPage(0, 0).find((i) => i.text === 'quiet harbour town' && i.y > lb[0].height)).toBeDefined();
   });
 });

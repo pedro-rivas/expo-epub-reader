@@ -68,6 +68,7 @@
     "eslint-config-universe": "^16.1.2",
     "expo": "^58.0.21",
     "expo-file-system": "~58.0.15",
+    "hyphen": "^1.14.1",
     "jest": "^30.0.0",
     "jest-expo": "~58.0.13",
     "prettier": "^3.0.0",
@@ -93,10 +94,10 @@
     "expo-file-system": "*",
     "react": ">=19.0.0",
     "react-native": ">=0.79.0",
-    "react-native-skia": ">=3.0.0",
+    "react-native-gesture-handler": "*",
     "react-native-reanimated": "*",
-    "react-native-worklets": "*",
-    "react-native-gesture-handler": "*"
+    "react-native-skia": ">=3.0.0",
+    "react-native-worklets": "*"
   },
   "peerDependenciesMeta": {
     "expo-file-system": {

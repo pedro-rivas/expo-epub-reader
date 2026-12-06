@@ -49,6 +49,12 @@ export interface LaidOutBlock {
   textOffset: number;
   /** Paragraph-index → block-char-index converter (handles UTF-8 metrics). */
   toBlockIndex?: (paragraphIndex: number) => number;
+  /** Block char index → UTF-16 paragraph index (indent placeholder, inserted soft hyphens). */
+  toPara?: (blockIndex: number) => number;
+  /** UTF-16 paragraph index → block char index (for glyph positions). */
+  fromPara?: (paragraphIndex: number) => number;
+  /** Hyphens to draw at the end of lines broken at a soft hyphen (paragraph coordinates). */
+  hyphenMarks?: { x: number; y: number; paragraph: SkParagraph }[];
   image?: SkImage | null;
   imageWidth?: number;
   imageHeight?: number;
@@ -83,11 +89,18 @@ export interface AccessibilityItem {
   noteref?: boolean;
 }
 
+/**
+ * Inserts soft hyphens (U+00AD) where words may break, e.g. `hyphenateSync` from the
+ * `hyphen` package. Called per text run of body paragraphs.
+ */
+export type Hyphenator = (text: string) => string;
+
 export interface TypesetOptions {
   width: number;
   height: number;
   theme: ReaderTheme;
   fontProvider?: SkTypefaceFontProvider | null;
+  hyphenate?: Hyphenator | null;
   images: ImageCache;
   experiments?: ExperimentFlags;
 }
@@ -97,6 +110,7 @@ interface TypesetContext {
   flags: ExperimentFlags;
   reuseBuilders: boolean;
   fontProvider?: SkTypefaceFontProvider | null;
+  hyphenate?: Hyphenator | null;
   builders: Map<TextAlign, SkParagraphBuilder>;
   styles: WeakMap<RunStyle, Map<string, SkTextStyle>>;
   paragraphs: number;
@@ -245,9 +259,23 @@ function makeTextStyle(
     style.decoration = decoration;
     style.decorationColor = color;
   }
-  if (s.smallCaps) style.fontFeatures = [{ name: 'smcp', value: 1 }];
+  // small caps are synthesized in addSmallCaps (most fonts have no 'smcp' feature)
+  if (s.verticalAlign) {
+    // Skia's paragraph API has no baseline shift: draw the glyphs transparent and paint a
+    // sharp shadow raised (or lowered) by part of the run's size. Line metrics, hit tests
+    // and selection keep the unshifted box, which is what CSS super/sub do to line boxes.
+    const size = style.fontSize ?? theme.fontSize;
+    const dy = s.verticalAlign === 'super' ? -SUPER_SHIFT * size : SUB_SHIFT * size;
+    style.shadows = [{ color, offset: Skia.Point(0, dy), blurRadius: 0 }];
+    style.color = Skia.Color('transparent');
+    if (style.decoration !== undefined) style.decorationColor = color;
+  }
   return style;
 }
+
+/** Superscript raise / subscript drop, as a fraction of the (already reduced) run size. */
+const SUPER_SHIFT = 0.5;
+const SUB_SHIFT = 0.25;
 
 function alignFor(block: TextBlock, theme: ReaderTheme): TextAlign {
   switch (block.align) {
@@ -280,6 +308,96 @@ function builderFor(ctx: TypesetContext, align: TextAlign): SkParagraphBuilder {
   return b;
 }
 
+const SHY = '\u00ad';
+
+function safeHyphenate(fn: Hyphenator, text: string): string {
+  try {
+    const out = fn(text);
+    // only accept output that is the input plus soft hyphens
+    return typeof out === 'string' && out.replace(/\u00ad/g, '') === text.replace(/\u00ad/g, '') ? out : text;
+  } catch {
+    return text;
+  }
+}
+
+/** Size of synthesized small capitals relative to the run's size. */
+const SMALL_CAPS_SCALE = 0.78;
+
+/**
+ * Small caps, synthesized: lower-case letters become capitals at a reduced size, other
+ * characters keep the run's style. Characters are mapped one to one (letters whose
+ * capital is more than one character, like "ß", stay as they are), so paragraph indices
+ * still match the text.
+ */
+function addSmallCaps(builder: SkParagraphBuilder, text: string, style: SkTextStyle, theme: ReaderTheme): void {
+  const small: SkTextStyle = { ...style, fontSize: (style.fontSize ?? theme.fontSize) * SMALL_CAPS_SCALE };
+  let i = 0;
+  while (i < text.length) {
+    const lower = isLowerSingle(text[i]);
+    let j = i + 1;
+    while (j < text.length && isLowerSingle(text[j]) === lower) j++;
+    const part = text.slice(i, j);
+    builder.pushStyle(lower ? small : style);
+    builder.addText(lower ? part.toUpperCase() : part);
+    builder.pop();
+    i = j;
+  }
+}
+
+/** A lower-case letter whose capital is a single UTF-16 unit. */
+function isLowerSingle(ch: string): boolean {
+  const up = ch.toUpperCase();
+  return up !== ch && up.length === 1;
+}
+
+/** Block char index → paragraph index of a laid-out block. */
+const toPara = (lb: LaidOutBlock, i: number) => (lb.toPara ? lb.toPara(i) : i + lb.textOffset);
+
+/** Index of the run containing block char `i`. */
+function runAt(block: TextBlock, i: number): number {
+  let pos = 0;
+  for (let r = 0; r < block.runs.length; r++) {
+    pos += block.runs[r].text.length;
+    if (i < pos) return r;
+  }
+  return block.runs.length - 1;
+}
+
+/** A one-glyph paragraph "‐" in a run's style, for hyphens at soft-hyphen breaks. */
+function hyphenParagraph(style: SkTextStyle, ctx: TypesetContext): SkParagraph {
+  const b = ctx.fontProvider ? Skia.ParagraphBuilder.Make({}, ctx.fontProvider) : Skia.ParagraphBuilder.Make({});
+  b.pushStyle(style).addText('-').pop();
+  const p = b.build();
+  p.layout(1000);
+  return p;
+}
+
+let shyRendered: boolean | undefined;
+/**
+ * Whether this Skia build draws a hyphen itself when it breaks a line at a soft hyphen
+ * (newer SkParagraph does; older builds break silently). Measured once.
+ */
+function skiaDrawsSoftHyphens(ctx: TypesetContext): boolean {
+  if (shyRendered !== undefined) return shyRendered;
+  try {
+    const make = (text: string) => {
+      const b = ctx.fontProvider ? Skia.ParagraphBuilder.Make({}, ctx.fontProvider) : Skia.ParagraphBuilder.Make({});
+      b.pushStyle({ fontSize: 20, fontFamilies: ['serif', 'sans-serif'] }).addText(text).pop();
+      const p = b.build();
+      return p;
+    };
+    const plain = make('aaaa');
+    plain.layout(1000);
+    const broken = make('aaaa\u00adaaaa');
+    broken.layout(plain.getMaxIntrinsicWidth() + 2);
+    const first = broken.getLineMetrics()[0];
+    shyRendered = !!first && broken.getLineMetrics().length > 1 && first.width > plain.getMaxIntrinsicWidth() + 1;
+  } catch {
+    shyRendered = false;
+  }
+  return shyRendered;
+}
+
 function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext): LaidOutBlock {
   const em = theme.fontSize;
   const x = block.marginLeft * em;
@@ -294,19 +412,58 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
     builder.addPlaceholder(indentPx, 1, PlaceholderAlignment.Baseline, TextBaseline.Alphabetic, 0);
     textOffset = 1;
   }
+  // soft hyphens: only in the paragraph (the content model keeps the book's text), so
+  // positions are mapped between the two through `shyBlock` (block index each SHY precedes)
+  const hyphenate = ctx.hyphenate && !heading && block.tag !== 'pre' ? ctx.hyphenate : null;
+  const shyBlock: number[] = [];
+  const runStyles: SkTextStyle[] = [];
+  let paraText = textOffset ? '￼' : '';
+  let blockPos = 0;
   for (const run of block.runs) {
-    builder.pushStyle(textStyleFor(run, theme, heading, lineHeight, ctx));
-    builder.addText(run.text);
-    builder.pop();
+    const style = textStyleFor(run, theme, heading, lineHeight, ctx);
+    runStyles.push(style);
+    let text = run.text;
+    if (hyphenate) {
+      const h = safeHyphenate(hyphenate, run.text);
+      if (h !== run.text) {
+        let k = 0;
+        for (let i = 0; i < h.length; i++) {
+          if (h[i] === SHY && run.text[k] !== SHY) shyBlock.push(blockPos + k);
+          else k++;
+        }
+        text = h;
+      }
+    }
+    if (run.style.smallCaps) addSmallCaps(builder, text, style, theme);
+    else {
+      builder.pushStyle(style);
+      builder.addText(text);
+      builder.pop();
+    }
+    paraText += text;
+    blockPos += run.text.length;
   }
   const paragraph = builder.build();
   if (ctx.reuseBuilders) builder.reset();
   ctx.paragraphs++;
   paragraph.layout(w);
 
-  const fullText = (textOffset ? '￼' : '') + blockText(block);
-  const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(fullText) : (i: number) => i;
-  const toBlockIndex = (i: number) => Math.max(0, fromSkia(i) - textOffset);
+  const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(paraText) : (i: number) => i;
+  // UTF-16 paragraph index of the i-th SHY = its block index + offset + SHYs before it
+  const shyPara = shyBlock.map((b, i) => b + textOffset + i);
+  const countBelow = (arr: number[], v: number, inclusive: boolean) => {
+    let lo = 0;
+    let hi = arr.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (inclusive ? arr[mid] <= v : arr[mid] < v) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const toPara = (b: number) => b + textOffset + countBelow(shyBlock, b, true);
+  const fromPara = (p: number) => Math.max(0, p - textOffset - countBelow(shyPara, p, false));
+  const toBlockIndex = (i: number) => fromPara(fromSkia(i));
 
   const metrics = paragraph.getLineMetrics();
   const lines: MeasuredLine[] = [];
@@ -324,7 +481,20 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   }
   const height = Math.max(paragraph.getHeight(), prevBottom);
   if (lines.length) lines[lines.length - 1].bottom = height;
-  return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, lines, lineSpans };
+
+  // lines broken at a soft hyphen: draw the hyphen when Skia doesn't
+  let hyphenMarks: LaidOutBlock['hyphenMarks'];
+  if (shyBlock.length && !skiaDrawsSoftHyphens(ctx)) {
+    for (const m of metrics) {
+      const end = fromSkia(m.endExcludingWhitespaces ?? m.endIndex);
+      if (paraText[end - 1] !== SHY && paraText[end] !== SHY) continue;
+      const runIndex = runAt(block, fromPara(end - 1));
+      const mark = hyphenParagraph(runStyles[runIndex] ?? runStyles[0], ctx);
+      const markBaseline = mark.getLineMetrics()[0]?.baseline ?? 0;
+      (hyphenMarks ??= []).push({ x: m.left + m.width, y: m.baseline - markBaseline, paragraph: mark });
+    }
+  }
+  return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, toPara, fromPara, lines, lineSpans, hyphenMarks };
 }
 
 function buildImageBlock(block: ImageBlock, image: SkImage | null, width: number, pageHeight: number, theme: ReaderTheme): LaidOutBlock {
@@ -519,6 +689,7 @@ export class ChapterLayout {
       // clip vertically to the slice; generous horizontally for italic overhangs
       canvas.clipRect(Skia.XYWHRect(0, top - 0.5, this.width, height + 1), 1, true);
       lb.paragraph.paint(canvas, left, top - offsetY);
+      for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, left + m.x, top - offsetY + m.y);
       canvas.restore();
     } else if (lb.block.kind === 'image') {
       const paint = Skia.Paint();
@@ -567,7 +738,7 @@ export class ChapterLayout {
     for (const run of links ? lb.block.runs : []) {
       const end = pos + run.text.length;
       if (run.href) {
-        const rects = lb.paragraph.getRectsForRange(pos + lb.textOffset, end + lb.textOffset);
+        const rects = lb.paragraph.getRectsForRange(toPara(lb, pos), toPara(lb, end));
         const slop = run.noteref ? 16 : 6; // note markers are tiny: be generous
         if (rects.some((r) => px >= r.x - slop && px <= r.x + r.width + slop && py >= r.y - slop && py <= r.y + r.height + slop)) {
           return { block: index, charIndex: pos, href: run.href, noteref: run.noteref, label: run.noteref ? run.text.trim() : undefined };
@@ -576,7 +747,7 @@ export class ChapterLayout {
       pos = end;
     }
     const glyph = lb.paragraph.getGlyphPositionAtCoordinate(px, py);
-    return { block: index, charIndex: Math.max(0, glyph - lb.textOffset) };
+    return { block: index, charIndex: lb.fromPara ? lb.fromPara(glyph) : Math.max(0, glyph - lb.textOffset) };
   }
 
   /**
@@ -721,7 +892,7 @@ export class ChapterLayout {
     if (to <= from) return [];
     const left = this.theme.margins.left + lb.x;
     const out: SkRect[] = [];
-    for (const r of lb.paragraph.getRectsForRange(from + lb.textOffset, to + lb.textOffset)) {
+    for (const r of lb.paragraph.getRectsForRange(toPara(lb, from), toPara(lb, to))) {
       if (r.width <= 0 || r.height <= 0) continue;
       // some builds return "max" width rects (a paragraph's last line padded to the
       // widest line): keep each rect within its line's text
@@ -847,10 +1018,12 @@ export class ChapterLayout {
     for (const b of this.blocks) {
       try {
         b.paragraph?.dispose?.();
+        for (const m of b.hyphenMarks ?? []) m.paragraph.dispose?.();
       } catch {
         // already released
       }
       b.paragraph = undefined;
+      b.hyphenMarks = undefined;
     }
   }
 }
@@ -895,6 +1068,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
     flags,
     reuseBuilders: flags.builderReuse,
     fontProvider,
+    hyphenate: opts.hyphenate,
     builders: new Map(),
     styles: new WeakMap(),
     paragraphs: 0,

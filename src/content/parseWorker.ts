@@ -27,6 +27,8 @@ export interface ParseJob {
   href: string;
   paragraphSpacing: number;
   hideFootnotes?: boolean;
+  /** Embedded font families to keep (lower-case). */
+  embeddedFonts?: string[];
   /** Archive path → stylesheet text, for linked sheets (null: publisher styles off). */
   css: Record<string, string> | null;
 }
@@ -57,5 +59,13 @@ export function parseChapterJob(job: ParseJob): string {
     }
     styles = sheets.length ? new css.StyleResolver(sheets) : null;
   }
-  return serialize(toBlocks(doc, { href: job.href, paragraphSpacing: job.paragraphSpacing, styles, hideFootnotes: job.hideFootnotes }));
+  return serialize(
+    toBlocks(doc, {
+      href: job.href,
+      paragraphSpacing: job.paragraphSpacing,
+      styles,
+      hideFootnotes: job.hideFootnotes,
+      embeddedFonts: job.embeddedFonts ? new Set(job.embeddedFonts) : undefined,
+    }),
+  );
 }

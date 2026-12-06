@@ -29,6 +29,7 @@ import { EpubCFI } from '../core/epubcfi';
 import { isAbsoluteUrl } from '../core/utils/path';
 import { resolveExperiments, type ExperimentFlags } from '../experiments';
 import { mergeTheme, type ReaderTheme } from '../layout/theme';
+import type { Hyphenator } from '../layout/typesetter';
 import { now, type MetricListener } from '../perf';
 
 export type ReaderFlow = 'paginated' | 'scrolled';
@@ -97,6 +98,19 @@ export interface EpubReaderProps {
    */
   respectSystemFontScale?: boolean;
   /**
+   * Hyphenation: a function that inserts soft hyphens (U+00AD) into text, e.g.
+   * `hyphenateSync` from the `hyphen` package (`import { hyphenateSync } from 'hyphen/en'`).
+   * Applied to body paragraphs at layout time; the book's text, positions and search are
+   * unchanged. Keep the function identity stable (changing it re-lays out the book).
+   */
+  hyphenate?: Hyphenator | null;
+  /**
+   * Use the fonts embedded in the book where its stylesheets ask for them (default false:
+   * the theme's fonts everywhere). Obfuscated fonts are decoded. With `fontProvider`, the
+   * book's fonts are registered in it.
+   */
+  publisherFonts?: boolean;
+  /**
    * Invisible accessible elements over the page text, so VoiceOver / TalkBack can read
    * it (the page itself is a canvas). 'auto' (default): only while a screen reader is
    * running; 'always': also for Switch Control / Voice Control users (and testing);
@@ -138,6 +152,8 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const { book, fontProvider, initialLocation, tapZoneWidth = 0.28, style } = props;
   const publisherStyles = props.publisherStyles !== false;
   const footnotePopups = !!props.onFootnote;
+  const hyphenate = props.hyphenate ?? null;
+  const publisherFonts = !!props.publisherFonts;
   const wordsPerMinute = props.wordsPerMinute;
   const flow: ReaderFlow = props.flow ?? 'paginated';
   const { fontScale } = useWindowDimensions();
@@ -179,6 +195,8 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       publisherStyles,
       footnotePopups,
       wordsPerMinute,
+      hyphenate,
+      publisherFonts,
     });
     engineBook.current = book;
   }
@@ -247,6 +265,8 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       publisherStyles,
       footnotePopups,
       wordsPerMinute,
+      hyphenate,
+      publisherFonts,
     });
     if (!changed) {
       viewRef.current?.refresh(); // e.g. a new reading speed changes the time estimates
@@ -265,7 +285,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         if (t && token === restoreToken.current) go(t, true);
       })
       .catch(reportError);
-  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, wordsPerMinute, go, reportError, select]);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, wordsPerMinute, hyphenate, publisherFonts, go, reportError, select]);
 
   // ---- book-wide progress: count the book's text in the background ------------------
   useEffect(() => {
