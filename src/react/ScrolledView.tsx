@@ -18,6 +18,7 @@ import {
 import { Canvas, Path, Picture } from 'react-native-skia';
 
 import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
+import { AccessibilityLayer, useAccessibilityLayer } from './a11y';
 import type { ReaderLocation } from './engine';
 import type { ViewHandle, ViewProps } from './viewTypes';
 import { comparePositions } from '../content/ranges';
@@ -437,6 +438,12 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
     return { start: shift(h.start), end: shift(h.end) };
   }, [engine, selection, chapterStarts]);
 
+  const screenReader = useAccessibilityLayer(props.accessibilityLayer);
+  const a11yPress = useCallback(() => cb.current.onPress(), []);
+  const a11yLink = useCallback((href: string, note?: { label?: string }) => cb.current.onLink(href, note), []);
+  const a11yNext = useCallback(() => scrollBy(1), [scrollBy]);
+  const a11yPrev = useCallback(() => scrollBy(-1), [scrollBy]);
+
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
       const selPath =
@@ -468,11 +475,20 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
             {picture && selPath ? <Path path={selPath} color={props.selectionColor} /> : null}
             {picture ? <Picture picture={picture} /> : null}
           </Canvas>
+          {screenReader && picture ? (
+            <AccessibilityLayer
+              items={engine.accessibilityInTile(item.section, item.tile, tileHeight)}
+              onLink={a11yLink}
+              onPress={a11yPress}
+              onNext={a11yNext}
+              onPrev={a11yPrev}
+            />
+          ) : null}
         </View>
       );
     },
      
-    [engine, tileHeight, width, theme.backgroundColor, tick, bump, onRowTouchMove, highlightsVersion, selection, props.selectionColor],
+    [engine, tileHeight, width, theme.backgroundColor, tick, bump, onRowTouchMove, highlightsVersion, selection, props.selectionColor, screenReader, a11yLink, a11yPress, a11yNext, a11yPrev],
   );
 
   const getItemLayout = useCallback(

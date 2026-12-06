@@ -25,7 +25,7 @@ import { disposeLater } from '../layout/dispose';
 import { ImageCache } from '../layout/images';
 import type { PagePosition } from '../layout/paginator';
 import { layoutKey, type ReaderTheme } from '../layout/theme';
-import { ChapterLayout, StaleLayoutError, layoutChapter } from '../layout/typesetter';
+import { ChapterLayout, StaleLayoutError, layoutChapter, type AccessibilityItem } from '../layout/typesetter';
 import { now, type Metric, type MetricListener } from '../perf';
 
 export interface EngineOptions {
@@ -984,6 +984,18 @@ export class ReaderEngine {
     return this.shapes(`t:${sectionIndex}:${k}:${tileHeight}`, sectionIndex, layout, (r) =>
       layout.rangeRectsInStrip(r.start, r.end, k * tileHeight, (k + 1) * tileHeight),
     );
+  }
+
+  // ------------------------------------------------------------- accessibility --
+
+  /** What a screen reader reads on a page: paragraphs, headings, images and links. */
+  accessibilityOnPage(sectionIndex: number, page: number): AccessibilityItem[] {
+    return this.peekPartial(sectionIndex)?.accessibilityOnPage(page) ?? [];
+  }
+
+  /** Same for scroll tile `k` (tile coordinates). */
+  accessibilityInTile(sectionIndex: number, k: number, tileHeight: number): AccessibilityItem[] {
+    return this.ready.get(sectionIndex)?.accessibilityInStrip(k * tileHeight, (k + 1) * tileHeight) ?? [];
   }
 
   // ----------------------------------------------------------------- selection --

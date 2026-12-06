@@ -130,6 +130,17 @@ const [note, setNote] = useState<Footnote | null>(null); // { text, label, href,
 - **Without `onFootnote`:** nothing changes, and note references are followed like any other link.
 - **Sample book:** the example app includes one with three note styles, `example/assets/samples/footnotes.epub`, built by `example/scripts/make-footnotes-sample.mjs`.
 
+### Accessibility
+
+- **Screen readers:** pages are drawn on a canvas, so while VoiceOver or TalkBack is running the reader adds invisible accessible elements over the text.
+  - **What's included:** one element per paragraph or heading (only the lines visible on that page or screen), one per image (its alt text), and one per link. Footnote references are read as "Note 1" and open the note.
+  - **Page turns:** every element has "Next page" and "Previous page" actions (VoiceOver: swipe up or down with the Actions rotor; TalkBack: the actions menu).
+  - **Toolbar:** double-tapping a paragraph or a magic tap calls `onPress`, so the app can show its toolbar.
+  - **Focus:** after a turn, focus moves to the new page's first paragraph. At either end of the book the reader announces "Start of book" or "End of book".
+  - **Turning it on or off:** `accessibilityLayer="always"` adds the elements for other assistive tech too (Switch Control, Voice Control); `"off"` disables them.
+- **Reduce motion:** with the system "reduce motion" setting on, pages change without the slide animation.
+- **System text size:** with `respectSystemFontScale`, `theme.fontSize` follows the system text size setting (Dynamic Type, Android font size). It's off by default, because reading apps usually have their own font-size control.
+
 ### Text selection
 
 Long-press a word to select it. Keep the finger down and drag to extend the selection (paginated flow), or use the two handles in either flow. A tap or a page swipe clears it. The reader reports the selection; your app draws its own menu.
@@ -253,7 +264,6 @@ Measurements and methodology: [`example/bench-results/README.md`](example/bench-
 - Superscript and subscript (`<sup>`, `<sub>`, `vertical-align`) are drawn smaller but not raised or lowered.
 - Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page
   progression are not rendered specially.
-- Text is drawn on a canvas: no screen-reader access yet.
 
 ## License
 

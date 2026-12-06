@@ -5,7 +5,7 @@
  * view, and positions produced by restores never move the anchor (no drift).
  */
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import type { SkTypefaceFontProvider } from 'react-native-skia';
 
 import { PagedView } from './PagedView';
@@ -90,6 +90,19 @@ export interface EpubReaderProps {
   bookProgress?: boolean;
   /** Reading speed for the `minutesLeft…` estimates (default 230 words per minute). */
   wordsPerMinute?: number;
+  /**
+   * Scale `theme.fontSize` by the system text size setting (Dynamic Type / Android font
+   * size), updating when it changes. Off by default: most reading apps offer their own
+   * font-size control.
+   */
+  respectSystemFontScale?: boolean;
+  /**
+   * Invisible accessible elements over the page text, so VoiceOver / TalkBack can read
+   * it (the page itself is a canvas). 'auto' (default): only while a screen reader is
+   * running; 'always': also for Switch Control / Voice Control users (and testing);
+   * 'off': never.
+   */
+  accessibilityLayer?: 'auto' | 'always' | 'off';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -127,7 +140,12 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const footnotePopups = !!props.onFootnote;
   const wordsPerMinute = props.wordsPerMinute;
   const flow: ReaderFlow = props.flow ?? 'paginated';
-  const theme = useMemo(() => mergeTheme(props.theme), [props.theme]);
+  const { fontScale } = useWindowDimensions();
+  const scale = props.respectSystemFontScale ? fontScale || 1 : 1;
+  const theme = useMemo(() => {
+    const t = mergeTheme(props.theme);
+    return scale === 1 ? t : { ...t, fontSize: Math.round(t.fontSize * scale * 10) / 10 };
+  }, [props.theme, scale]);
 
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [version, setVersion] = useState(0);
@@ -406,6 +424,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
           selection,
           select,
           selectionColor: props.selectionColor ?? DEFAULT_SELECTION_COLOR,
+          accessibilityLayer: props.accessibilityLayer ?? 'auto',
         }
       : null;
 

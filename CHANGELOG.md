@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Accessibility:**
+  - **Screen readers:** while VoiceOver or TalkBack is running, invisible accessible elements cover the page text: paragraphs and headings (the visible lines), images (alt text) and links (footnote references read as "Note N" and open the note).
+    - "Next page" and "Previous page" actions turn pages; double tap or magic tap calls `onPress`.
+    - Focus moves to the new page after a turn.
+    - Works in paged (both pagers) and scrolled flows.
+  - **Reduce motion** turns pages without the slide.
+  - **New props:** `accessibilityLayer` (`'auto' | 'always' | 'off'`) and `respectSystemFontScale`.
 - **Stable reading progress:** `ReaderLocation.progress` is measured in characters of the book's linear text, so it no longer depends on the page size, and chapters are no longer weighted equally. New fields: `progressIsEstimate`, `chapterProgress`, `minutesLeftInChapter`, `minutesLeftInBook`. A text index is built in the background after the first page and cached, after which the location is re-reported. New props `bookProgress` and `wordsPerMinute`, and `ref.progressOf(cfi)`.
 - **Footnote popups:** `onFootnote({ text, label, href, sectionIndex })` is called when a note reference is tapped (EPUB 3 `noteref`, `doc-noteref`, or a superscript/short-marker link to a note). Backlinks are stripped from the note text. With it set, `<aside epub:type="footnote">` notes are hidden from the text. Note markers get a larger tap area. Helpers `noteElement` / `noteText` are exported. The content cache format is bumped (cached chapters are re-parsed once).
 - **Fix:** in the scrolled flow, a long-press right after opening or switching flow is no longer cancelled by the list settling its scroll position.
