@@ -3,6 +3,7 @@
  * The core `Book.open(bytes)` works without them.
  */
 import { Book, type BookOpenOptions } from './core/book';
+import { EpubError } from './core/errors';
 
 export type EpubSource =
   | { bytes: Uint8Array | ArrayBuffer }
@@ -16,7 +17,7 @@ function fileSystem(): FileSystemModule {
     // Lazy so that apps only using `Book.open(bytes)` don't need the native module.
     return require('expo-file-system') as FileSystemModule;
   } catch {
-    throw new Error('expo-epub-reader: install expo-file-system to open books from a uri or url');
+    throw new EpubError('MISSING_DEPENDENCY', 'expo-epub-reader: install expo-file-system to open books from a uri or url');
   }
 }
 

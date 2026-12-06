@@ -6,10 +6,20 @@
   "types": "build/index.d.ts",
   "react-native": "src/index.ts",
   "source": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "react-native": "./src/index.ts",
+      "default": "./build/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "build",
     "src",
-    "!src/**/__tests__"
+    "!src/**/__tests__",
+    "!src/**/__fixtures__",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "build": "node internal/module_scripts/build.js",
@@ -30,13 +40,19 @@
     "skia",
     "epubjs"
   ],
-  "repository": "https://github.com/example/expo-epub-reader",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pedro-rivas/expo-epub-reader.git"
+  },
   "bugs": {
-    "url": "https://github.com/example/expo-epub-reader/issues"
+    "url": "https://github.com/pedro-rivas/expo-epub-reader/issues"
   },
   "author": "expo-epub-reader contributors",
   "license": "MIT",
-  "homepage": "https://github.com/example/expo-epub-reader#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "homepage": "https://github.com/pedro-rivas/expo-epub-reader#readme",
   "dependencies": {
     "@xmldom/xmldom": "^0.9.8",
     "fflate": "^0.8.2",

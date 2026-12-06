@@ -74,6 +74,26 @@ await book.coverBytes();
 await book.spine.get(2)!.find('rabbit');          // [{ cfi, excerpt }]
 ```
 
+### Errors
+
+Problems with the book itself reject with an `EpubError` whose `code` you can switch on:
+
+```ts
+import { isEpubError } from 'expo-epub-reader';
+
+const { error } = useEpub(source);
+if (isEpubError(error, 'DRM_PROTECTED')) showMessage('This book is protected by DRM.');
+```
+
+| `code` | Meaning |
+| --- | --- |
+| `INVALID_ARCHIVE` | not a zip file |
+| `INVALID_CONTAINER` | no usable `META-INF/container.xml` (and no `.opf` to fall back to) |
+| `INVALID_PACKAGE` | the OPF is missing, malformed, or lacks metadata/manifest/spine |
+| `RESOURCE_NOT_FOUND` | a referenced file isn't in the archive (`ResourceNotFoundError`) |
+| `DRM_PROTECTED` | content is encrypted (Adobe DRM, Readium LCP, …); font obfuscation alone is fine |
+| `MISSING_DEPENDENCY` | opening a `uri`/`url` without `expo-file-system` installed |
+
 ### epub.js → expo-epub-reader
 
 | epub.js | here |
@@ -116,6 +136,7 @@ illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
 - **Chapter cache (default, when `expo-file-system` is installed):**
   - Parsed chapters are stored in the app's cache directory, so reopening a book skips parsing (first page about 25–35% faster in the benchmarks).
   - The OS may clear it at any time.
+  - It is capped at 64 MB (least recently used chapters are removed first); change the cap with `setContentCacheLimit(bytes)` and empty it with `clearContentCache()`.
   - Disable with `experimental={{ contentCache: 'off' }}`.
 - **UI-thread page turns (opt-in):** with `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` installed, `experimental={{ pager: 'reanimated' }}` runs the drag and turn animation on the UI thread.
 - **Off-thread parsing (experimental, opt-in):** `experimental={{ parseThread: 'worklet' }}` parses chapters on a background worklet runtime.
@@ -139,5 +160,6 @@ Measurements and methodology: [`example/bench-results/README.md`](example/bench-
   progression are not rendered specially.
 - Text is drawn on a canvas: no text selection or screen-reader access yet.
 
-TODO:
-[] - Test archetual cjahnges and test.
+## License
+
+MIT. The EPUB parser in `src/core/` is a port of [epub.js](https://github.com/futurepress/epub.js) (BSD); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

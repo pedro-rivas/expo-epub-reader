@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            example/package-lock.json
+
+      # The engine tests lay out text with real Skia (CanvasKit), which needs a system font.
+      - name: Install test fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+
+      - name: Install
+        run: npm ci
+
+      - name: Install example
+        run: npm ci
+        working-directory: example
+
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+
+      - name: Typecheck example
+        run: npx tsc --noEmit
+        working-directory: example
+
+      - name: Lint
+        run: npx eslint src qa
+
+      - name: Unit tests
+        run: npx jest
+
+      - name: Book QA tests
+        run: npx jest --roots qa
+
+      - name: Build
+        run: npx tsc -p .
