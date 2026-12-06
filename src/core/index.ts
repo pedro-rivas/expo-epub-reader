@@ -1,3 +1,5 @@
+export { EpubError, isEpubError } from './errors';
+export type { EpubErrorCode } from './errors';
 export { Archive, ResourceNotFoundError, archiveKey, decodeText, toUint8Array } from './archive';
 export type { ResourceProvider } from './archive';
 export { Book, openBook } from './book';

@@ -5,6 +5,7 @@
  */
 import { inflateSync, strFromU8, unzipSync } from 'fflate';
 
+import { EpubError } from './errors';
 import { normalize, safeDecode, stripFragment } from './utils/path';
 
 /** Anything that can serve book resources by archive path. */
@@ -16,9 +17,9 @@ export interface ResourceProvider {
   destroy?(): void;
 }
 
-export class ResourceNotFoundError extends Error {
+export class ResourceNotFoundError extends EpubError {
   constructor(public readonly path: string) {
-    super(`Resource not found in EPUB: ${path}`);
+    super('RESOURCE_NOT_FOUND', `Resource not found in EPUB: ${path}`);
     this.name = 'ResourceNotFoundError';
   }
 }
@@ -129,13 +130,17 @@ export class Archive implements ResourceProvider {
       }
     } else {
       names = [];
-      // `filter` sees every central-directory entry; returning false skips inflation.
-      unzipSync(this.data, {
-        filter: (file) => {
-          if (!file.name.endsWith('/')) names.push(file.name);
-          return false;
-        },
-      });
+      try {
+        // `filter` sees every central-directory entry; returning false skips inflation.
+        unzipSync(this.data, {
+          filter: (file) => {
+            if (!file.name.endsWith('/')) names.push(file.name);
+            return false;
+          },
+        });
+      } catch (e) {
+        throw new EpubError('INVALID_ARCHIVE', 'Not a valid EPUB: the file is not a readable zip archive', { cause: e });
+      }
     }
     this.names = names;
     this.entries = new Map();

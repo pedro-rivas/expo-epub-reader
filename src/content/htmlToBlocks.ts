@@ -3,6 +3,8 @@
  * typesetter. Each text run remembers which DOM text node (and offsets) it came from
  * so page positions can be turned into CFIs and back.
  */
+import { PathMemo, sameSteps } from './cfiPath';
+import { readerDeclarations, type StyleResolver } from './css';
 import {
   DEFAULT_RUN_STYLE,
   blockDefaults,
@@ -11,10 +13,11 @@ import {
   mergeRun,
   parseInlineStyle,
   sameRunStyle,
+  type InlineCss,
   type BlockStyle,
   type RunStyle,
 } from './styles';
-import { EpubCFI } from '../core/epubcfi';
+import { EpubCFI, type CfiStep } from '../core/epubcfi';
 import { isAbsoluteUrl, resolveFrom } from '../core/utils/path';
 import {
   ELEMENT_NODE,
@@ -35,6 +38,8 @@ export interface Run {
   href?: string;
   /** Source DOM text node; undefined for generated text (list markers, `\n`). */
   node?: Node;
+  /** CFI steps of the source text node (DOM-free positions; see cfiPath.ts). */
+  steps?: CfiStep[];
   /** For each UTF-16 char of `text`, its offset inside `node` (same length as text). */
   offsets?: number[];
 }
@@ -76,7 +81,10 @@ export interface ImageBlock extends BlockBase {
   /** Intrinsic size hints from attributes, if present. */
   width?: number;
   height?: number;
-  node: Node;
+  /** Source element (absent when restored from a serialized cache). */
+  node?: Node;
+  /** CFI steps of the source element. */
+  steps?: CfiStep[];
   /** Full-page images (cover pages, plates) get their own page. */
   fullPage: boolean;
 }
@@ -115,13 +123,48 @@ interface Ctx {
 export interface HtmlToBlocksOptions {
   /** Archive path of the chapter (to resolve image/link hrefs). */
   href: string;
-  /** Default paragraph spacing in em (applied as margin-bottom to plain <p>). */
+  /** Default paragraph spacing in em (margin above and below plain <p>, collapsed). */
   paragraphSpacing?: number;
+  /**
+   * The book's stylesheets for this chapter. Matched declarations are applied before
+   * the element's own `style=""` (reader defaults < book CSS < inline style), after
+   * `readerDeclarations` removes what the reader controls (colours, fonts, page margins).
+   */
+  styles?: StyleResolver | null;
 }
 
 export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): ChapterContent {
   const { href } = options;
   const paragraphSpacing = options.paragraphSpacing ?? 0.5;
+  const paths = new PathMemo();
+  const styles = options.styles ?? null;
+  /** Book CSS + inline style of an element, parsed together in cascade order. */
+  const styleOf = (el: Element, tag: string, parentScale: number): InlineCss | null => {
+    const inline = el.getAttribute('style') ?? '';
+    let book = '';
+    if (styles) {
+      const matched = styles.declarationsFor(el);
+      if (matched) {
+        // memoized per resolver: chapters sharing a stylesheet share the work
+        const key = `r|${tag === 'body' || tag === 'html' ? 'root' : ''}|${matched}`;
+        book = styles.memo.get(key) as string | undefined ?? '';
+        if (!styles.memo.has(key)) {
+          book = readerDeclarations(matched, tag);
+          styles.memo.set(key, book);
+        }
+      }
+    }
+    if (!book && !inline) return null;
+    const decls = book && inline ? `${book};${inline}` : book || inline;
+    if (!styles || inline) return parseInlineStyle(decls, parentScale);
+    const key = `p|${parentScale}|${decls}`;
+    let parsed = styles.memo.get(key) as InlineCss | undefined;
+    if (!parsed) {
+      parsed = parseInlineStyle(decls, parentScale);
+      styles.memo.set(key, parsed);
+    }
+    return parsed;
+  };
   const blocks: Block[] = [];
   const anchors = new Map<string, { block: number; index: number }>();
   let pendingMarginTop = 0;
@@ -260,7 +303,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     }
     if (transform === 'capitalize') text = text.replace(/(^|\s)(\p{L})/gu, (_m, s: string, c: string) => s + c.toUpperCase());
     if (!text) return;
-    appendRun(block, { text, style: ctx.run, href: ctx.href, node, offsets });
+    appendRun(block, { text, style: ctx.run, href: ctx.href, node, steps: paths.path(node), offsets });
   };
 
   const addImage = (el: Element, src: string, ctx: Ctx) => {
@@ -278,6 +321,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       width: num(el.getAttribute('width')),
       height: num(el.getAttribute('height')),
       node: el,
+      steps: paths.path(el),
       marginTop: Math.max(ctx.block.marginTop, 0.4),
       marginBottom: 0.4,
       marginLeft: ctx.block.marginLeft,
@@ -305,7 +349,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       const type = epubType(el);
       if (/\bpagebreak\b/.test(type) && !el.textContent?.trim()) continue;
 
-      const css = el.getAttribute('style') ? parseInlineStyle(el.getAttribute('style')!, ctx.run.fontScale) : null;
+      const css = styleOf(el, tag, ctx.run.fontScale);
       if (css?.display === 'none') continue;
 
       // ---- images ------------------------------------------------------
@@ -378,8 +422,9 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       const defaults = blockDefaults(tag);
       const blockStyle: BlockStyle = {
         ...ctx.block,
-        // margins/indent are not inherited
-        marginTop: 0,
+        // margins/indent are not inherited. Paragraphs get spacing above and below
+        // (collapsed like CSS), so a <p> after a <div>/heading is still set apart.
+        marginTop: tag === 'p' ? paragraphSpacing : 0,
         marginBottom: tag === 'p' ? paragraphSpacing : 0,
         indent: 0,
         pageBreakBefore: false,
@@ -461,8 +506,15 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
   const body = bodyOf(doc);
   if (body) {
     const rootCtx: Ctx = { run: DEFAULT_RUN_STYLE, block: baseBlock, tag: 'p' };
-    const css = body.getAttribute('style') ? parseInlineStyle(body.getAttribute('style')!) : null;
-    if (css?.block.align) rootCtx.block = { ...baseBlock, align: css.block.align };
+    // html and body styles are inherited by everything (alignment, font size, style…)
+    const html = body.parentNode && (body.parentNode as Node).nodeType === ELEMENT_NODE ? (body.parentNode as Element) : null;
+    for (const el of [html, body]) {
+      if (!el) continue;
+      const css = styleOf(el, localName(el), rootCtx.run.fontScale);
+      if (!css) continue;
+      rootCtx.run = mergeRun(rootCtx.run, css.run);
+      if (css.block.align) rootCtx.block = { ...rootCtx.block, align: css.block.align };
+    }
     walk(body, rootCtx);
     flush();
   }
@@ -495,7 +547,7 @@ export function blockText(block: TextBlock): string {
  * Falls back to the nearest run that has a source node.
  */
 export function domPositionAt(block: Block, charIndex: number): { node: Node; offset?: number } | undefined {
-  if (block.kind !== 'text') return block.kind === 'image' ? { node: block.node } : undefined;
+  if (block.kind !== 'text') return block.kind === 'image' && block.node ? { node: block.node } : undefined;
   let pos = 0;
   let fallback: { node: Node; offset?: number } | undefined;
   for (const run of block.runs) {
@@ -517,17 +569,82 @@ function firstNode(block: TextBlock): { node: Node; offset?: number } | undefine
   return r?.node ? { node: r.node, offset: r.offsets?.[0] ?? 0 } : undefined;
 }
 
-/** Build a CFI for a character position in a block. */
+/** Like `domPositionAt`, as CFI steps (works without the DOM). */
+export function stepPositionAt(block: Block, charIndex: number): { steps: CfiStep[]; offset?: number } | undefined {
+  if (block.kind !== 'text') return block.kind === 'image' && block.steps ? { steps: block.steps } : undefined;
+  let pos = 0;
+  let fallback: { steps: CfiStep[]; offset?: number } | undefined;
+  for (const run of block.runs) {
+    const end = pos + run.text.length;
+    if (run.steps && run.offsets) {
+      if (charIndex < end) {
+        const local = Math.max(0, charIndex - pos);
+        return { steps: run.steps, offset: run.offsets[local] ?? 0 };
+      }
+      fallback = { steps: run.steps, offset: run.offsets[run.offsets.length - 1] ?? 0 };
+    }
+    pos = end;
+  }
+  if (fallback) return fallback;
+  const r = block.runs.find((x) => x.steps);
+  return r?.steps ? { steps: r.steps, offset: r.offsets?.[0] ?? 0 } : undefined;
+}
+
+/** CFI of a character in a block (from precomputed steps when available). */
 export function cfiAt(block: Block, charIndex: number, cfiBase: string): string | undefined {
+  const sp = stepPositionAt(block, charIndex);
+  if (sp) return EpubCFI.fromSteps(sp.steps, cfiBase, sp.offset ?? null).toString();
   const pos = domPositionAt(block, charIndex);
   if (!pos) return undefined;
   return EpubCFI.fromNode(pos.node, cfiBase, pos.offset ?? null).toString();
 }
 
 /**
- * Inverse of `cfiAt`: find the block + char index for a DOM node/offset.
- * For element nodes, returns the first block whose content lies inside that element.
+ * Like `locateDomPosition`, from a CFI's steps and offset instead of a resolved DOM node
+ * (exact path = same node; path prefix = inside that element; `[id]` fallback).
  */
+export function locateStepPosition(content: ChapterContent, steps: CfiStep[], offset = 0): { block: number; index: number } | undefined {
+  const isEl = steps.length > 0 && steps[steps.length - 1].type === 'element';
+  const exact = (s?: CfiStep[]) => !!s && s.length === steps.length && sameSteps(s, steps);
+  const inside = (s?: CfiStep[]) => !!s && isEl && s.length > steps.length && sameSteps(s, steps, steps.length);
+  for (const block of content.blocks) {
+    if (block.kind === 'image') {
+      if (exact(block.steps) || inside(block.steps)) return { block: block.index, index: 0 };
+      continue;
+    }
+    if (block.kind !== 'text') continue;
+    let pos = 0;
+    for (const run of block.runs) {
+      if (exact(run.steps) || inside(run.steps)) {
+        if (exact(run.steps) && run.offsets) {
+          const idx = run.offsets.findIndex((o) => o >= offset);
+          if (idx !== -1) return { block: block.index, index: pos + idx };
+          pos += run.text.length;
+          continue;
+        }
+        return { block: block.index, index: pos };
+      }
+      pos += run.text.length;
+    }
+  }
+  if (isEl) {
+    const id = steps[steps.length - 1].id;
+    if (id && content.anchors.has(id)) return content.anchors.get(id);
+  }
+  for (let b = content.blocks.length - 1; b >= 0; b--) {
+    const block = content.blocks[b];
+    if (block.kind !== 'text') continue;
+    let pos = 0;
+    let hit: number | undefined;
+    for (const run of block.runs) {
+      if (exact(run.steps)) hit = pos + run.text.length - 1;
+      pos += run.text.length;
+    }
+    if (hit !== undefined) return { block: b, index: Math.max(0, hit) };
+  }
+  return undefined;
+}
+
 export function locateDomPosition(
   content: ChapterContent,
   node: Node,
@@ -536,7 +653,7 @@ export function locateDomPosition(
   const isEl = node.nodeType === ELEMENT_NODE;
   for (const block of content.blocks) {
     if (block.kind === 'image') {
-      if (block.node === node || (isEl && contains(node, block.node))) return { block: block.index, index: 0 };
+      if (block.node && (block.node === node || (isEl && contains(node, block.node)))) return { block: block.index, index: 0 };
       continue;
     }
     if (block.kind !== 'text') continue;

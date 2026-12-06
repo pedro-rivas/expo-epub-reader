@@ -1,58 +1,59 @@
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  PanResponder,
-  StyleSheet,
-  View,
-  type GestureResponderEvent,
-  type LayoutChangeEvent,
-  type PanResponderGestureState,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
-import { Canvas, Image as SkiaImage, Picture, type SkTypefaceFontProvider } from 'react-native-skia';
+/**
+ * <EpubReader>: owns the ReaderEngine, the reading-position anchor (a CFI) and
+ * navigation, and renders either the paginated or the continuous scrolled view.
+ * Switching `flow` keeps the reading position: the anchor CFI is resolved in the new
+ * view, and positions produced by restores never move the anchor (no drift).
+ */
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import type { SkTypefaceFontProvider } from 'react-native-skia';
 
-import { resolveExperiments, type ExperimentFlags } from '../experiments';
-import { now, type MetricListener } from '../perf';
-import { ReaderEngine, type ReaderLocation } from './engine';
+import { PagedView } from './PagedView';
+import { PagedViewReanimated, pagerUiThreadAvailable } from './PagedViewReanimated';
+import { ScrolledView } from './ScrolledView';
+import { ReaderEngine, type ReaderLocation, type ResolvedTarget } from './engine';
+import type { Jump, ViewHandle, ViewProps } from './viewTypes';
 import type { Book } from '../core/book';
 import { isAbsoluteUrl } from '../core/utils/path';
+import { resolveExperiments, type ExperimentFlags } from '../experiments';
 import { mergeTheme, type ReaderTheme } from '../layout/theme';
+import { now, type MetricListener } from '../perf';
+
+export type ReaderFlow = 'paginated' | 'scrolled';
 
 export interface EpubReaderProps {
   book: Book;
+  /** 'paginated' (default): pages you swipe/tap through; 'scrolled': one continuous vertical column. */
+  flow?: ReaderFlow;
   theme?: Partial<ReaderTheme>;
+  /**
+   * Apply the book's own stylesheets (default true): heading alignment, indents,
+   * margins, font sizes and styles. Colours, font families and page margins always
+   * follow `theme`.
+   */
+  publisherStyles?: boolean;
   /** Custom fonts (e.g. from Skia's `useFonts`). System fonts are used as fallback. */
   fontProvider?: SkTypefaceFontProvider | null;
   /** CFI, href (with optional #fragment) or spine index to open at. */
   initialLocation?: string | number;
   onLocationChange?: (location: ReaderLocation) => void;
-  /** Tap in the middle zone of the page (typically toggles reader chrome). */
+  /** Tap outside links (paginated: middle zone; scrolled: anywhere). Typically toggles chrome. */
   onPress?: () => void;
   /** External link tapped (http:, mailto:, …). Internal links navigate automatically. */
   onLinkPress?: (href: string) => void;
   onReady?: () => void;
   onError?: (error: Error) => void;
-  /** Timing metrics for each pipeline stage (parse, blocks, images, typeset, paginate, picture). */
+  /** Timing metrics for each pipeline stage (parse, blocks, images, typeset, paginate, picture, tile…). */
   onMetric?: MetricListener;
   /** Performance experiments (benchmarking only; see src/experiments.ts). */
   experimental?: Partial<ExperimentFlags>;
-  /** Fraction of the width used by the left/right tap-to-turn zones (default 0.28). */
+  /** Paginated flow: fraction of the width used by the left/right tap-to-turn zones (default 0.28). */
   tapZoneWidth?: number;
   style?: StyleProp<ViewStyle>;
 }
 
 export interface EpubReaderRef {
+  /** Paginated: next page. Scrolled: scroll down one screen. */
   next(): void;
   prev(): void;
   /** Go to a CFI, href (`OEBPS/ch2.xhtml#sec`), `#idref` or spine index. */
@@ -60,22 +61,20 @@ export interface EpubReaderRef {
   getLocation(): ReaderLocation | undefined;
 }
 
-interface Pos {
-  section: number;
-  /** -1 = last page of the section (resolved once laid out). */
-  page: number;
-}
-
+const isCfi = (t: unknown): t is string => typeof t === 'string' && t.startsWith('epubcfi(');
 
 export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function EpubReader(props, ref) {
   const { book, fontProvider, initialLocation, tapZoneWidth = 0.28, style } = props;
-  const renderStart = now();
+  const publisherStyles = props.publisherStyles !== false;
+  const flow: ReaderFlow = props.flow ?? 'paginated';
   const theme = useMemo(() => mergeTheme(props.theme), [props.theme]);
 
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [pos, setPos] = useState<Pos | null>(null);
-  const [, setVersion] = useState(0);
-  const bump = useCallback(() => setVersion((v) => v + 1), []);
+  const [version, setVersion] = useState(0);
+  const [jump, setJump] = useState<Jump | null>(null);
+  const [activeFlow, setActiveFlow] = useState<ReaderFlow>(flow);
+  const jumpId = useRef(0);
+  const viewRef = useRef<ViewHandle>(null);
 
   const callbacks = useRef(props);
   callbacks.current = props;
@@ -90,16 +89,15 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const engineBook = useRef<Book | null>(null);
   if (size && (!engineRef.current || engineBook.current !== book)) {
     engineRef.current?.dispose();
-    engineRef.current = new ReaderEngine(book, { theme, width: size.width, height: size.height, fontProvider, onMetric, experiments });
+    engineRef.current = new ReaderEngine(book, { theme, width: size.width, height: size.height, fontProvider, onMetric, experiments, publisherStyles });
     engineBook.current = book;
   }
   const engine = engineRef.current;
   useEffect(() => () => engineRef.current?.dispose(), []);
 
-  /** CFI of the reading position; survives relayouts unchanged. */
+  /** CFI of the reading position. Only user navigation moves it; restores don't. */
   const lastCfi = useRef<string | undefined>(undefined);
-  /** Position object produced by a relayout/CFI restore (must not overwrite lastCfi). */
-  const anchoredPos = useRef<Pos | null>(null);
+  /** Newest restore wins (theme changes and mode switches can overlap). */
   const restoreToken = useRef(0);
   const lastReported = useRef<string | undefined>(undefined);
   const readyFired = useRef(false);
@@ -109,30 +107,28 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     callbacks.current.onError?.(e instanceof Error ? e : new Error(String(e)));
   }, []);
 
+  const go = useCallback((target: ResolvedTarget, anchored: boolean) => {
+    setJump({ id: ++jumpId.current, target, anchored });
+  }, []);
+
   // ---- theme / size changes: re-layout and keep the reading position ------------
   useEffect(() => {
     if (!engine || !size) return;
-    const changed = engine.setOptions({ theme, width: size.width, height: size.height, fontProvider, onMetric, experiments });
-    if (changed && lastCfi.current) {
-      const cfi = lastCfi.current;
-      // Several quick theme changes can race; only the newest restore may apply,
-      // otherwise a page index computed for an older layout wins.
-      const token = ++restoreToken.current;
-      engine
-        .resolve(cfi)
-        .then((t) => {
-          if (!t || token !== restoreToken.current) return;
-          // Keep `lastCfi` pointing at the original reading position: the restored
-          // page starts earlier, and repeated relayouts must not drift backwards.
-          const restored = { section: t.section, page: t.page };
-          anchoredPos.current = restored;
-          setPos(restored);
-        })
-        .catch(reportError);
-    } else if (changed) {
-      bump();
+    const changed = engine.setOptions({ theme, width: size.width, height: size.height, fontProvider, onMetric, experiments, publisherStyles });
+    if (!changed) return;
+    const cfi = lastCfi.current;
+    if (!cfi) {
+      setVersion((v) => v + 1);
+      return;
     }
-  }, [engine, theme, size, fontProvider, onMetric, experiments, bump, reportError]);
+    const token = ++restoreToken.current;
+    engine
+      .resolve(cfi)
+      .then((t) => {
+        if (t && token === restoreToken.current) go(t, true);
+      })
+      .catch(reportError);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, go, reportError]);
 
   // ---- initial location -------------------------------------------------------------
   const initialisedFor = useRef<Book | null>(null);
@@ -140,130 +136,60 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     if (!engine || initialisedFor.current === book) return;
     // first mount, or a different book passed to the same reader
     initialisedFor.current = book;
-    lastCfi.current = undefined;
-    anchoredPos.current = null;
+    lastCfi.current = isCfi(initialLocation) ? initialLocation : undefined;
     lastReported.current = undefined;
     readyFired.current = false;
-    const first = book.spine.first()?.index ?? 0;
+    const first: ResolvedTarget = { section: book.spine.first()?.index ?? 0, page: 0, pos: { block: 0, index: 0 } };
     if (initialLocation === undefined) {
-      setPos({ section: first, page: 0 });
+      go(first, false);
       return;
     }
     engine
       .resolve(initialLocation)
-      .then((t) => {
-        const next = t ? { section: t.section, page: t.page } : { section: first, page: 0 };
-        if (t && typeof initialLocation === 'string' && initialLocation.startsWith('epubcfi(')) {
-          lastCfi.current = initialLocation;
-          anchoredPos.current = next;
-        }
-        setPos(next);
-      })
+      .then((t) => go(t ?? first, !!t && isCfi(initialLocation)))
       .catch((e) => {
         reportError(e);
-        setPos({ section: first, page: 0 });
+        go(first, false);
       });
-  }, [engine, book, initialLocation, reportError]);
+  }, [engine, book, initialLocation, go, reportError]);
 
-  // ---- load current section, resolve "last page", prefetch neighbours -------------
+  // ---- flow switch: resolve the anchor in the new view ------------------------------
   useEffect(() => {
-    if (!engine || !pos) return;
-    let cancelled = false;
+    if (flow === activeFlow) return;
+    const cfi = lastCfi.current;
+    const token = ++restoreToken.current;
+    lastReported.current = undefined; // page numbers differ per flow: always re-emit the location
+    if (!engine || !cfi) {
+      setActiveFlow(flow);
+      return;
+    }
     engine
-      .layout(pos.section)
-      .then((layout) => {
-        if (cancelled) return;
-        if (pos.page < 0 || pos.page >= layout.pageCount) {
-          setPos({ section: pos.section, page: layout.pageCount - 1 });
-          return;
-        }
-        bump();
-        const loc = engine.location(pos.section, pos.page);
-        if (loc) {
-          if (anchoredPos.current !== pos) lastCfi.current = loc.cfi;
-          const key = `${loc.sectionIndex}:${loc.page}:${loc.totalPagesInSection}`;
-          if (key !== lastReported.current) {
-            lastReported.current = key;
-            callbacks.current.onLocationChange?.(loc);
-          }
-        }
-        if (!readyFired.current) {
-          readyFired.current = true;
-          onMetric({ name: 'firstPage', section: pos.section, ms: now() - mountedAt.current });
-          callbacks.current.onReady?.();
-        }
-        // prefetch neighbours so page turns across chapters are instant
-        const flags = engine.experiments;
-        const nearEnd = flags.prefetchPolicy === 'nearEnd';
-        const next = engine.nextLinear(pos.section);
-        const prev = engine.prevLinear(pos.section);
-        if (next !== undefined && (!nearEnd || pos.page >= layout.pageCount - 3)) engine.layout(next).then(bump, () => {});
-        if (prev !== undefined && (!nearEnd || pos.page <= 2)) engine.layout(prev).then(bump, () => {});
-        if (flags.prerecord > 0) {
-          const { section, page } = pos;
-          setTimeout(() => {
-            if (!cancelled) engine.prerecord(section, page, flags.prerecord);
-          }, 0);
-        }
+      .resolve(cfi)
+      .then((t) => {
+        if (token !== restoreToken.current) return;
+        setActiveFlow(flow);
+        if (t) go(t, true);
       })
       .catch(reportError);
-    return () => {
-      cancelled = true;
-    };
-  }, [engine, pos, bump, reportError]);
+  }, [flow, activeFlow, engine, go, reportError]);
 
-  // ---- neighbour positions ----------------------------------------------------------
-  const neighbour = useCallback(
-    (from: Pos | null, dir: 1 | -1): Pos | null => {
-      if (!engine || !from) return null;
-      const layout = engine.peekLayout(from.section);
-      if (!layout) return null;
-      const page = from.page + dir;
-      if (page >= 0 && page < layout.pageCount) return { section: from.section, page };
-      const s = dir === 1 ? engine.nextLinear(from.section) : engine.prevLinear(from.section);
-      if (s === undefined) return null;
-      if (dir === 1) return { section: s, page: 0 };
-      const prevLayout = engine.peekLayout(s);
-      return { section: s, page: prevLayout ? prevLayout.pageCount - 1 : -1 };
+  // ---- callbacks shared by both views -----------------------------------------------
+  const report = useCallback((loc: ReaderLocation, anchored: boolean) => {
+    if (!anchored) lastCfi.current = loc.cfi;
+    const key = `${loc.cfi}|${loc.page}|${loc.totalPagesInSection}`;
+    if (key === lastReported.current) return;
+    lastReported.current = key;
+    callbacks.current.onLocationChange?.(loc);
+  }, []);
+
+  const ready = useCallback(
+    (section: number) => {
+      if (readyFired.current) return;
+      readyFired.current = true;
+      onMetric({ name: 'firstPage', section, ms: now() - mountedAt.current });
+      callbacks.current.onReady?.();
     },
-    [engine],
-  );
-
-  // ---- pager animation ----------------------------------------------------------------
-  const translateX = useRef(new Animated.Value(0)).current;
-  const pendingReset = useRef(false);
-  /** Rotates by ±1 on each page turn; see slot keys in render. */
-  const slotBase = useRef(0);
-  const animating = useRef(false);
-  const posRef = useRef(pos);
-  posRef.current = pos;
-  const sizeRef = useRef(size);
-  sizeRef.current = size;
-
-  useLayoutEffect(() => {
-    if (pendingReset.current) {
-      pendingReset.current = false;
-      translateX.setValue(0);
-    }
-  }, [pos, translateX]);
-
-  const turn = useCallback(
-    (dir: 1 | -1) => {
-      const w = sizeRef.current?.width ?? 0;
-      const target = neighbour(posRef.current, dir);
-      if (!target || animating.current) {
-        Animated.spring(translateX, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
-        return;
-      }
-      animating.current = true;
-      Animated.timing(translateX, { toValue: -dir * w, duration: 220, useNativeDriver: true }).start(() => {
-        animating.current = false;
-        pendingReset.current = true;
-        slotBase.current += dir;
-        setPos(target);
-      });
-    },
-    [neighbour, translateX],
+    [onMetric],
   );
 
   const display = useCallback(
@@ -272,83 +198,36 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       try {
         const t = await engine.resolve(target);
         if (!t) return false;
-        const next = { section: t.section, page: t.page };
-        if (typeof target === 'string' && target.startsWith('epubcfi(')) {
-          // remember the exact CFI (not just the page start) as the reading position
-          lastCfi.current = target;
-          anchoredPos.current = next;
-        }
-        setPos(next);
+        ++restoreToken.current; // a user jump supersedes pending restores
+        if (isCfi(target)) lastCfi.current = target; // remember the exact CFI, not just the page start
+        go(t, isCfi(target));
         return true;
       } catch (e) {
         reportError(e);
         return false;
       }
     },
-    [engine, reportError],
+    [engine, go, reportError],
   );
+
+  const onLink = useCallback(
+    (href: string) => {
+      if (isAbsoluteUrl(href)) callbacks.current.onLinkPress?.(href);
+      else display(href);
+    },
+    [display],
+  );
+  const onPress = useCallback(() => callbacks.current.onPress?.(), []);
 
   useImperativeHandle(
     ref,
     () => ({
-      next: () => turn(1),
-      prev: () => turn(-1),
+      next: () => viewRef.current?.next(),
+      prev: () => viewRef.current?.prev(),
       display,
-      getLocation: () => (engine && pos ? engine.location(pos.section, pos.page) : undefined),
+      getLocation: () => viewRef.current?.getLocation(),
     }),
-    [turn, display, engine, pos],
-  );
-
-  // ---- gestures -----------------------------------------------------------------------
-  const handleTap = useCallback(
-    (x: number, y: number) => {
-      const w = sizeRef.current?.width ?? 0;
-      const p = posRef.current;
-      if (!engine || !p) return;
-      const layout = engine.peekLayout(p.section);
-      const hit = layout?.hitTest(p.page, x, y);
-      if (hit?.href) {
-        if (isAbsoluteUrl(hit.href)) callbacks.current.onLinkPress?.(hit.href);
-        else display(hit.href);
-        return;
-      }
-      if (x < w * tapZoneWidth) turn(-1);
-      else if (x > w * (1 - tapZoneWidth)) turn(1);
-      else callbacks.current.onPress?.();
-    },
-    [engine, display, turn, tapZoneWidth],
-  );
-
-  const handleTapRef = useRef(handleTap);
-  handleTapRef.current = handleTap;
-  const turnRef = useRef(turn);
-  turnRef.current = turn;
-
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderMove: (_e, g) => {
-          if (!animating.current) translateX.setValue(g.dx);
-        },
-        onPanResponderRelease: (e: GestureResponderEvent, g: PanResponderGestureState) => {
-          const w = sizeRef.current?.width ?? 1;
-          if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) {
-            translateX.setValue(0);
-            handleTapRef.current(e.nativeEvent.locationX, e.nativeEvent.locationY);
-            return;
-          }
-          if (g.dx < -w * 0.18 || g.vx < -0.35) turnRef.current(1);
-          else if (g.dx > w * 0.18 || g.vx > 0.35) turnRef.current(-1);
-          else Animated.spring(translateX, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
-        },
-        onPanResponderTerminate: () => {
-          Animated.spring(translateX, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
-        },
-      }),
-    [translateX],
+    [display],
   );
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
@@ -356,52 +235,37 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     setSize((s) => (s && Math.abs(s.width - width) < 1 && Math.abs(s.height - height) < 1 ? s : { width, height }));
   }, []);
 
-  // Render + commit duration (works in production, unlike React.Profiler).
-  useLayoutEffect(() => {
-    if (callbacks.current.onMetric) {
-      onMetric({ name: 'commit', section: posRef.current?.section ?? -1, ms: now() - renderStart });
-    }
-  });
-
-  // ---- render -----------------------------------------------------------------------
-  const prevPos = neighbour(pos, -1);
-  const nextPos = neighbour(pos, 1);
-  // Keys rotate with page turns, so the three native canvases are reused: a turn moves
-  // two of them and gives the third a new picture instead of mounting a new view.
-  const slotKey = (offset: number) => `slot-${(((slotBase.current + offset) % 3) + 3) % 3}`;
-  const slots: { key: string; pos: Pos | null; offset: number }[] = [
-    { key: slotKey(-1), pos: prevPos, offset: -1 },
-    { key: slotKey(0), pos, offset: 0 },
-    { key: slotKey(1), pos: nextPos, offset: 1 },
-  ];
-  const currentReady = !!(engine && pos && pos.page >= 0 && engine.peekLayout(pos.section));
+  const viewProps: ViewProps | null =
+    size && engine
+      ? {
+          engine,
+          theme,
+          width: size.width,
+          height: size.height,
+          version,
+          jump,
+          report,
+          ready,
+          onPress,
+          onLink,
+          onError: reportError,
+          onMetric,
+          tapZoneWidth,
+        }
+      : null;
 
   return (
     <View style={[styles.root, { backgroundColor: theme.backgroundColor }, style]} onLayout={onLayout}>
-      {size && engine ? (
-        <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX }] }]} {...responder.panHandlers}>
-          {slots.map((slot) => {
-            const drawable = slot.pos && slot.pos.page >= 0 ? engine.page(slot.pos.section, slot.pos.page) : undefined;
-            return (
-              <View
-                key={slot.key}
-                style={[styles.page, { width: size.width, height: size.height, left: slot.offset * size.width, backgroundColor: theme.backgroundColor }]}
-              >
-                <Canvas style={{ width: size.width, height: size.height }} pointerEvents="none">
-                  {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
-                  {drawable?.image ? (
-                    <SkiaImage image={drawable.image} x={0} y={0} width={size.width} height={size.height} fit="fill" />
-                  ) : null}
-                </Canvas>
-              </View>
-            );
-          })}
-        </Animated.View>
-      ) : null}
-      {!currentReady ? (
-        <View style={styles.loading} pointerEvents="none">
-          <ActivityIndicator color={theme.mutedColor} />
-        </View>
+      {viewProps ? (
+        activeFlow === 'scrolled' ? (
+          <ScrolledView ref={viewRef} {...viewProps} />
+        ) : (
+          experiments.pager === 'reanimated' && pagerUiThreadAvailable() ? (
+            <PagedViewReanimated ref={viewRef} {...viewProps} />
+          ) : (
+            <PagedView ref={viewRef} {...viewProps} />
+          )
+        )
       ) : null}
     </View>
   );
@@ -409,6 +273,4 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
 
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
-  page: { position: 'absolute', top: 0 },
-  loading: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
 });

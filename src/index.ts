@@ -19,6 +19,7 @@ export type { ReaderMargins, ReaderTheme } from './layout/theme';
 export { downloadEpub, loadBytes, openEpub, readFileBytes } from './loaders';
 export type { EpubSource } from './loaders';
 export { ReaderEngine } from './react/engine';
+export { clearContentCache, DEFAULT_CONTENT_CACHE_BYTES, setContentCacheLimit } from './react/contentStore';
 export type { ReaderLocation, ResolvedTarget } from './react/engine';
 export { EpubReader } from './react/EpubReader';
 export type { EpubReaderProps, EpubReaderRef } from './react/EpubReader';

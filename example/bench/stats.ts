@@ -64,6 +64,36 @@ export function frameMonitor() {
   };
 }
 
+/**
+ * Long-task monitor: a timer that should fire every `intervalMs`; any extra delay is
+ * time the JS thread was blocked by one task (layout, parsing…). Unlike frame intervals
+ * this sees blocking even when nothing is animating.
+ */
+export function taskMonitor(intervalMs = 10) {
+  const gaps: number[] = [];
+  let running = true;
+  let last = performance.now();
+  const tick = () => {
+    const t = performance.now();
+    gaps.push(Math.max(0, t - last - intervalMs));
+    last = t;
+    if (running) setTimeout(tick, intervalMs);
+  };
+  setTimeout(tick, intervalMs);
+  return {
+    stop() {
+      running = false;
+      return {
+        max: gaps.length ? Math.max(...gaps) : 0,
+        p99: quantile(gaps, 0.99),
+        over16: gaps.filter((g) => g > 16).length,
+        over50: gaps.filter((g) => g > 50).length,
+        blockedMs: gaps.reduce((a, g) => a + (g > 16 ? g : 0), 0),
+      };
+    },
+  };
+}
+
 const CAL_TEXT = Array.from({ length: 4000 }, (_, i) => `calibration-${i}-${(i * 2654435761) % 997}`).join('|');
 
 /**

@@ -12,6 +12,7 @@ import { Archive, type ResourceProvider } from './archive';
 import { CONTAINER_PATH, Container } from './container';
 import { DISPLAY_OPTIONS_PATH, DisplayOptions } from './displayoptions';
 import { EpubCFI } from './epubcfi';
+import { EpubError } from './errors';
 import { Navigation } from './navigation';
 import { Packaging, type ManifestItem, type Metadata } from './packaging';
 import { PageList } from './pagelist';
@@ -31,6 +32,9 @@ export interface BookOpenOptions {
   /** Performance experiments (archive index, XHTML parser). */
   experiments?: Partial<ExperimentFlags>;
 }
+
+const ENCRYPTION_PATH = 'META-INF/encryption.xml';
+const FONT_OBFUSCATION = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']);
 
 export class Book {
   readonly container = new Container();
@@ -90,16 +94,18 @@ export class Book {
     if (!this.resources.has(CONTAINER_PATH)) {
       // Not a valid OCF container – try to find an OPF anywhere (some broken zips).
       const opf = this.resources.list().find((p) => p.toLowerCase().endsWith('.opf'));
-      if (!opf) throw new Error('Invalid EPUB: META-INF/container.xml not found');
+      if (!opf) throw new EpubError('INVALID_CONTAINER', 'Invalid EPUB: META-INF/container.xml not found');
       this.packagePath = opf;
     } else {
-      this.container.parse(await this.loadXml(CONTAINER_PATH, 'application/xml'));
+      this.container.parse(await this.loadRequiredXml(CONTAINER_PATH, 'INVALID_CONTAINER'));
       this.packagePath = this.container.packagePath;
     }
+    const drm = await this.detectDrm();
+    if (drm) throw new EpubError('DRM_PROTECTED', `This book is protected by ${drm} and can't be opened`);
     const slash = this.packagePath.lastIndexOf('/');
     this.packageDir = slash === -1 ? '' : this.packagePath.slice(0, slash);
 
-    this.packaging.parse(await this.loadXml(this.packagePath, 'application/xml'));
+    this.packaging.parse(await this.loadRequiredXml(this.packagePath, 'INVALID_PACKAGE'));
     this.spine.unpack(this.packaging, this.packageDir, (section) => this.loadSection(section));
     this.cover = this.packaging.coverPath ? this.resolve(this.packaging.coverPath) : '';
     this.emit('opf', -1, now() - tOpf, { spine: this.spine.length });
@@ -117,6 +123,41 @@ export class Book {
       }
     }
     this.isOpen = true;
+  }
+
+  /** Parse a file the book can't open without; missing or malformed → EpubError(code). */
+  private async loadRequiredXml(path: string, code: 'INVALID_CONTAINER' | 'INVALID_PACKAGE'): Promise<Document> {
+    if (!this.resources.has(path)) throw new EpubError(code, `Invalid EPUB: ${path} not found`);
+    try {
+      return await this.loadXml(path, 'application/xml');
+    } catch (e) {
+      throw new EpubError(code, `Invalid EPUB: ${path} is not well-formed XML`, { cause: e });
+    }
+  }
+
+  /**
+   * Name of the DRM scheme encrypting the book's content, or null. Font obfuscation
+   * (IDPF / Adobe) also lives in encryption.xml but isn't DRM: those books open normally.
+   */
+  private async detectDrm(): Promise<string | null> {
+    const scheme = this.resources.has('META-INF/license.lcpl')
+      ? 'Readium LCP'
+      : this.resources.has('META-INF/rights.xml')
+        ? 'Adobe DRM'
+        : 'DRM';
+    if (!this.resources.has(ENCRYPTION_PATH)) return null; // nothing is encrypted
+    let doc: Document;
+    try {
+      doc = await this.loadXml(ENCRYPTION_PATH, 'application/xml');
+    } catch {
+      return null; // unreadable encryption.xml: let the content decide
+    }
+    const methods = doc.getElementsByTagNameNS('*', 'EncryptionMethod');
+    for (let i = 0; i < methods.length; i++) {
+      const algorithm = methods[i].getAttribute('Algorithm') ?? '';
+      if (!FONT_OBFUSCATION.has(algorithm)) return scheme;
+    }
+    return null;
   }
 
   private async loadNavigation(): Promise<void> {

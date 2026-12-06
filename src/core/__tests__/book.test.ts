@@ -1,5 +1,9 @@
+import { strToU8, unzipSync, zipSync } from 'fflate';
+
 import { makeEpub } from '../__fixtures__/makeEpub';
+import { ResourceNotFoundError } from '../archive';
 import { Book } from '../book';
+import { EpubError, isEpubError } from '../errors';
 import { resolve, resolveFrom, normalize, relative } from '../utils/path';
 import { bodyOf, cleanText, parseXml } from '../utils/xml';
 
@@ -133,7 +137,74 @@ describe('parseXml fallback', () => {
 });
 
 describe('Book errors', () => {
+  const base = () => unzipSync(makeEpub({ version: '3.0', withNav: true }));
+  const open = (files: Record<string, Uint8Array>) => Book.open(zipSync(files));
+  const code = (p: Promise<unknown>) =>
+    p.then(
+      () => 'opened',
+      (e) => (e instanceof EpubError ? e.code : `not an EpubError: ${String(e)}`),
+    );
+
   it('rejects non-epub data', async () => {
-    await expect(Book.open(new Uint8Array([1, 2, 3, 4]))).rejects.toThrow();
+    expect(await code(Book.open(new Uint8Array([1, 2, 3, 4])))).toBe('INVALID_ARCHIVE');
+    expect(await code(Book.open(new Uint8Array([1, 2, 3, 4]), { experiments: { archiveIndex: 'centralDir' } }))).toBe(
+      'INVALID_ARCHIVE',
+    );
+  });
+
+  it('reports a missing container or package', async () => {
+    const noContainer = base();
+    delete noContainer['META-INF/container.xml'];
+    for (const k of Object.keys(noContainer)) if (k.endsWith('.opf')) delete noContainer[k];
+    expect(await code(open(noContainer))).toBe('INVALID_CONTAINER');
+
+    const badContainer = { ...base(), 'META-INF/container.xml': strToU8('<container><rootfiles/></container>') };
+    expect(await code(open(badContainer))).toBe('INVALID_CONTAINER');
+
+    const noOpf = base();
+    for (const k of Object.keys(noOpf)) if (k.endsWith('.opf')) delete noOpf[k];
+    expect(await code(open(noOpf))).toBe('INVALID_PACKAGE');
+
+    const badOpf = base();
+    for (const k of Object.keys(badOpf)) if (k.endsWith('.opf')) badOpf[k] = strToU8('<package><metadata/></package>');
+    expect(await code(open(badOpf))).toBe('INVALID_PACKAGE');
+  });
+
+  const encryption = (algorithm: string) =>
+    strToU8(`<?xml version="1.0"?>
+<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+  <enc:EncryptedData><enc:EncryptionMethod Algorithm="${algorithm}"/>
+    <enc:CipherData><enc:CipherReference URI="OEBPS/Text/ch1.xhtml"/></enc:CipherData></enc:EncryptedData>
+</encryption>`);
+
+  it('rejects DRM-encrypted content, naming the scheme', async () => {
+    const adept = {
+      ...base(),
+      'META-INF/encryption.xml': encryption('http://www.w3.org/2001/04/xmlenc#aes128-cbc'),
+      'META-INF/rights.xml': strToU8('<rights/>'),
+    };
+    const err = await open(adept).catch((e) => e);
+    expect(isEpubError(err, 'DRM_PROTECTED')).toBe(true);
+    expect(err.message).toContain('Adobe');
+
+    const lcp = {
+      ...base(),
+      'META-INF/encryption.xml': encryption('http://www.w3.org/2001/04/xmlenc#aes256-cbc'),
+      'META-INF/license.lcpl': strToU8('{}'),
+    };
+    expect(await code(open(lcp))).toBe('DRM_PROTECTED');
+  });
+
+  it('opens books whose only encryption is font obfuscation', async () => {
+    for (const alg of ['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']) {
+      expect(await code(open({ ...base(), 'META-INF/encryption.xml': encryption(alg) }))).toBe('opened');
+    }
+  });
+
+  it('keeps ResourceNotFoundError an EpubError', async () => {
+    const book = await open(base());
+    const err = await book.getText('nope.xhtml').catch((e) => e);
+    expect(err).toBeInstanceOf(ResourceNotFoundError);
+    expect(isEpubError(err, 'RESOURCE_NOT_FOUND')).toBe(true);
   });
 });

@@ -1,0 +1,535 @@
+{
+  "report": {
+    "excluded": {
+      "baseline": "1/1"
+    },
+    "calFloor": 32.69954198598862,
+    "device": "42157EA0-A46F-4720-8565-6528D4BE3554",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 1,
+      "phases": [
+        "coverage"
+      ],
+      "label": "ios-coverage-css"
+    },
+    "baseline": "baseline",
+    "metrics": {
+      "env.calibrationMs": {
+        "baseline": {
+          "med": 32.69954198598862,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.footprintAfter_coverageMB": {
+        "baseline": {
+          "med": 63,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.pages": {
+        "baseline": {
+          "med": 258,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.pages": {
+        "baseline": {
+          "med": 420,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.alice.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.pages": {
+        "baseline": {
+          "med": 1324,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.pages": {
+        "baseline": {
+          "med": 2345,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.crime.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.pages": {
+        "baseline": {
+          "med": 752,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.18pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.clippedBlock": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.clippedLine": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.lineGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pageDup": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pageGap": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.pages": {
+        "baseline": {
+          "med": 1333,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "qa.wuthering.24pt.scroll": {
+        "baseline": {
+          "med": 0,
+          "spread": 0,
+          "n": 1,
+          "delta": null,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "baseline": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T19:57:11.761Z",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "window": {
+      "width": 402,
+      "height": 874,
+      "readerHeight": 694
+    },
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 1,
+      "phases": [
+        "coverage"
+      ],
+      "label": "ios-coverage-css"
+    },
+    "results": {
+      "baseline": {
+        "flags": {},
+        "fingerprint": {},
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "qa.alice.18pt.pages": 258,
+              "qa.alice.18pt.pageGap": 0,
+              "qa.alice.18pt.pageDup": 0,
+              "qa.alice.18pt.clippedLine": 0,
+              "qa.alice.18pt.clippedBlock": 0,
+              "qa.alice.18pt.lineGap": 0,
+              "qa.alice.18pt.scroll": 0,
+              "qa.alice.24pt.pages": 420,
+              "qa.alice.24pt.pageGap": 0,
+              "qa.alice.24pt.pageDup": 0,
+              "qa.alice.24pt.clippedLine": 0,
+              "qa.alice.24pt.clippedBlock": 0,
+              "qa.alice.24pt.lineGap": 0,
+              "qa.alice.24pt.scroll": 0,
+              "qa.wuthering.18pt.pages": 752,
+              "qa.wuthering.18pt.pageGap": 0,
+              "qa.wuthering.18pt.pageDup": 0,
+              "qa.wuthering.18pt.clippedLine": 0,
+              "qa.wuthering.18pt.clippedBlock": 0,
+              "qa.wuthering.18pt.lineGap": 0,
+              "qa.wuthering.18pt.scroll": 0,
+              "qa.wuthering.24pt.pages": 1333,
+              "qa.wuthering.24pt.pageGap": 0,
+              "qa.wuthering.24pt.pageDup": 0,
+              "qa.wuthering.24pt.clippedLine": 0,
+              "qa.wuthering.24pt.clippedBlock": 0,
+              "qa.wuthering.24pt.lineGap": 0,
+              "qa.wuthering.24pt.scroll": 0,
+              "qa.crime.18pt.pages": 1324,
+              "qa.crime.18pt.pageGap": 0,
+              "qa.crime.18pt.pageDup": 0,
+              "qa.crime.18pt.clippedLine": 0,
+              "qa.crime.18pt.clippedBlock": 0,
+              "qa.crime.18pt.lineGap": 0,
+              "qa.crime.18pt.scroll": 0,
+              "qa.crime.24pt.pages": 2345,
+              "qa.crime.24pt.pageGap": 0,
+              "qa.crime.24pt.pageDup": 0,
+              "qa.crime.24pt.clippedLine": 0,
+              "qa.crime.24pt.clippedBlock": 0,
+              "qa.crime.24pt.lineGap": 0,
+              "qa.crime.24pt.scroll": 0,
+              "env.calibrationMs": 32.69954198598862,
+              "native.footprintAfter_coverageMB": 63
+            }
+          }
+        ],
+        "excludedRuns": []
+      }
+    },
+    "qa": [],
+    "qaTotal": 0
+  },
+  "samples": [
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "coverage",
+      "state": "start",
+      "footprintMB": 78
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "coverage",
+      "state": "end",
+      "footprintMB": 65
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "coverage",
+      "state": "start",
+      "footprintMB": 65
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "coverage",
+      "state": "end",
+      "footprintMB": 63
+    }
+  ]
+}

@@ -22,7 +22,7 @@ export interface ReaderTheme {
   /** Color of `<hr>` rules and image placeholders. */
   mutedColor: string;
   margins: ReaderMargins;
-  /** Space after paragraphs, in em. */
+  /** Space above and below paragraphs, in em (collapsed between paragraphs, as in CSS). */
   paragraphSpacing: number;
   /** Alignment for body paragraphs that don't specify one. */
   textAlign: 'start' | 'justify';

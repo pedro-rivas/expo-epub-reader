@@ -1,4 +1,5 @@
 /** Port of epub.js `packaging.js`: Open Packaging Format (OPF) parser. */
+import { EpubError } from './errors';
 import {
   NS,
   cleanText,
@@ -73,13 +74,13 @@ export class Packaging {
   }
 
   parse(packageDocument: Document): this {
-    if (!packageDocument) throw new Error('Package File Not Found');
+    if (!packageDocument) throw new EpubError('INVALID_PACKAGE', 'Invalid EPUB: package document not found');
     const metadataNode = qs(packageDocument, 'metadata');
-    if (!metadataNode) throw new Error('No Metadata Found');
+    if (!metadataNode) throw new EpubError('INVALID_PACKAGE', 'Invalid EPUB: package document has no <metadata>');
     const manifestNode = qs(packageDocument, 'manifest');
-    if (!manifestNode) throw new Error('No Manifest Found');
+    if (!manifestNode) throw new EpubError('INVALID_PACKAGE', 'Invalid EPUB: package document has no <manifest>');
     const spineNode = qs(packageDocument, 'spine');
-    if (!spineNode) throw new Error('No Spine Found');
+    if (!spineNode) throw new EpubError('INVALID_PACKAGE', 'Invalid EPUB: package document has no <spine>');
 
     this.manifest = this.parseManifest(manifestNode);
     this.navPath = this.findNavPath(manifestNode);

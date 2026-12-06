@@ -62,74 +62,117 @@ export interface PaginateOptions {
 }
 
 export function paginate(blocks: MeasuredBlock[], pageHeight: number, options: PaginateOptions = {}): Page[] {
-  const orphans = options.orphans ?? 2;
-  const widows = options.widows ?? 2;
-  const pages: Page[] = [];
-  let slices: PageSlice[] = [];
-  let y = 0;
-  let prevMarginBottom = 0;
+  const p = new Paginator(pageHeight, options);
+  p.push(blocks);
+  return p.finish();
+}
 
-  const newPage = () => {
-    if (slices.length) {
-      pages.push(makePage(pages.length, slices));
-      slices = [];
+/**
+ * Incremental paginator: feed measured blocks as they are typeset (`push`), then
+ * `finish()`. Gives exactly the same pages as `paginate()` over all blocks at once.
+ * Pages in `pages` are final as soon as they appear (the page being filled is not
+ * listed yet). One block of look-ahead is kept back for keep-with-next, so the last
+ * pushed block is only placed by the next `push` or by `finish`.
+ */
+export class Paginator {
+  /** Final pages so far. */
+  readonly pages: Page[] = [];
+  readonly blocks: MeasuredBlock[] = [];
+  done = false;
+  private readonly orphans: number;
+  private readonly widows: number;
+  private slices: PageSlice[] = [];
+  private y = 0;
+  private prevMarginBottom = 0;
+  private next = 0;
+
+  constructor(
+    private readonly pageHeight: number,
+    options: PaginateOptions = {},
+  ) {
+    this.orphans = options.orphans ?? 2;
+    this.widows = options.widows ?? 2;
+  }
+
+  push(blocks: MeasuredBlock[]): void {
+    if (this.done) throw new Error('Paginator already finished');
+    for (const b of blocks) this.blocks.push(b);
+    // keep the last block back: placing block i may look at block i+1
+    while (this.next < this.blocks.length - 1) this.place(this.next++);
+  }
+
+  finish(): Page[] {
+    if (!this.done) {
+      while (this.next < this.blocks.length) this.place(this.next++);
+      this.newPage();
+      if (!this.pages.length) this.pages.push({ index: 0, slices: [], start: { block: 0, index: 0 }, end: { block: 0, index: 0 } });
+      this.done = true;
     }
-    y = 0;
-    prevMarginBottom = 0;
-  };
+    return this.pages;
+  }
+
+  private newPage(): void {
+    if (this.slices.length) {
+      this.pages.push(makePage(this.pages.length, this.slices));
+      this.slices = [];
+    }
+    this.y = 0;
+    this.prevMarginBottom = 0;
+  }
 
   /** Height the first lines of block i need, used for keep-with-next. */
-  const leadHeight = (i: number): number => {
-    const b = blocks[i];
+  private leadHeight(i: number): number {
+    const b = this.blocks[i];
     if (!b) return 0;
     if (b.kind === 'text' && b.lines?.length) {
-      const n = Math.min(b.lines.length, orphans);
+      const n = Math.min(b.lines.length, this.orphans);
       return b.marginTop + b.lines[n - 1].bottom;
     }
-    return b.marginTop + Math.min(b.height, pageHeight);
-  };
+    return b.marginTop + Math.min(b.height, this.pageHeight);
+  }
 
-  for (let i = 0; i < blocks.length; i++) {
-    const b = blocks[i];
-    if ((b.pageBreakBefore || b.fullPage) && y > 0) newPage();
+  private place(i: number): void {
+    const { pageHeight, orphans, widows } = this;
+    const b = this.blocks[i];
+    if ((b.pageBreakBefore || b.fullPage) && this.y > 0) this.newPage();
 
-    const gap = y === 0 ? 0 : Math.max(prevMarginBottom, b.marginTop);
+    const gap = this.y === 0 ? 0 : Math.max(this.prevMarginBottom, b.marginTop);
 
     // ---- atomic blocks -------------------------------------------------------
     if (b.kind !== 'text' || !b.lines || b.lines.length === 0) {
       let h = Math.min(b.height, pageHeight);
-      if (y > 0 && y + gap + h > pageHeight) {
-        newPage();
+      if (this.y > 0 && this.y + gap + h > pageHeight) {
+        this.newPage();
       }
-      const top = y === 0 ? 0 : y + gap;
+      const top = this.y === 0 ? 0 : this.y + gap;
       if (b.fullPage) h = Math.min(b.height, pageHeight);
-      slices.push({ block: i, y: top, offsetY: 0, height: h, startChar: 0, endChar: 0 });
-      y = top + h;
-      prevMarginBottom = b.marginBottom;
-      if (b.fullPage) newPage();
-      continue;
+      this.slices.push({ block: i, y: top, offsetY: 0, height: h, startChar: 0, endChar: 0 });
+      this.y = top + h;
+      this.prevMarginBottom = b.marginBottom;
+      if (b.fullPage) this.newPage();
+      return;
     }
 
     // ---- keep headings with the following paragraph ---------------------------
-    if (b.keepWithNext && y > 0) {
-      const need = gap + b.height + leadHeight(i + 1);
-      if (y + need > pageHeight && need <= pageHeight) newPage();
+    if (b.keepWithNext && this.y > 0) {
+      const need = gap + b.height + this.leadHeight(i + 1);
+      if (this.y + need > pageHeight && need <= pageHeight) this.newPage();
     }
 
     // ---- text blocks, split at line boundaries --------------------------------
     const lines = b.lines;
     let s = 0;
     while (s < lines.length) {
-      const g = y === 0 ? 0 : s === 0 ? gap : 0;
-      const avail = pageHeight - y - g;
+      const g = this.y === 0 ? 0 : s === 0 ? gap : 0;
+      const avail = pageHeight - this.y - g;
       const startTop = lines[s].top;
       // last line e that fits
       let e = s - 1;
       while (e + 1 < lines.length && lines[e + 1].bottom - startTop <= avail + 0.5) e++;
 
       if (e < s) {
-        if (y > 0) {
-          newPage();
+        if (this.y > 0) {
+          this.newPage();
           continue;
         }
         e = s; // a single line taller than the page: force it
@@ -137,8 +180,8 @@ export function paginate(blocks: MeasuredBlock[], pageHeight: number, options: P
 
       // orphan control: don't leave fewer than `orphans` lines at the page bottom
       const fitsAll = e === lines.length - 1;
-      if (!fitsAll && s === 0 && y > 0 && e + 1 < orphans && lines.length > e + 1) {
-        newPage();
+      if (!fitsAll && s === 0 && this.y > 0 && e + 1 < orphans && lines.length > e + 1) {
+        this.newPage();
         continue;
       }
       // widow control: don't carry fewer than `widows` lines to the next page
@@ -146,13 +189,13 @@ export function paginate(blocks: MeasuredBlock[], pageHeight: number, options: P
         const remaining = lines.length - 1 - e;
         if (remaining < widows) {
           const pulled = e - (widows - remaining);
-          if (pulled >= s && (pulled - s + 1 >= orphans || y === 0 || s > 0)) e = pulled;
+          if (pulled >= s && (pulled - s + 1 >= orphans || this.y === 0 || s > 0)) e = pulled;
         }
       }
 
-      const top = y + g;
+      const top = this.y + g;
       const height = lines[e].bottom - startTop;
-      slices.push({
+      this.slices.push({
         block: i,
         y: top,
         offsetY: startTop,
@@ -160,15 +203,12 @@ export function paginate(blocks: MeasuredBlock[], pageHeight: number, options: P
         startChar: lines[s].start,
         endChar: lines[e].end,
       });
-      y = top + height;
+      this.y = top + height;
       s = e + 1;
-      if (s < lines.length) newPage();
+      if (s < lines.length) this.newPage();
     }
-    prevMarginBottom = b.marginBottom;
+    this.prevMarginBottom = b.marginBottom;
   }
-  newPage();
-  if (!pages.length) pages.push({ index: 0, slices: [], start: { block: 0, index: 0 }, end: { block: 0, index: 0 } });
-  return pages;
 }
 
 function makePage(index: number, slices: PageSlice[]): Page {

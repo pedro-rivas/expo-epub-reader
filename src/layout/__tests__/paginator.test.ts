@@ -1,4 +1,4 @@
-import { paginate, pageForPosition, type MeasuredBlock } from '../paginator';
+import { paginate, pageForPosition, type MeasuredBlock, Paginator } from '../paginator';
 
 /** A text block of `n` lines, each `lh` px tall and 10 chars wide. */
 const text = (n: number, lh = 20, extra: Partial<MeasuredBlock> = {}): MeasuredBlock => ({
@@ -90,5 +90,63 @@ describe('paginate', () => {
 
   it('returns one empty page for an empty chapter', () => {
     expect(paginate([], 100)).toHaveLength(1);
+  });
+});
+
+describe('Paginator (incremental)', () => {
+  // small deterministic PRNG so failures are reproducible
+  const rng = (seed: number) => () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+
+  const randomBlocks = (r: () => number, n: number): MeasuredBlock[] =>
+    Array.from({ length: n }, () => {
+      const kind = r();
+      if (kind < 0.1) {
+        const h = 40 + r() * 700;
+        return { kind: 'image' as const, height: h, marginTop: 8, marginBottom: 8, fullPage: r() < 0.2 };
+      }
+      if (kind < 0.13) return { kind: 'rule' as const, height: 18, marginTop: 10, marginBottom: 10 };
+      const lineH = 16 + Math.floor(r() * 12);
+      const count = 1 + Math.floor(r() * 30);
+      const lines = Array.from({ length: count }, (_, i) => ({ top: i * lineH, bottom: (i + 1) * lineH, start: i * 40, end: (i + 1) * 40 }));
+      return {
+        kind: 'text' as const,
+        height: count * lineH,
+        marginTop: r() * 12,
+        marginBottom: r() * 12,
+        lines,
+        keepWithNext: r() < 0.15,
+        pageBreakBefore: r() < 0.03,
+      };
+    });
+
+  it('gives the same pages as paginate() for any batch split', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = rng(seed);
+      const blocks = randomBlocks(r, 5 + Math.floor(r() * 80));
+      const pageHeight = 300 + Math.floor(r() * 500);
+      const expected = paginate(blocks, pageHeight);
+      const p = new Paginator(pageHeight);
+      let i = 0;
+      while (i < blocks.length) {
+        const n = 1 + Math.floor(r() * 6);
+        p.push(blocks.slice(i, i + n));
+        i += n;
+        // pages already listed never change
+        for (let k = 0; k < p.pages.length; k++) expect(p.pages[k]).toEqual(expected[k]);
+      }
+      expect(p.finish()).toEqual(expected);
+    }
+  });
+
+  it('keeps the last block back for keep-with-next look-ahead', () => {
+    const heading: MeasuredBlock = { kind: 'text', height: 20, marginTop: 0, marginBottom: 0, keepWithNext: true, lines: [{ top: 0, bottom: 20, start: 0, end: 5 }] };
+    const p = new Paginator(100);
+    p.push([heading]);
+    expect(p.pages).toHaveLength(0);
+    expect(p.finish()).toHaveLength(1);
+    expect(() => p.push([heading])).toThrow();
   });
 });

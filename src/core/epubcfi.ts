@@ -255,6 +255,21 @@ export class EpubCFI {
     return segment;
   }
 
+  /** Like `fromNode`, from precomputed steps (see content/cfiPath.ts) — no DOM needed. */
+  static fromSteps(steps: CfiStep[], base: string | CfiComponent, offset?: number | null): EpubCFI {
+    const cfi = new EpubCFI(undefined, base);
+    cfi.spinePos = cfi.base.steps[1]?.index ?? -1;
+    const segment = emptyComponent();
+    segment.steps = steps.slice();
+    if (offset != null && offset >= 0) {
+      segment.terminal.offset = offset;
+      const last = segment.steps[segment.steps.length - 1];
+      if (!last || last.type !== 'text') segment.steps.push({ type: 'text', index: 0 });
+    }
+    cfi.path = segment;
+    return cfi;
+  }
+
   static fromNode(node: Node, base: string | CfiComponent, offset?: number | null): EpubCFI {
     const cfi = new EpubCFI(undefined, base);
     cfi.spinePos = cfi.base.steps[1]?.index ?? -1;

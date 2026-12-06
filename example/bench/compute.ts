@@ -72,6 +72,7 @@ export async function runPipeline(
     width: size.width,
     height: size.height,
     experiments: flags,
+    publisherStyles: (flags as { publisherStyles?: boolean }).publisherStyles,
     onMetric: (m) => metrics.push(m),
   });
   const gc0 = hermes();
@@ -98,6 +99,7 @@ export async function runPipeline(
     heapPeak = Math.max(heapPeak, hermes().heapMB);
     await tick();
   }
+  await engine.flushContentCache(); // so the next iteration reads the content cache
   const gc1 = hermes();
   const byStage: Record<string, number> = {};
   for (const m of metrics) byStage[m.name] = (byStage[m.name] ?? 0) + m.ms;

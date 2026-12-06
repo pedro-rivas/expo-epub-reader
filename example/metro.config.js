@@ -17,7 +17,17 @@ config.resolver.extraNodeModules = {
 
 // The package has its own node_modules for development (tests, types). Make sure the
 // example only ever uses ONE copy of these runtime packages – the example's.
-const singletons = ['react', 'react-native', 'react-native-skia', 'expo', 'expo-file-system', 'expo-modules-core'];
+const singletons = [
+  'react',
+  'react-native',
+  'react-native-skia',
+  'expo',
+  'expo-file-system',
+  'expo-modules-core',
+  'react-native-reanimated',
+  'react-native-worklets',
+  'react-native-gesture-handler',
+];
 const escape = (s) => s.replace(/[/\\^$.*+?()[\]{}|]/g, '\\$&');
 config.resolver.blockList = [
   ...[].concat(config.resolver.blockList ?? []),
@@ -30,5 +40,10 @@ for (const name of singletons) {
 
 // Bundle .epub files as assets
 config.resolver.assetExts.push('epub');
+
+// worklets bundle mode (see babel.config.js)
+if (process.env.EPUB_WORKLETS_BUNDLE_MODE === '1') {
+  require('react-native-worklets/bundleMode').getBundleModeMetroConfig(config);
+}
 
 module.exports = config;

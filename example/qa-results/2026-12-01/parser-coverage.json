@@ -1,0 +1,91 @@
+{
+  "report": {
+    "alice-illustrated": {
+      "sourceChars": 135445,
+      "missingChars": 71,
+      "sourceImages": 42,
+      "imageBlocks": 42,
+      "unsupported": {
+        "svg": 1
+      }
+    },
+    "wuthering-heights-epub2": {
+      "sourceChars": 542846,
+      "missingChars": 97,
+      "sourceImages": 1,
+      "imageBlocks": 1,
+      "unsupported": {}
+    },
+    "crime-and-punishment": {
+      "sourceChars": 942650,
+      "missingChars": 65,
+      "sourceImages": 1,
+      "imageBlocks": 1,
+      "unsupported": {
+        "svg": 1
+      }
+    }
+  },
+  "missing": [
+    {
+      "book": "alice-illustrated",
+      "chapter": "OEBPS/1781599176097211875_28885-h-13.htm.xhtml",
+      "after": "distributing Project Gutenberg electronic works provided",
+      "text": "that: • You pay a"
+    },
+    {
+      "book": "alice-illustrated",
+      "chapter": "OEBPS/1781599176097211875_28885-h-13.htm.xhtml",
+      "after": "donations to the Project Gutenberg Literary",
+      "text": "Archive Foundation.” • You provide"
+    },
+    {
+      "book": "alice-illustrated",
+      "chapter": "OEBPS/1781599176097211875_28885-h-13.htm.xhtml",
+      "after": "access to other copies of Project",
+      "text": "Gutenberg™ works. • You provide,"
+    },
+    {
+      "book": "wuthering-heights-epub2",
+      "chapter": "OEBPS/8704007506411716380_768-h-34.htm.html",
+      "after": "or distributing Project Gutenberg electronic works",
+      "text": "provided that: • You pay"
+    },
+    {
+      "book": "wuthering-heights-epub2",
+      "chapter": "OEBPS/8704007506411716380_768-h-34.htm.html",
+      "after": "about donations to the Project Gutenberg",
+      "text": "Literary Archive Foundation.” • You"
+    },
+    {
+      "book": "wuthering-heights-epub2",
+      "chapter": "OEBPS/8704007506411716380_768-h-34.htm.html",
+      "after": "all access to other copies of",
+      "text": "Project Gutenberg™ works. • You"
+    },
+    {
+      "book": "wuthering-heights-epub2",
+      "chapter": "OEBPS/8704007506411716380_768-h-34.htm.html",
+      "after": "90 days of receipt of the",
+      "text": "work. • You comply with"
+    },
+    {
+      "book": "crime-and-punishment",
+      "chapter": "OEBPS/6390138873999068608_2554-h-42.htm.xhtml",
+      "after": "of a new story, but our",
+      "text": "present story is ended. ."
+    },
+    {
+      "book": "crime-and-punishment",
+      "chapter": "OEBPS/6390138873999068608_2554-h-43.htm.xhtml",
+      "after": "to the Project Gutenberg Literary Archive",
+      "text": "Foundation.” • You provide a"
+    },
+    {
+      "book": "crime-and-punishment",
+      "chapter": "OEBPS/6390138873999068608_2554-h-43.htm.xhtml",
+      "after": "to other copies of Project Gutenberg™",
+      "text": "works. • You provide, in"
+    }
+  ]
+}

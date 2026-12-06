@@ -8,11 +8,14 @@ EPUB parsing and a paginated reader for Expo / React Native, rendered with
   table of contents, page-list, EPUB CFI) with no DOM or browser dependencies
   (`@xmldom/xmldom` + `htmlparser2` for markup, `fflate` for unzip).
 - **`content/`** – converts chapter XHTML into styled text/image blocks (headings,
-  paragraphs, bold/italic, links, lists, blockquotes, tables, images, inline CSS).
+  paragraphs, bold/italic, links, lists, blockquotes, tables, images) and applies the
+  book's stylesheets and inline CSS through a small CSS engine (`content/css.ts`).
 - **`layout/`** – typesets blocks with Skia's Paragraph API and paginates them
   (line-level page splits, widows/orphans, keep-headings-with-next, full-page images).
-- **`react/`** – `<EpubReader>` (swipe / tap to turn pages, internal links, themes,
-  CFI locations) and `useEpub()`.
+- **`react/`** – `<EpubReader>` with two reading modes: paginated (swipe / tap to
+  turn pages) and continuous vertical scrolling across chapters (`flow="scrolled"`).
+  Switching modes keeps the exact reading position. Plus internal links, themes, CFI
+  locations, and `useEpub()`.
 
 ## Install
 
@@ -41,7 +44,9 @@ export function Reader({ uri }: { uri: string }) {
     <EpubReader
       ref={reader}
       book={book}
+      flow={scrolled ? 'scrolled' : 'paginated'}       // switch any time; position is kept
       theme={{ ...sepiaTheme, fontSize: 20 }}
+      publisherStyles                                 // book CSS on (default); false = reader styles only
       initialLocation={savedCfi}                       // CFI, href#fragment or spine index
       onLocationChange={(loc) => save(loc.cfi)}       // { cfi, sectionIndex, page, totalPagesInSection, progress }
       onLinkPress={(href) => Linking.openURL(href)}   // external links only
@@ -50,7 +55,7 @@ export function Reader({ uri }: { uri: string }) {
   );
 }
 
-// Navigation
+// Navigation (paginated: next page · scrolled: one screen down)
 reader.current?.next();
 reader.current?.display(book.navigation.toc[3].href);
 ```
@@ -68,6 +73,26 @@ const doc = await book.spine.get(2)!.load();      // xmldom Document
 await book.coverBytes();
 await book.spine.get(2)!.find('rabbit');          // [{ cfi, excerpt }]
 ```
+
+### Errors
+
+Problems with the book itself reject with an `EpubError` whose `code` you can switch on:
+
+```ts
+import { isEpubError } from 'expo-epub-reader';
+
+const { error } = useEpub(source);
+if (isEpubError(error, 'DRM_PROTECTED')) showMessage('This book is protected by DRM.');
+```
+
+| `code` | Meaning |
+| --- | --- |
+| `INVALID_ARCHIVE` | not a zip file |
+| `INVALID_CONTAINER` | no usable `META-INF/container.xml` (and no `.opf` to fall back to) |
+| `INVALID_PACKAGE` | the OPF is missing, malformed, or lacks metadata/manifest/spine |
+| `RESOURCE_NOT_FOUND` | a referenced file isn't in the archive (`ResourceNotFoundError`) |
+| `DRM_PROTECTED` | content is encrypted (Adobe DRM, Readium LCP, …); font obfuscation alone is fine |
+| `MISSING_DEPENDENCY` | opening a `uri`/`url` without `expo-file-system` installed |
 
 ### epub.js → expo-epub-reader
 
@@ -103,17 +128,38 @@ illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
   - relayouts 19–27% faster
   - page turns about 16 ms beyond the slide animation
 
+## Performance features
+
+- **Time-sliced layout (default):**
+  - Chapters are laid out in small slices, so a page can show before its whole chapter is laid out, and prefetching never blocks the JS thread for long.
+  - While a chapter is still being laid out, `onLocationChange` may report an estimated `totalPagesInSection` first and the exact total a moment later.
+- **Chapter cache (default, when `expo-file-system` is installed):**
+  - Parsed chapters are stored in the app's cache directory, so reopening a book skips parsing (first page about 25–35% faster in the benchmarks).
+  - The OS may clear it at any time.
+  - It is capped at 64 MB (least recently used chapters are removed first); change the cap with `setContentCacheLimit(bytes)` and empty it with `clearContentCache()`.
+  - Disable with `experimental={{ contentCache: 'off' }}`.
+- **UI-thread page turns (opt-in):** with `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` installed, `experimental={{ pager: 'reanimated' }}` runs the drag and turn animation on the UI thread.
+- **Off-thread parsing (experimental, opt-in):** `experimental={{ parseThread: 'worklet' }}` parses chapters on a background worklet runtime.
+  - It needs react-native-worklets *bundle mode* in the app: see `example/babel.config.js` and `example/metro.config.js`.
+  - It frees the JS thread, but delays the first page slightly.
+
+Measurements and methodology: [`example/bench-results/README.md`](example/bench-results/README.md).
+
 ## Known limitations (v1)
 
-- The book's own CSS stylesheets are ignored; only built-in tag styles and inline
-  `style=""` are applied. No embedded fonts yet (pass a `fontProvider` for custom fonts).
+- Book stylesheets are applied with a subset of CSS:
+  - **Selectors:** type, class, id, attribute, descendant/child/sibling combinators, `:first-child`, `:last-child` and `:link`. Rules using anything else (pseudo-elements, `:hover`, `:not()`, `:nth-child()`) are skipped.
+  - **Properties:** the ones the renderer understands: alignment, text-indent, vertical margins, left margin, font size/weight/style/variant, text-transform, text-decoration, line-height, page breaks and `display: none`/`block`.
+  - **Not supported:** floats, borders, backgrounds and widths. Floated figures render as full-width blocks.
+  - **Reader control:** colours, font families and page margins always follow the reader's theme. `text-align: justify` defers to `theme.textAlign`.
+  - **Opting out:** set `publisherStyles={false}` to ignore book CSS.
+- No embedded fonts yet (pass a `fontProvider` for custom fonts).
 - No hyphenation, so justified text can have wide gaps in narrow columns
   (`theme.textAlign: 'start'` avoids it).
 - Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page
   progression are not rendered specially.
 - Text is drawn on a canvas: no text selection or screen-reader access yet.
 
-TODO:
-[] - Test archetual cjahnges and test.
-[] - Add vetical (continues scroll)
-[] - check / test there si not missing conect between a pages adn that foirmating is correct. 
+## License
+
+MIT. The EPUB parser in `src/core/` is a port of [epub.js](https://github.com/futurepress/epub.js) (BSD); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

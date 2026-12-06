@@ -1,0 +1,800 @@
+{
+  "report": {
+    "excluded": {
+      "baseline": "2/2"
+    },
+    "calFloor": 32.508958995342255,
+    "device": "42157EA0-A46F-4720-8565-6528D4BE3554",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 2,
+      "phases": [
+        "pipeline"
+      ],
+      "label": "ios-pipeline-css"
+    },
+    "baseline": "baseline",
+    "metrics": {
+      "alice.pipeline.chapterMax": {
+        "baseline": {
+          "med": 18.582832992076874,
+          "spread": 0.7507500052452087,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.chapterP50": {
+        "baseline": {
+          "med": 16.034332990646362,
+          "spread": 0.7964159846305847,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.chapterP95": {
+        "baseline": {
+          "med": 18.3752829939127,
+          "spread": 0.9159500062465646,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.charsPerMs": {
+        "baseline": {
+          "med": 2519.3002932807894,
+          "spread": 267.6678330972568,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.gcCount": {
+        "baseline": {
+          "med": 24.5,
+          "spread": 1,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.gcMs": {
+        "baseline": {
+          "med": 10.150999999999968,
+          "spread": 1.186000000000007,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.heapPeakMB": {
+        "baseline": {
+          "med": 38,
+          "spread": 4,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.livePagesPeak": {
+        "baseline": {
+          "med": 12,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.liveParagraphsPeak": {
+        "baseline": {
+          "med": 277,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.pageDrawP50": {
+        "baseline": {
+          "med": 0.021656744182109833,
+          "spread": 0.005437508225440979,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.pageDrawP95": {
+        "baseline": {
+          "med": 0.04134379476308817,
+          "spread": 0.01203741133213039,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.pages": {
+        "baseline": {
+          "med": 258,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.pipeline.total": {
+        "baseline": {
+          "med": 222.9514574855566,
+          "spread": 19.242249101400375,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.blocks": {
+        "baseline": {
+          "med": 66.1260634958744,
+          "spread": 0.5322049856185913,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.images": {
+        "baseline": {
+          "med": 4.9453545063734055,
+          "spread": 1.8353770673274994,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.paginate": {
+        "baseline": {
+          "med": 0.6275609731674194,
+          "spread": 0.14445602893829346,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.parse": {
+        "baseline": {
+          "med": 44.909332022070885,
+          "spread": 1.052584022283554,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.picture": {
+        "baseline": {
+          "med": 6.180014565587044,
+          "spread": 2.1003770530223846,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.read": {
+        "baseline": {
+          "med": 18.57114700973034,
+          "spread": 0.3911219537258148,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "alice.stage.typeset": {
+        "baseline": {
+          "med": 65.64231300354004,
+          "spread": 6.974291920661926,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.chapterMax": {
+        "baseline": {
+          "med": 38.65437550842762,
+          "spread": 3.887917011976242,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.chapterP50": {
+        "baseline": {
+          "med": 21.880875006318092,
+          "spread": 1.3674159944057465,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.chapterP95": {
+        "baseline": {
+          "med": 34.83135429024696,
+          "spread": 3.6912590026855483,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.charsPerMs": {
+        "baseline": {
+          "med": 3458.0929080907613,
+          "spread": 401.57725454523734,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.gcCount": {
+        "baseline": {
+          "med": 121,
+          "spread": 2,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.gcMs": {
+        "baseline": {
+          "med": 32.64249999999997,
+          "spread": 13.57700000000014,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.heapPeakMB": {
+        "baseline": {
+          "med": 46,
+          "spread": 4,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.livePagesPeak": {
+        "baseline": {
+          "med": 12,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.liveParagraphsPeak": {
+        "baseline": {
+          "med": 483,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.pageDrawP50": {
+        "baseline": {
+          "med": 0.021124988794326782,
+          "spread": 0.005041003227233887,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.pageDrawP95": {
+        "baseline": {
+          "med": 0.03790710940957069,
+          "spread": 0.008826844394206994,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.pages": {
+        "baseline": {
+          "med": 1324,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.pipeline.total": {
+        "baseline": {
+          "med": 985.9463349431753,
+          "spread": 83.08666613698006,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.blocks": {
+        "baseline": {
+          "med": 345.615685492754,
+          "spread": 18.643379032611847,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.images": {
+        "baseline": {
+          "med": 0.728874072432518,
+          "spread": 0.4487539827823639,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.paginate": {
+        "baseline": {
+          "med": 2.4407914727926254,
+          "spread": 0.46083274483680725,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.parse": {
+        "baseline": {
+          "med": 112.09487399458885,
+          "spread": 9.820003926753998,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.picture": {
+        "baseline": {
+          "med": 30.292853727936745,
+          "spread": 6.387381702661514,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.read": {
+        "baseline": {
+          "med": 98.87081253528595,
+          "spread": 4.689873039722443,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "crime.stage.typeset": {
+        "baseline": {
+          "med": 332.2990820258856,
+          "spread": 38.588828176259995,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "env.calibrationMs": {
+        "baseline": {
+          "med": 33.07295900583267,
+          "spread": 1.128000020980835,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "native.footprintAfter_pipelineMB": {
+        "baseline": {
+          "med": 96,
+          "spread": 20,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.chapterMax": {
+        "baseline": {
+          "med": 30.838292002677917,
+          "spread": 0.6930000185966492,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.chapterP50": {
+        "baseline": {
+          "med": 14.333749994635582,
+          "spread": 0.21333301067352295,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.chapterP95": {
+        "baseline": {
+          "med": 28.019885502755642,
+          "spread": 1.2360634952783585,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.charsPerMs": {
+        "baseline": {
+          "med": 3616.8795447513967,
+          "spread": 158.05737683161487,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.gcCount": {
+        "baseline": {
+          "med": 66,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.gcMs": {
+        "baseline": {
+          "med": 17.561500000000002,
+          "spread": 0.6049999999999187,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.heapPeakMB": {
+        "baseline": {
+          "med": 46,
+          "spread": 4,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.livePagesPeak": {
+        "baseline": {
+          "med": 12,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.liveParagraphsPeak": {
+        "baseline": {
+          "med": 304,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.pageDrawP50": {
+        "baseline": {
+          "med": 0.01967674493789673,
+          "spread": 0.0009375214576721191,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.pageDrawP95": {
+        "baseline": {
+          "med": 0.031862498819828014,
+          "spread": 0.0031575888395309303,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.pages": {
+        "baseline": {
+          "med": 752,
+          "spread": 0,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.pipeline.total": {
+        "baseline": {
+          "med": 537.2090829014778,
+          "spread": 16.836420238018036,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.blocks": {
+        "baseline": {
+          "med": 178.3596059679985,
+          "spread": 0.11687606573104858,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.images": {
+        "baseline": {
+          "med": 0.552436962723732,
+          "spread": 0.22670987248420715,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.paginate": {
+        "baseline": {
+          "med": 1.327167496085167,
+          "spread": 0.12808910012245178,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.parse": {
+        "baseline": {
+          "med": 62.44549937546253,
+          "spread": 0.022418946027755737,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.picture": {
+        "baseline": {
+          "med": 15.618776723742485,
+          "spread": 1.4847606122493744,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.read": {
+        "baseline": {
+          "med": 61.15289752185345,
+          "spread": 0.6928750574588776,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      },
+      "wuthering.stage.typeset": {
+        "baseline": {
+          "med": 182.50791649520397,
+          "spread": 7.975582867860794,
+          "n": 2,
+          "delta": null,
+          "mark": ""
+        }
+      }
+    },
+    "validity": {
+      "baseline": true
+    }
+  },
+  "raw": {
+    "startedAt": "2026-12-01T19:57:30.391Z",
+    "platform": "ios",
+    "osVersion": "27.2",
+    "dev": false,
+    "window": {
+      "width": 402,
+      "height": 874,
+      "readerHeight": 694
+    },
+    "config": {
+      "variants": [
+        "baseline"
+      ],
+      "iterations": 2,
+      "phases": [
+        "pipeline"
+      ],
+      "label": "ios-pipeline-css"
+    },
+    "results": {
+      "baseline": {
+        "flags": {},
+        "fingerprint": {
+          "alice": "1y7ttae",
+          "wuthering": "1cbi7qg",
+          "crime": "1nfw8ko"
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "metrics": {
+              "alice.pipeline.total": 232.5725820362568,
+              "alice.pipeline.chapterP50": 16.432540982961655,
+              "alice.pipeline.chapterP95": 18.83325799703598,
+              "alice.pipeline.chapterMax": 18.958207994699478,
+              "alice.pipeline.pageDrawP50": 0.024375498294830322,
+              "alice.pipeline.pageDrawP95": 0.04736250042915337,
+              "alice.pipeline.charsPerMs": 2385.4663767321613,
+              "alice.pipeline.pages": 258,
+              "alice.pipeline.gcCount": 24,
+              "alice.pipeline.gcMs": 10.743999999999971,
+              "alice.pipeline.heapPeakMB": 40,
+              "alice.pipeline.liveParagraphsPeak": 277,
+              "alice.pipeline.livePagesPeak": 12,
+              "alice.stage.read": 18.766707986593246,
+              "alice.stage.parse": 45.43562403321266,
+              "alice.stage.blocks": 66.3921659886837,
+              "alice.stage.images": 5.863043040037155,
+              "alice.stage.typeset": 69.129458963871,
+              "alice.stage.paginate": 0.6997889876365662,
+              "alice.stage.picture": 7.230203092098236,
+              "wuthering.pipeline.total": 545.6272930204868,
+              "wuthering.pipeline.chapterP50": 14.440416499972343,
+              "wuthering.pipeline.chapterP95": 28.63791725039482,
+              "wuthering.pipeline.chapterMax": 31.184792011976242,
+              "wuthering.pipeline.pageDrawP50": 0.020145505666732788,
+              "wuthering.pipeline.pageDrawP95": 0.03344129323959348,
+              "wuthering.pipeline.charsPerMs": 3537.8508563355895,
+              "wuthering.pipeline.pages": 752,
+              "wuthering.pipeline.gcCount": 66,
+              "wuthering.pipeline.gcMs": 17.86399999999996,
+              "wuthering.pipeline.heapPeakMB": 44,
+              "wuthering.pipeline.liveParagraphsPeak": 304,
+              "wuthering.pipeline.livePagesPeak": 12,
+              "wuthering.stage.read": 61.499335050582886,
+              "wuthering.stage.parse": 62.434289902448654,
+              "wuthering.stage.blocks": 178.41804400086403,
+              "wuthering.stage.images": 0.4390820264816284,
+              "wuthering.stage.typeset": 186.49570792913437,
+              "wuthering.stage.paginate": 1.3912120461463928,
+              "wuthering.stage.picture": 16.361157029867172,
+              "crime.pipeline.total": 1027.4896680116653,
+              "crime.pipeline.chapterP50": 22.564583003520966,
+              "crime.pipeline.chapterP95": 36.676983791589734,
+              "crime.pipeline.chapterMax": 40.59833401441574,
+              "crime.pipeline.pageDrawP50": 0.023645490407943726,
+              "crime.pipeline.pageDrawP95": 0.042320531606674185,
+              "crime.pipeline.charsPerMs": 3257.3042808181426,
+              "crime.pipeline.pages": 1324,
+              "crime.pipeline.gcCount": 122,
+              "crime.pipeline.gcMs": 39.43100000000004,
+              "crime.pipeline.heapPeakMB": 44,
+              "crime.pipeline.liveParagraphsPeak": 483,
+              "crime.pipeline.livePagesPeak": 12,
+              "crime.stage.read": 101.21574905514717,
+              "crime.stage.parse": 117.00487595796585,
+              "crime.stage.blocks": 354.9373750090599,
+              "crime.stage.images": 0.9532510638237,
+              "crime.stage.typeset": 351.5934961140156,
+              "crime.stage.paginate": 2.671207845211029,
+              "crime.stage.picture": 33.4865445792675,
+              "env.calibrationMs": 33.63695901632309,
+              "native.footprintAfter_pipelineMB": 106
+            }
+          },
+          {
+            "iter": 2,
+            "metrics": {
+              "alice.pipeline.total": 213.33033293485641,
+              "alice.pipeline.chapterP50": 15.63612499833107,
+              "alice.pipeline.chapterP95": 17.917307990789414,
+              "alice.pipeline.chapterMax": 18.20745798945427,
+              "alice.pipeline.pageDrawP50": 0.018937990069389343,
+              "alice.pipeline.pageDrawP95": 0.03532508909702298,
+              "alice.pipeline.charsPerMs": 2653.134209829418,
+              "alice.pipeline.pages": 258,
+              "alice.pipeline.gcCount": 25,
+              "alice.pipeline.gcMs": 9.557999999999964,
+              "alice.pipeline.heapPeakMB": 36,
+              "alice.pipeline.liveParagraphsPeak": 277,
+              "alice.pipeline.livePagesPeak": 12,
+              "alice.stage.read": 18.37558603286743,
+              "alice.stage.parse": 44.38304001092911,
+              "alice.stage.blocks": 65.85996100306511,
+              "alice.stage.images": 4.027665972709656,
+              "alice.stage.typeset": 62.155167043209076,
+              "alice.stage.paginate": 0.5553329586982727,
+              "alice.stage.picture": 5.129826039075851,
+              "wuthering.pipeline.total": 528.7908727824688,
+              "wuthering.pipeline.chapterP50": 14.22708348929882,
+              "wuthering.pipeline.chapterP95": 27.401853755116463,
+              "wuthering.pipeline.chapterMax": 30.491791993379593,
+              "wuthering.pipeline.pageDrawP50": 0.01920798420906067,
+              "wuthering.pipeline.pageDrawP95": 0.03028370440006255,
+              "wuthering.pipeline.charsPerMs": 3695.9082331672043,
+              "wuthering.pipeline.pages": 752,
+              "wuthering.pipeline.gcCount": 66,
+              "wuthering.pipeline.gcMs": 17.259000000000043,
+              "wuthering.pipeline.heapPeakMB": 48,
+              "wuthering.pipeline.liveParagraphsPeak": 304,
+              "wuthering.pipeline.livePagesPeak": 12,
+              "wuthering.stage.read": 60.80645999312401,
+              "wuthering.stage.parse": 62.45670884847641,
+              "wuthering.stage.blocks": 178.30116793513298,
+              "wuthering.stage.images": 0.6657918989658356,
+              "wuthering.stage.typeset": 178.52012506127357,
+              "wuthering.stage.paginate": 1.263122946023941,
+              "wuthering.stage.picture": 14.876396417617798,
+              "crime.pipeline.total": 944.4030018746853,
+              "crime.pipeline.chapterP50": 21.19716700911522,
+              "crime.pipeline.chapterP95": 32.985724788904186,
+              "crime.pipeline.chapterMax": 36.7104170024395,
+              "crime.pipeline.pageDrawP50": 0.01860448718070984,
+              "crime.pipeline.pageDrawP95": 0.03349368721246719,
+              "crime.pipeline.charsPerMs": 3658.88153536338,
+              "crime.pipeline.pages": 1324,
+              "crime.pipeline.gcCount": 120,
+              "crime.pipeline.gcMs": 25.8539999999999,
+              "crime.pipeline.heapPeakMB": 48,
+              "crime.pipeline.liveParagraphsPeak": 483,
+              "crime.pipeline.livePagesPeak": 12,
+              "crime.stage.read": 96.52587601542473,
+              "crime.stage.parse": 107.18487203121185,
+              "crime.stage.blocks": 336.29399597644806,
+              "crime.stage.images": 0.5044970810413361,
+              "crime.stage.typeset": 313.0046679377556,
+              "crime.stage.paginate": 2.210375100374222,
+              "crime.stage.picture": 27.099162876605988,
+              "env.calibrationMs": 32.508958995342255,
+              "native.footprintAfter_pipelineMB": 86
+            }
+          }
+        ],
+        "excludedRuns": []
+      }
+    },
+    "qa": [],
+    "qaTotal": 0
+  },
+  "samples": [
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 77
+    },
+    {
+      "variant": "baseline",
+      "iter": 0,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 100
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 117
+    },
+    {
+      "variant": "baseline",
+      "iter": 1,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 106
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "pipeline",
+      "state": "start",
+      "footprintMB": 80
+    },
+    {
+      "variant": "baseline",
+      "iter": 2,
+      "phase": "pipeline",
+      "state": "end",
+      "footprintMB": 86
+    }
+  ]
+}
