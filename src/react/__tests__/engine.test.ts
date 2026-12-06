@@ -10,7 +10,9 @@
 
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import * as fs from 'fs';
+import * as path from 'path';
 
+import { blockText } from '../../content/htmlToBlocks';
 import { cfiForRange, comparePositions } from '../../content/ranges';
 import { chapterXhtml, makeEpub } from '../../core/__fixtures__/makeEpub';
 import { Book } from '../../core/book';
@@ -302,5 +304,44 @@ async function longBook(): Promise<Book> {
     expect(h.start!.y).toBeLessThan(y + lightTheme.fontSize * 2);
     const tile = Math.floor(y / 480);
     expect(e.rangePathInTile(0, tile, 480, word)).not.toBeNull();
+  });
+
+  it('reports note references on tap and resolves the note text', async () => {
+    const samplePath = path.resolve(__dirname, '../../../example/assets/samples/footnotes.epub');
+    if (!fs.existsSync(samplePath)) return;
+    const sample = await Book.open(new Uint8Array(fs.readFileSync(samplePath)));
+    const e = new ReaderEngine(sample, {
+      theme: lightTheme,
+      width: 320,
+      height: 480,
+      fontProvider: provider,
+      footnotePopups: true,
+      experiments: { layoutMode: 'sync' },
+    });
+    e.store = memoryContentStore();
+    engines.push(e);
+    const layout = await e.layout(0);
+    // the aside is not in the text
+    expect(layout.content.blocks.some((b) => b.kind === 'text' && blockText(b).includes('She started the notebook'))).toBe(false);
+    // find the "1" marker and tap it
+    let found: { block: number; index: number } | undefined;
+    for (const b of layout.content.blocks) {
+      if (b.kind !== 'text') continue;
+      let pos = 0;
+      for (const r of b.runs) {
+        if (r.noteref && !found) found = { block: b.index, index: pos };
+        pos += r.text.length;
+      }
+    }
+    const page = layout.pageForPosition(found!);
+    const rect = layout.rangeRectsOnPage(page, found!, { block: found!.block, index: found!.index + 1 })[0];
+    const hit = layout.hitTest(page, rect.x + rect.width / 2, rect.y + rect.height / 2)!;
+    expect(hit).toMatchObject({ noteref: true, label: '1' });
+    const note = await e.footnote(hit.href!, hit.label);
+    expect(note).toMatchObject({ label: '1', sectionIndex: 0 });
+    expect(note!.text).toMatch(/^She started the notebook/);
+    // an endnote in another file
+    expect((await e.footnote('OEBPS/notes.xhtml#n2'))!.text).toMatch(/^The customs house closed in 1911/);
+    expect(await e.footnote('OEBPS/notes.xhtml#nope')).toBeUndefined();
   });
 });

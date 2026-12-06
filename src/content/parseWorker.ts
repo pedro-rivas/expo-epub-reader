@@ -26,6 +26,7 @@ export interface ParseJob {
   mime: 'application/xhtml+xml' | 'text/html';
   href: string;
   paragraphSpacing: number;
+  hideFootnotes?: boolean;
   /** Archive path → stylesheet text, for linked sheets (null: publisher styles off). */
   css: Record<string, string> | null;
 }
@@ -56,5 +57,5 @@ export function parseChapterJob(job: ParseJob): string {
     }
     styles = sheets.length ? new css.StyleResolver(sheets) : null;
   }
-  return serialize(toBlocks(doc, { href: job.href, paragraphSpacing: job.paragraphSpacing, styles }));
+  return serialize(toBlocks(doc, { href: job.href, paragraphSpacing: job.paragraphSpacing, styles, hideFootnotes: job.hideFootnotes }));
 }

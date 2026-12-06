@@ -9,7 +9,7 @@ import type { RunStyle } from './styles';
 import type { CfiStep } from '../core/epubcfi';
 
 /** Bump when the content model or htmlToBlocks output changes. */
-export const CONTENT_FORMAT = 1;
+export const CONTENT_FORMAT = 2;
 
 type SSteps = (string | number)[]; // [type+index('e3'/'t0'), id?]…, compact
 
@@ -17,6 +17,8 @@ interface SRun {
   t: string;
   s: number;
   h?: string;
+  /** Note reference link. */
+  n?: 1;
   p?: SSteps;
   /** Offsets as [start, length] pairs: offsets start, start+1, … */
   o?: number[];
@@ -84,6 +86,7 @@ export function serializeContent(content: ChapterContent): string {
         runs: runs.map((r: Run) => {
           const sr: SRun = { t: r.text, s: intern(r.style) };
           if (r.href) sr.h = r.href;
+          if (r.noteref) sr.n = 1;
           if (r.steps) sr.p = packSteps(r.steps);
           if (r.offsets) sr.o = packOffsets(r.offsets);
           return sr;
@@ -118,6 +121,7 @@ export function deserializeContent(json: string): ChapterContent | undefined {
         runs: runs.map((r) => {
           const run: Run = { text: r.t, style: styles[r.s] };
           if (r.h) run.href = r.h;
+          if (r.n) run.noteref = true;
           if (r.p) run.steps = unpackSteps(r.p);
           if (r.o) run.offsets = unpackOffsets(r.o);
           return run;

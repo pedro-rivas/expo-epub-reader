@@ -36,6 +36,8 @@ export interface Run {
   style: RunStyle;
   /** Resolved href for links (archive path with #fragment, or absolute URL). */
   href?: string;
+  /** The link is a note reference (footnote/endnote marker). */
+  noteref?: boolean;
   /** Source DOM text node; undefined for generated text (list markers, `\n`). */
   node?: Node;
   /** CFI steps of the source text node (DOM-free positions; see cfiPath.ts). */
@@ -115,6 +117,9 @@ interface Ctx {
   block: BlockStyle;
   tag: string; // nearest block tag
   href?: string;
+  noteref?: boolean;
+  /** Inside <sup> (note references are usually superscript). */
+  sup?: boolean;
   list?: { ordered: boolean; counter: number };
   /** Inside a table cell: block elements are laid out inline. */
   inCell?: boolean;
@@ -131,6 +136,11 @@ export interface HtmlToBlocksOptions {
    * `readerDeclarations` removes what the reader controls (colours, fonts, page margins).
    */
   styles?: StyleResolver | null;
+  /**
+   * Leave out footnotes placed in the text as `<aside epub:type="footnote">` (or
+   * endnote/rearnote/`role="doc-footnote"`), for readers that show notes in popups.
+   */
+  hideFootnotes?: boolean;
 }
 
 export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): ChapterContent {
@@ -242,6 +252,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       last &&
       last.node === run.node &&
       last.href === run.href &&
+      last.noteref === run.noteref &&
       sameRunStyle(last.style, run.style) &&
       (!!last.offsets === !!run.offsets)
     ) {
@@ -303,7 +314,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     }
     if (transform === 'capitalize') text = text.replace(/(^|\s)(\p{L})/gu, (_m, s: string, c: string) => s + c.toUpperCase());
     if (!text) return;
-    appendRun(block, { text, style: ctx.run, href: ctx.href, node, steps: paths.path(node), offsets });
+    appendRun(block, { text, style: ctx.run, href: ctx.href, noteref: ctx.noteref, node, steps: paths.path(node), offsets });
   };
 
   const addImage = (el: Element, src: string, ctx: Ctx) => {
@@ -348,6 +359,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       if (el.hasAttribute('hidden')) continue;
       const type = epubType(el);
       if (/\bpagebreak\b/.test(type) && !el.textContent?.trim()) continue;
+      if (options.hideFootnotes && tag === 'aside' && isFootnoteAside(el, type)) continue;
 
       const css = styleOf(el, tag, ctx.run.fontScale);
       if (css?.display === 'none') continue;
@@ -400,10 +412,13 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       const next: Ctx = { ...ctx, run };
       if (isCell) next.inCell = true;
       if (tag === 'table') next.inCell = false;
+      if (tag === 'sup') next.sup = true;
       if (tag === 'a') {
         const linkHref = el.getAttribute('href');
-        if (linkHref) next.href = isAbsoluteUrl(linkHref) ? linkHref : resolveFrom(href, linkHref);
-        else next.run = { ...next.run, link: false };
+        if (linkHref) {
+          next.href = isAbsoluteUrl(linkHref) ? linkHref : resolveFrom(href, linkHref);
+          next.noteref = isNoteRef(el, type, linkHref, !!ctx.sup) || undefined;
+        } else next.run = { ...next.run, link: false };
       }
 
       if (!isBlock) {
@@ -538,6 +553,30 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
 }
 
 /** Concatenated plain text of a text block. */
+/** `<aside>` holding a footnote (EPUB 3 `epub:type` or DPUB-ARIA role). */
+function isFootnoteAside(el: Element, type: string): boolean {
+  return /\b(footnote|endnote|rearnote|note)\b/.test(type) || /\bdoc-(footnote|endnote)\b/.test(el.getAttribute('role') ?? '');
+}
+
+const NOTE_LABEL = /^[[(]?(\d{1,3}|[*†‡§¶#]{1,3}|[a-z])[\])]?$/i;
+
+/**
+ * Whether a link is a note reference: marked as one (`epub:type="noteref"`,
+ * `role="doc-noteref"`), or — for books without semantics — an internal link whose text
+ * is a short marker ("1", "[2]", "*", "†") that is superscript, has a note-ish class, or
+ * points at a note-ish id ("#fn3", "#note12").
+ */
+function isNoteRef(el: Element, type: string, rawHref: string, inSup: boolean): boolean {
+  if (/\bnoteref\b/.test(type) || /\bdoc-noteref\b/.test(el.getAttribute('role') ?? '')) return true;
+  if (isAbsoluteUrl(rawHref)) return false;
+  const hash = rawHref.indexOf('#');
+  if (hash === -1) return false;
+  const label = (el.textContent ?? '').trim();
+  if (!NOTE_LABEL.test(label)) return false;
+  const sup = inSup || Array.from(el.childNodes).some((c) => c.nodeType === ELEMENT_NODE && localName(c as Element) === 'sup');
+  return sup || /(^|[\s_-])(fn|note|footnote|endnote|noteref)/i.test(el.getAttribute('class') ?? '') || /^(fn|note|footnote|endnote|n)[\W_]?\d/i.test(rawHref.slice(hash + 1));
+}
+
 export function blockText(block: TextBlock): string {
   return block.runs.map((r) => r.text).join('');
 }

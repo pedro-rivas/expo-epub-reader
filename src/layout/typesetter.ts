@@ -61,6 +61,9 @@ export interface HitResult {
   block: number;
   charIndex: number;
   href?: string;
+  /** The link is a note reference; `label` is its text ("1", "*"). */
+  noteref?: boolean;
+  label?: string;
 }
 
 export interface TypesetOptions {
@@ -548,9 +551,9 @@ export class ChapterLayout {
       const end = pos + run.text.length;
       if (run.href) {
         const rects = lb.paragraph.getRectsForRange(pos + lb.textOffset, end + lb.textOffset);
-        const slop = 6;
+        const slop = run.noteref ? 16 : 6; // note markers are tiny: be generous
         if (rects.some((r) => px >= r.x - slop && px <= r.x + r.width + slop && py >= r.y - slop && py <= r.y + r.height + slop)) {
-          return { block: index, charIndex: pos, href: run.href };
+          return { block: index, charIndex: pos, href: run.href, noteref: run.noteref, label: run.noteref ? run.text.trim() : undefined };
         }
       }
       pos = end;

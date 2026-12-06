@@ -249,7 +249,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       if (!p) return;
       const hit = engine.peekPartial(p.section)?.hitTest(p.page, x, y);
       if (hit?.href) {
-        cb.current.onLink(hit.href);
+        cb.current.onLink(hit.href, hit.noteref ? { label: hit.label } : undefined);
         return;
       }
       const w = widthRef.current;
