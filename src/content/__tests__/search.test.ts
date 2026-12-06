@@ -1,7 +1,7 @@
 import { EpubCFI } from '../../core/epubcfi';
 import { parseXml } from '../../core/utils/xml';
 import { blockText, cfiAt, htmlToBlocks, type TextBlock } from '../htmlToBlocks';
-import { cfiForRange, locateRange, rangeText } from '../ranges';
+import { cfiForRange, comparePositions, locateRange, rangeText, unionRanges, wordRangeAt } from '../ranges';
 import { foldText, searchContent } from '../search';
 
 const XHTML = `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body>
@@ -80,5 +80,48 @@ describe('range CFIs', () => {
   it('treats a point CFI as an empty range', () => {
     const at = cfiAt(texts[2], 6, BASE)!;
     expect(locateRange(content, at)).toEqual({ start: { block: texts[2].index, index: 6 }, end: { block: texts[2].index, index: 6 } });
+  });
+});
+
+describe('word ranges', () => {
+  const p = texts[1]; // "The café was closed, said Raskolnikov. Another CAFE opened."
+  const text = blockText(p);
+  const word = (i: number) => {
+    const r = wordRangeAt(content, { block: p.index, index: i });
+    return r && text.slice(r.start.index, r.end.index);
+  };
+
+  it('selects the word around a caret, across formatting runs', () => {
+    expect(word(text.indexOf('café') + 2)).toBe('café');
+    expect(word(text.indexOf('Raskolnikov'))).toBe('Raskolnikov'); // caret before the word
+    expect(word(text.indexOf('Raskolnikov') + 'Raskolnikov'.length)).toBe('Raskolnikov'); // caret after it
+  });
+
+  it('keeps apostrophes and hyphens inside words, not around them', () => {
+    const doc = parseXml('<html xmlns="http://www.w3.org/1999/xhtml"><body><p>It isn’t a well-known \'quote\'.</p></body></html>', 'application/xhtml+xml');
+    const c = htmlToBlocks(doc, { href: 'x.xhtml' });
+    const b = c.blocks[0] as TextBlock;
+    const t = blockText(b);
+    const at = (w: string, k = 1) => {
+      const r = wordRangeAt(c, { block: b.index, index: t.indexOf(w) + k })!;
+      return t.slice(r.start.index, r.end.index);
+    };
+    expect(at('isn’t')).toBe('isn’t');
+    expect(at('well-known')).toBe('well-known');
+    expect(at('quote')).toBe('quote');
+  });
+
+  it('returns nothing between words', () => {
+    const doc = parseXml('<html xmlns="http://www.w3.org/1999/xhtml"><body><p>a — b</p></body></html>', 'application/xhtml+xml');
+    const c = htmlToBlocks(doc, { href: 'x.xhtml' });
+    expect(wordRangeAt(c, { block: 0, index: 2 })).toBeUndefined();
+  });
+
+  it('orders and merges positions', () => {
+    const a = { start: { block: 1, index: 4 }, end: { block: 1, index: 8 } };
+    const b = { start: { block: 1, index: 2 }, end: { block: 2, index: 1 } };
+    expect(comparePositions(a.start, b.start)).toBe(1);
+    expect(comparePositions(a.end, a.end)).toBe(0);
+    expect(unionRanges(a, b)).toEqual({ start: b.start, end: b.end });
   });
 });

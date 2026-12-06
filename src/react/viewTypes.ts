@@ -1,7 +1,7 @@
 /** Contract between the <EpubReader> shell and its paged / scrolled views. */
 import type { ReaderTheme } from '../layout/theme';
 import type { MetricListener } from '../perf';
-import type { ReaderEngine, ReaderLocation, ResolvedTarget } from './engine';
+import type { ReaderEngine, ReaderLocation, ResolvedTarget, TextSelection } from './engine';
 
 /**
  * A navigation request from the shell. `id` changes for every request; `anchored`
@@ -35,6 +35,11 @@ export interface ViewProps {
   tapZoneWidth: number;
   /** Bumped when the highlights change (views redraw; layouts are unaffected). */
   highlightsVersion: number;
+  /** Current text selection (null: none). Views draw it and its handles. */
+  selection: TextSelection | null;
+  /** Views set or clear the selection (long-press, handle drags, taps). */
+  select: (selection: TextSelection | null) => void;
+  selectionColor: string;
 }
 
 export interface ViewHandle {

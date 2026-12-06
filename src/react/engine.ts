@@ -8,7 +8,7 @@ import { Skia, type SkImage, type SkPath, type SkPicture, type SkTypefaceFontPro
 import { StyleResolver, parseStyleSheet, stylesheetRefs, type StyleSheet } from '../content/css';
 import { htmlToBlocks, locateDomPosition, locateStepPosition, type ChapterContent } from '../content/htmlToBlocks';
 import { linkedStylesheets } from '../content/parseWorker';
-import { cfiForRange, locateRange, type ContentRange } from '../content/ranges';
+import { cfiForRange, locateRange, rangeText, wordRangeAt, type ContentRange } from '../content/ranges';
 import { searchContent, type SearchOptions } from '../content/search';
 import { CONTENT_FORMAT, deserializeContent, serializeContent } from '../content/serialize';
 import type { Book } from '../core/book';
@@ -112,10 +112,35 @@ export interface BookSearchOptions extends SearchOptions {
 }
 
 export const DEFAULT_HIGHLIGHT_COLOR = 'rgba(255, 196, 0, 0.38)';
+export const DEFAULT_SELECTION_COLOR = 'rgba(0, 122, 255, 0.26)';
+
+/** A text selection inside one chapter. */
+export interface TextSelection {
+  section: number;
+  range: ContentRange;
+}
+
+/** The selection reported to the app. */
+export interface ReaderSelection {
+  /** Range CFI: store it, highlight it (`highlights`), or `display()` it. */
+  cfiRange: string;
+  text: string;
+  sectionIndex: number;
+}
+
+/** Where to draw a selection handle: a caret line at (x, y), `height` tall. */
+export interface CaretRect {
+  x: number;
+  y: number;
+  height: number;
+}
 const NO_SHAPES: HighlightShape[] = [];
 
 /** Parsed chapters (DOM + blocks) kept for fast relayout/CFI resolution. */
 const MAX_CONTENTS = 6;
+
+const nextChar = (p: PagePosition): PagePosition => ({ block: p.block, index: p.index + 1 });
+const prevChar = (p: PagePosition): PagePosition => ({ block: p.block, index: Math.max(0, p.index - 1) });
 
 export class ReaderEngine {
   readonly images: ImageCache;
@@ -727,6 +752,80 @@ export class ReaderEngine {
     return this.shapes(`t:${sectionIndex}:${k}:${tileHeight}`, sectionIndex, layout, (r) =>
       layout.rangeRectsInStrip(r.start, r.end, k * tileHeight, (k + 1) * tileHeight),
     );
+  }
+
+  // ----------------------------------------------------------------- selection --
+
+  /** Caret position under (or nearest to) a point on a page. */
+  caretOnPage(sectionIndex: number, page: number, x: number, y: number): PagePosition | undefined {
+    return this.peekPartial(sectionIndex)?.caretAt(page, x, y);
+  }
+
+  /** Caret position under (or nearest to) a point in a chapter's scroll strip. */
+  caretInStrip(sectionIndex: number, x: number, y: number): PagePosition | undefined {
+    return this.ready.get(sectionIndex)?.caretAtStrip(x, y);
+  }
+
+  /** The word at a caret position. */
+  wordAt(sectionIndex: number, pos: PagePosition): ContentRange | undefined {
+    const layout = this.peekPartial(sectionIndex);
+    return layout ? wordRangeAt(layout.content, pos) : undefined;
+  }
+
+  /** CFI and text of a selection (undefined if its chapter isn't laid out). */
+  describeSelection(sel: TextSelection): ReaderSelection | undefined {
+    const layout = this.peekPartial(sel.section);
+    const section = this.section(sel.section);
+    if (!layout || !section) return undefined;
+    const cfiRange = cfiForRange(layout.content, sel.range, section.cfiBase);
+    if (!cfiRange) return undefined;
+    return { cfiRange, text: rangeText(layout.content, sel.range), sectionIndex: sel.section };
+  }
+
+  private pathOf(rects: ReturnType<ChapterLayout['rangeRectsOnPage']>): SkPath | null {
+    if (!rects.length) return null;
+    const builder = Skia.PathBuilder.Make();
+    for (const r of rects) builder.addRect(r);
+    return builder.build();
+  }
+
+  /** Selection shape on a page (page coordinates), or null if the range isn't on it. */
+  rangePathOnPage(sectionIndex: number, page: number, range: ContentRange): SkPath | null {
+    const layout = this.peekPartial(sectionIndex);
+    return layout ? this.pathOf(layout.rangeRectsOnPage(page, range.start, range.end)) : null;
+  }
+
+  /** Selection shape in scroll tile `k` (tile coordinates). */
+  rangePathInTile(sectionIndex: number, k: number, tileHeight: number, range: ContentRange): SkPath | null {
+    const layout = this.ready.get(sectionIndex);
+    return layout ? this.pathOf(layout.rangeRectsInStrip(range.start, range.end, k * tileHeight, (k + 1) * tileHeight)) : null;
+  }
+
+  /** Where the start and end handles of a range go on a page (page coordinates). */
+  handlesOnPage(sectionIndex: number, page: number, range: ContentRange): { start?: CaretRect; end?: CaretRect } {
+    const layout = this.peekPartial(sectionIndex);
+    if (!layout) return {};
+    const first = layout.rangeRectsOnPage(page, range.start, nextChar(range.start))[0];
+    const lastRects = layout.rangeRectsOnPage(page, prevChar(range.end), range.end);
+    const last = lastRects[lastRects.length - 1];
+    return {
+      start: first && { x: first.x, y: first.y, height: first.height },
+      end: last && { x: last.x + last.width, y: last.y, height: last.height },
+    };
+  }
+
+  /** Like `handlesOnPage`, in strip coordinates of the chapter. */
+  handlesInStrip(sectionIndex: number, range: ContentRange): { start?: CaretRect; end?: CaretRect } {
+    const layout = this.ready.get(sectionIndex);
+    if (!layout) return {};
+    const edge = (a: PagePosition, b: PagePosition, pick: 'first' | 'last'): CaretRect | undefined => {
+      const top = layout.offsetForPosition(pick === 'first' ? a : b.index > 0 ? { block: b.block, index: b.index - 1 } : b);
+      const rects = layout.rangeRectsInStrip(a, b, top - 2, top + this.opts.height);
+      const r = pick === 'first' ? rects[0] : rects[rects.length - 1];
+      if (!r) return undefined;
+      return { x: pick === 'first' ? r.x : r.x + r.width, y: top - 2 + r.y, height: r.height };
+    };
+    return { start: edge(range.start, nextChar(range.start), 'first'), end: edge(prevChar(range.end), range.end, 'last') };
   }
 
   // -------------------------------------------------------------------- search --

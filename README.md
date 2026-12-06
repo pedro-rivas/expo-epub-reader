@@ -88,6 +88,30 @@ reader.current?.display(hits[0].cfi); // opens the page with the hit
 - **Saving highlights:** the app owns them. Store the `cfiRange` strings and pass them back in.
 - **Without a reader:** `searchContent`, `cfiForRange` and `locateRange` work on a chapter's content model (`htmlToBlocks`).
 
+### Text selection
+
+Long-press a word to select it. Keep the finger down and drag to extend the selection (paginated flow), or use the two handles in either flow. A tap or a page swipe clears it. The reader reports the selection; your app draws its own menu.
+
+```tsx
+const [selection, setSelection] = useState<ReaderSelection | null>(null); // { cfiRange, text, sectionIndex }
+
+<EpubReader
+  ref={reader}
+  book={book}
+  onSelectionChange={setSelection}
+  highlights={marks}
+  selectionColor="rgba(0, 122, 255, 0.26)" // optional
+/>;
+
+// e.g. a "Highlight" button: keep the range, then dismiss the selection
+setMarks((m) => [...m, { cfiRange: selection!.cfiRange }]);
+reader.current?.clearSelection();
+```
+
+- **Scope:** a selection stays within one chapter.
+- **Clearing:** theme, size and flow changes clear the selection, and so do jumps.
+- **Reanimated pager:** the opt-in UI-thread pager (`experimental={{ pager: 'reanimated' }}`) doesn't support selection yet.
+
 ### Parsing only (works in Node, no Skia needed)
 
 ```ts
@@ -186,7 +210,7 @@ Measurements and methodology: [`example/bench-results/README.md`](example/bench-
   (`theme.textAlign: 'start'` avoids it).
 - Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page
   progression are not rendered specially.
-- Text is drawn on a canvas: no text selection or screen-reader access yet.
+- Text is drawn on a canvas: no screen-reader access yet.
 
 ## License
 

@@ -9,6 +9,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -33,6 +34,7 @@ import {
   type Highlight,
   type NavItem,
   type ReaderLocation,
+  type ReaderSelection,
   type ReaderTheme,
   type SearchHit,
 } from 'expo-epub-reader';
@@ -216,6 +218,10 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   const [location, setLocation] = useState<ReaderLocation | null>(null);
   const [readerError, setReaderError] = useState<string | null>(null);
   const search = useBookSearch(reader);
+  const [selection, setSelection] = useState<ReaderSelection | null>(null);
+  /** Highlights made from selections (kept for this session only in the example). */
+  const [marks, setMarks] = useState<Highlight[]>([]);
+  const highlights = useMemo(() => [...marks, ...search.highlights], [marks, search.highlights]);
 
   const base = THEMES[themeIndex].theme;
   const theme = useMemo<Partial<ReaderTheme>>(() => ({ ...base, fontSize }), [base, fontSize]);
@@ -246,7 +252,8 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             book={book}
             flow={flow}
             theme={theme}
-            highlights={search.highlights}
+            highlights={highlights}
+            onSelectionChange={setSelection}
             onLocationChange={setLocation}
             onPress={() => setChrome((c) => !c)}
             onError={(e) => setReaderError(e.message)}
@@ -287,6 +294,28 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           </Pressable>
         </View>
       </View>
+
+      {/* selection actions */}
+      {selection ? (
+        <View style={[styles.selectionBar, { bottom: insets.bottom + 34 }]}>
+          <Text style={styles.selectionText} numberOfLines={1}>
+            {selection.text}
+          </Text>
+          <Pressable
+            testID="selection-highlight"
+            hitSlop={6}
+            onPress={() => {
+              setMarks((m) => [...m, { cfiRange: selection.cfiRange, color: MARK_COLOR, id: `mark-${m.length}` }]);
+              reader.current?.clearSelection();
+            }}
+          >
+            <Text style={styles.selectionButton}>Highlight</Text>
+          </Pressable>
+          <Pressable testID="selection-share" hitSlop={6} onPress={() => Share.share({ message: selection.text })}>
+            <Text style={styles.selectionButton}>Share</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {/* footer */}
       <View style={[styles.footer, { bottom: insets.bottom + 4 }]} pointerEvents="none">
@@ -330,6 +359,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
 
 // ---- search -------------------------------------------------------------------------------
 
+const MARK_COLOR = 'rgba(255, 214, 10, 0.45)';
 const HIT_COLOR = 'rgba(255, 196, 0, 0.30)';
 const CURRENT_HIT_COLOR = 'rgba(255, 140, 0, 0.55)';
 const MAX_HITS = 500;
@@ -507,6 +537,20 @@ const styles = StyleSheet.create({
   tocItem: { paddingVertical: 12, paddingRight: 20, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#ddd' },
   tocCurrent: { backgroundColor: '#eef4ff' },
   tocText: { fontSize: 16 },
+  selectionBar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#222',
+  },
+  selectionText: { flex: 1, color: '#ddd', fontSize: 13 },
+  selectionButton: { color: '#fff', fontWeight: '700', fontSize: 15 },
   searchStatus: { fontSize: 13, color: '#777', paddingHorizontal: 16, paddingBottom: 6 },
   searchExcerpt: { fontSize: 15, lineHeight: 21, color: '#333' },
   searchMatch: { fontWeight: '700', backgroundColor: 'rgba(255, 196, 0, 0.35)', color: '#000' },

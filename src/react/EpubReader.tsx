@@ -11,7 +11,17 @@ import type { SkTypefaceFontProvider } from 'react-native-skia';
 import { PagedView } from './PagedView';
 import { PagedViewReanimated, pagerUiThreadAvailable } from './PagedViewReanimated';
 import { ScrolledView } from './ScrolledView';
-import { ReaderEngine, type BookSearchOptions, type Highlight, type ReaderLocation, type ResolvedTarget, type SearchHit } from './engine';
+import {
+  DEFAULT_SELECTION_COLOR,
+  ReaderEngine,
+  type BookSearchOptions,
+  type Highlight,
+  type ReaderLocation,
+  type ReaderSelection,
+  type ResolvedTarget,
+  type SearchHit,
+  type TextSelection,
+} from './engine';
 import type { Jump, ViewHandle, ViewProps } from './viewTypes';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
@@ -55,6 +65,14 @@ export interface EpubReaderProps {
    * new array to change them; keep the same array between renders otherwise.
    */
   highlights?: readonly Highlight[];
+  /**
+   * Text selection (long-press a word, drag to extend, adjust with the handles; a tap
+   * clears it). Called with the selection as it changes, and null when it's cleared.
+   * Show your own menu (copy, highlight, share…) from it.
+   */
+  onSelectionChange?: (selection: ReaderSelection | null) => void;
+  /** Colour of the selection (default translucent blue). */
+  selectionColor?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -74,6 +92,9 @@ export interface EpubReaderRef {
    * ```
    */
   search(query: string, options?: BookSearchOptions): AsyncGenerator<SearchHit>;
+  /** The current text selection, if any. */
+  getSelection(): ReaderSelection | undefined;
+  clearSelection(): void;
 }
 
 const isCfi = (t: unknown): t is string => typeof t === 'string' && t.startsWith('epubcfi(');
@@ -91,6 +112,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const [version, setVersion] = useState(0);
   const [jump, setJump] = useState<Jump | null>(null);
   const [highlightsVersion, setHighlightsVersion] = useState(0);
+  const [selection, setSelection] = useState<TextSelection | null>(null);
   const [activeFlow, setActiveFlow] = useState<ReaderFlow>(flow);
   const jumpId = useRef(0);
   const viewRef = useRef<ViewHandle>(null);
@@ -134,15 +156,41 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     callbacks.current.onError?.(e instanceof Error ? e : new Error(String(e)));
   }, []);
 
-  const go = useCallback((target: ResolvedTarget, anchored: boolean) => {
-    setJump({ id: ++jumpId.current, target, anchored });
+  // ---- selection ---------------------------------------------------------------------
+  const selectionRef = useRef<TextSelection | null>(null);
+  const select = useCallback((sel: TextSelection | null) => {
+    const prev = selectionRef.current;
+    if (!sel && !prev) return;
+    if (
+      sel &&
+      prev &&
+      sel.section === prev.section &&
+      sel.range.start.block === prev.range.start.block &&
+      sel.range.start.index === prev.range.start.index &&
+      sel.range.end.block === prev.range.end.block &&
+      sel.range.end.index === prev.range.end.index
+    )
+      return;
+    selectionRef.current = sel;
+    setSelection(sel);
+    const described = sel ? engineRef.current?.describeSelection(sel) : undefined;
+    callbacks.current.onSelectionChange?.(described ?? null);
   }, []);
+
+  const go = useCallback(
+    (target: ResolvedTarget, anchored: boolean) => {
+      select(null); // a jump or relayout moves away from the selected text
+      setJump({ id: ++jumpId.current, target, anchored });
+    },
+    [select],
+  );
 
   // ---- theme / size changes: re-layout and keep the reading position ------------
   useEffect(() => {
     if (!engine || !size) return;
     const changed = engine.setOptions({ theme, width: size.width, height: size.height, fontProvider, onMetric, experiments, publisherStyles });
     if (!changed) return;
+    select(null);
     const cfi = lastCfi.current;
     if (!cfi) {
       setVersion((v) => v + 1);
@@ -155,7 +203,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         if (t && token === restoreToken.current) go(t, true);
       })
       .catch(reportError);
-  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, go, reportError]);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, go, reportError, select]);
 
   // ---- initial location -------------------------------------------------------------
   const initialisedFor = useRef<Book | null>(null);
@@ -186,6 +234,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     const cfi = lastCfi.current;
     const token = ++restoreToken.current;
     lastReported.current = undefined; // page numbers differ per flow: always re-emit the location
+    select(null);
     if (!engine || !cfi) {
       setActiveFlow(flow);
       return;
@@ -198,7 +247,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         if (t) go(t, true);
       })
       .catch(reportError);
-  }, [flow, activeFlow, engine, go, reportError]);
+  }, [flow, activeFlow, engine, go, reportError, select]);
 
   // ---- callbacks shared by both views -----------------------------------------------
   const report = useCallback((loc: ReaderLocation, anchored: boolean) => {
@@ -255,8 +304,10 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       display,
       getLocation: () => viewRef.current?.getLocation(),
       search: (query: string, options?: BookSearchOptions) => (engine ? engine.search(query, options) : noResults()),
+      getSelection: () => (selectionRef.current ? engine?.describeSelection(selectionRef.current) : undefined),
+      clearSelection: () => select(null),
     }),
-    [display, engine],
+    [display, engine, select],
   );
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
@@ -281,6 +332,9 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
           onMetric,
           tapZoneWidth,
           highlightsVersion,
+          selection,
+          select,
+          selectionColor: props.selectionColor ?? DEFAULT_SELECTION_COLOR,
         }
       : null;
 
