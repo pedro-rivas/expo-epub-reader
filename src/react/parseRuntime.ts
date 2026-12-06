@@ -5,7 +5,7 @@
  */
 import { parseChapterJob, type ParseJob } from '../content/parseWorker';
 
-type WorkletsModule = typeof import('react-native-worklets');
+type WorkletsModule = typeof import('react-native-worklets', { with: { 'resolution-mode': 'import' } });
 
 let runtime: { wk: WorkletsModule; rt: ReturnType<WorkletsModule['createWorkletRuntime']> } | null | undefined;
 

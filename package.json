@@ -1,6 +1,6 @@
 {
   "name": "expo-epub-reader",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "EPUB parser (TypeScript port of epub.js) and Skia-based paginated reader for Expo / React Native",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -12,6 +12,11 @@
       "react-native": "./src/index.ts",
       "default": "./build/index.js"
     },
+    "./core": {
+      "types": "./build/core/index.d.ts",
+      "react-native": "./src/core/index.ts",
+      "default": "./build/core/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -19,10 +24,11 @@
     "src",
     "!src/**/__tests__",
     "!src/**/__fixtures__",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "node internal/module_scripts/build.js",
+    "build": "node internal/module_scripts/build.js -p tsconfig.build.json",
     "clean": "node internal/module_scripts/clean.js",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",

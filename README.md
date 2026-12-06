@@ -185,10 +185,12 @@ reader.current?.clearSelection();
 - **Clearing:** theme, size and flow changes clear the selection, and so do jumps.
 - **Reanimated pager:** the opt-in UI-thread pager (`experimental={{ pager: 'reanimated' }}`) doesn't support selection yet.
 
-### Parsing only (works in Node, no Skia needed)
+### Parsing only (Node, servers, no Skia)
+
+The `expo-epub-reader/core` entry has the parser without React Native or Skia: use it in Node, on a server, or in tests. In an app, the main entry exports the same classes.
 
 ```ts
-import { Book } from 'expo-epub-reader';
+import { Book } from 'expo-epub-reader/core';
 
 const book = await Book.open(bytes);              // Uint8Array | ArrayBuffer
 book.metadata.title;                              // creators, language, publisher, …

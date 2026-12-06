@@ -15,8 +15,8 @@ import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRe
 import { now } from '../perf';
 import type { ViewHandle, ViewProps } from './viewTypes';
 
-type ReanimatedModule = typeof import('react-native-reanimated');
-type WorkletsModule = typeof import('react-native-worklets');
+type ReanimatedModule = typeof import('react-native-reanimated', { with: { 'resolution-mode': 'import' } });
+type WorkletsModule = typeof import('react-native-worklets', { with: { 'resolution-mode': 'import' } });
 type GestureModule = typeof import('react-native-gesture-handler');
 
 let mods: { Rea: ReanimatedModule; Wk: WorkletsModule; Gh: GestureModule } | null | undefined;
@@ -232,7 +232,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       }
       animating.current = true;
       animatingSV.value = 1;
-      translateX.value = withTiming(rest - dir * widthRef.current, { duration: turnMsSV.value }, (finished) => {
+      translateX.value = withTiming(rest - dir * widthRef.current, { duration: turnMsSV.value }, (finished?: boolean) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });
@@ -321,7 +321,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
         return;
       }
       animatingSV.value = 1;
-      translateX.value = withTiming(rest - dir * w, { duration: turnMsSV.value ? 180 : 0 }, (finished) => {
+      translateX.value = withTiming(rest - dir * w, { duration: turnMsSV.value ? 180 : 0 }, (finished?: boolean) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });

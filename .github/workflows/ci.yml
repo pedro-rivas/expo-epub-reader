@@ -54,4 +54,7 @@ jobs:
         run: npx jest --roots qa
 
       - name: Build
-        run: npx tsc -p .
+        run: npx tsc -p tsconfig.build.json
+
+      - name: Parse a book with the built package (Node)
+        run: node -e "require('./build/core').Book.open(require('fs').readFileSync('example/assets/books/alice-illustrated.epub')).then((b) => { if (!b.spine.length) process.exit(1); console.log(b.metadata.title); })"

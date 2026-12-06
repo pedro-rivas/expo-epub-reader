@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "node16",
+    "moduleResolution": "node16",
+    "types": []
+  },
+  "exclude": ["**/__tests__/*", "**/__fixtures__/*", "build", "example"]
+}
