@@ -62,13 +62,6 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   const anchoredPos = useRef<Pos | null>(null);
   const readyFired = useRef(false);
 
-  // ---- jumps from the shell (initial location, display(), relayout, mode switch) -----
-  useEffect(() => {
-    if (!jump) return;
-    const next = { section: jump.target.section, page: jump.target.page };
-    anchoredPos.current = jump.anchored ? next : null;
-    setPos(next);
-  }, [jump]);
 
   // layouts invalidated without a jump (e.g. before the first location): just redraw
   useEffect(() => {
@@ -158,26 +151,45 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   /** Whether a previous / next page exists (set by JS on each render, read by gestures). */
   const canPrev = Rea.useSharedValue(0);
   const canNext = Rea.useSharedValue(0);
-  const pendingReset = useRef(false);
-  /** Rotates by ±1 on each page turn; see slot keys in render. */
+  const pendingCommit = useRef(false);
+  // Pages sit on an endless strip (see PagedView): the current page is strip index
+  // `slotBase` at x = slotBase·width, and the strip rests at translateX = -slotBase·width.
+  // Committing a turn moves only the off-screen slot, so nothing visible jumps.
   const slotBase = useRef(0);
+  /** slotBase, readable on the UI thread. */
+  const baseSV = Rea.useSharedValue(0);
   const animating = useRef(false);
   const posRef = useRef(pos);
   posRef.current = pos;
   const widthRef = useRef(width);
   widthRef.current = width;
 
-  useEffect(() => {
+  // a new width moves every slot: re-centre the strip on the current page
+  useLayoutEffect(() => {
     widthSV.value = width;
-  }, [width, widthSV]);
+    if (!animating.current) translateX.value = -slotBase.current * width;
+  }, [width, widthSV, translateX]);
 
   useLayoutEffect(() => {
-    if (pendingReset.current) {
-      pendingReset.current = false;
-      translateX.value = 0;
+    if (pendingCommit.current) {
+      pendingCommit.current = false;
       animatingSV.value = 0;
     }
-  }, [pos, translateX, animatingSV]);
+  }, [pos, animatingSV]);
+
+  // ---- jumps from the shell (initial location, display(), relayout, mode switch) -----
+  useEffect(() => {
+    if (!jump) return;
+    const next = { section: jump.target.section, page: jump.target.page };
+    anchoredPos.current = jump.anchored ? next : null;
+    // the page changes anyway: a good moment to bring a long-travelled strip back to 0
+    if (Math.abs(slotBase.current) > 1000 && !animating.current && !animatingSV.value) {
+      slotBase.current = 0;
+      baseSV.value = 0;
+      translateX.value = 0;
+    }
+    setPos(next);
+  }, [jump, baseSV, translateX, animatingSV]);
 
   /** JS side of a finished turn: move the position (the UI thread already animated). */
   const commitTurn = useCallback(
@@ -185,16 +197,17 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       const target = neighbour(posRef.current, dir);
       animating.current = false;
       if (!target) {
-        translateX.value = withSpring(0, { overshootClamping: true });
+        translateX.value = withSpring(-slotBase.current * widthRef.current, { overshootClamping: true });
         animatingSV.value = 0;
         return;
       }
-      pendingReset.current = true;
-      slotBase.current += dir;
+      pendingCommit.current = true;
+      slotBase.current += dir; // the strip is already at the new rest position
+      baseSV.value = slotBase.current;
       anchoredPos.current = null; // user navigation: the anchor follows the reader
       setPos(target);
     },
-    [neighbour, translateX, animatingSV, withSpring],
+    [neighbour, translateX, animatingSV, baseSV, withSpring],
   );
   const commitRef = useRef(commitTurn);
   commitRef.current = commitTurn;
@@ -204,13 +217,14 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   const turn = useCallback(
     (dir: 1 | -1) => {
       const target = neighbour(posRef.current, dir);
-      if (!target || animating.current) {
-        translateX.value = withSpring(0, { overshootClamping: true });
+      const rest = -slotBase.current * widthRef.current;
+      if (!target || animating.current || animatingSV.value) {
+        if (!animating.current && !animatingSV.value) translateX.value = withSpring(rest, { overshootClamping: true });
         return;
       }
       animating.current = true;
       animatingSV.value = 1;
-      translateX.value = withTiming(-dir * widthRef.current, { duration: 220 }, (finished) => {
+      translateX.value = withTiming(rest - dir * widthRef.current, { duration: 220 }, (finished) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });
@@ -254,20 +268,21 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
     failOffsetY: [-14, 14],
     onUpdate: (e) => {
       'worklet';
-      if (!animatingSV.value) translateX.value = e.translationX;
+      if (!animatingSV.value) translateX.value = -baseSV.value * widthSV.value + e.translationX;
     },
     onDeactivate: (e) => {
       'worklet';
       if (animatingSV.value) return;
       const w = widthSV.value || 1;
+      const rest = -baseSV.value * widthSV.value;
       // PanResponder used px/ms (0.35); gesture handler reports px/s
       const dir = e.translationX < -w * 0.18 || e.velocityX < -350 ? 1 : e.translationX > w * 0.18 || e.velocityX > 350 ? -1 : 0;
       if (dir === 0 || (dir === 1 && !canNext.value) || (dir === -1 && !canPrev.value)) {
-        translateX.value = withSpring(0, { overshootClamping: true });
+        translateX.value = withSpring(rest, { overshootClamping: true });
         return;
       }
       animatingSV.value = 1;
-      translateX.value = withTiming(-dir * w, { duration: 180 }, (finished) => {
+      translateX.value = withTiming(rest - dir * w, { duration: 180 }, (finished) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });
@@ -290,14 +305,17 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   // ---- render -----------------------------------------------------------------------
   const prevPos = neighbour(pos, -1);
   const nextPos = neighbour(pos, 1);
-  // Keys rotate with page turns, so the three native canvases are reused: a turn moves
-  // two of them and gives the third a new picture instead of mounting a new view.
-  const slotKey = (offset: number) => `slot-${(((slotBase.current + offset) % 3) + 3) % 3}`;
+  // Three native canvases are reused: slot k always shows the strip index ≡ k (mod 3), so
+  // a turn re-targets only the slot that left the screen. They render in a fixed order
+  // (by key), so React never reorders — and Android never re-attaches — a canvas.
   const slots = [
-    { key: slotKey(-1), pos: prevPos, offset: -1 },
-    { key: slotKey(0), pos, offset: 0 },
-    { key: slotKey(1), pos: nextPos, offset: 1 },
-  ];
+    { pos: prevPos, offset: -1 },
+    { pos, offset: 0 },
+    { pos: nextPos, offset: 1 },
+  ]
+    .map((s) => ({ ...s, index: slotBase.current + s.offset }))
+    .map((s) => ({ ...s, key: `slot-${((s.index % 3) + 3) % 3}` }))
+    .sort((a, b) => (a.key < b.key ? -1 : 1));
   const currentReady = !!(pos && pos.page >= 0 && (engine.peekPartial(pos.section)?.pageCount ?? 0) > pos.page);
   useEffect(() => {
     canPrev.value = prevPos ? 1 : 0;
@@ -314,7 +332,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
           return (
             <View
               key={slot.key}
-              style={[styles.page, { width, height, left: slot.offset * width, backgroundColor: theme.backgroundColor }]}
+              style={[styles.page, { width, height, left: slot.index * width, backgroundColor: theme.backgroundColor }]}
             >
               <Canvas style={{ width, height }} pointerEvents="none">
                 {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
