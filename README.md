@@ -108,6 +108,22 @@ illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
   - relayouts 19–27% faster
   - page turns about 16 ms beyond the slide animation
 
+## Performance features
+
+- **Time-sliced layout (default):**
+  - Chapters are laid out in small slices, so a page can show before its whole chapter is laid out, and prefetching never blocks the JS thread for long.
+  - While a chapter is still being laid out, `onLocationChange` may report an estimated `totalPagesInSection` first and the exact total a moment later.
+- **Chapter cache (default, when `expo-file-system` is installed):**
+  - Parsed chapters are stored in the app's cache directory, so reopening a book skips parsing (first page about 25–35% faster in the benchmarks).
+  - The OS may clear it at any time.
+  - Disable with `experimental={{ contentCache: 'off' }}`.
+- **UI-thread page turns (opt-in):** with `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` installed, `experimental={{ pager: 'reanimated' }}` runs the drag and turn animation on the UI thread.
+- **Off-thread parsing (experimental, opt-in):** `experimental={{ parseThread: 'worklet' }}` parses chapters on a background worklet runtime.
+  - It needs react-native-worklets *bundle mode* in the app: see `example/babel.config.js` and `example/metro.config.js`.
+  - It frees the JS thread, but delays the first page slightly.
+
+Measurements and methodology: [`example/bench-results/README.md`](example/bench-results/README.md).
+
 ## Known limitations (v1)
 
 - Book stylesheets are applied with a subset of CSS:
