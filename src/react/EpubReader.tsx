@@ -9,6 +9,7 @@ import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyl
 import type { SkTypefaceFontProvider } from 'react-native-skia';
 
 import { PagedView } from './PagedView';
+import { PagedViewReanimated, pagerUiThreadAvailable } from './PagedViewReanimated';
 import { ScrolledView } from './ScrolledView';
 import { ReaderEngine, type ReaderLocation, type ResolvedTarget } from './engine';
 import type { Jump, ViewHandle, ViewProps } from './viewTypes';
@@ -259,7 +260,11 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         activeFlow === 'scrolled' ? (
           <ScrolledView ref={viewRef} {...viewProps} />
         ) : (
-          <PagedView ref={viewRef} {...viewProps} />
+          experiments.pager === 'reanimated' && pagerUiThreadAvailable() ? (
+            <PagedViewReanimated ref={viewRef} {...viewProps} />
+          ) : (
+            <PagedView ref={viewRef} {...viewProps} />
+          )
         )
       ) : null}
     </View>

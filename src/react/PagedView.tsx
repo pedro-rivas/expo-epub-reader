@@ -53,34 +53,51 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   useEffect(() => {
     if (!pos) return;
     let cancelled = false;
-    engine
-      .layout(pos.section)
+    // "last page" needs the whole chapter; any other page only needs that page to be
+    // final (with time-sliced layout that is before the chapter is complete)
+    const wait = pos.page < 0 ? engine.layout(pos.section) : engine.layoutUntil(pos.section, { page: pos.page });
+    wait
       .then((layout) => {
         if (cancelled) return;
-        if (pos.page < 0 || pos.page >= layout.pageCount) {
-          const clamped = { section: pos.section, page: layout.pageCount - 1 };
+        if (pos.page < 0 || (layout.complete && pos.page >= layout.pageCount)) {
+          const clamped = { section: pos.section, page: Math.max(0, layout.pageCount - 1) };
           if (anchoredPos.current === pos) anchoredPos.current = clamped;
           setPos(clamped);
           return;
         }
         bump();
-        const loc = engine.location(pos.section, pos.page);
-        if (loc) cb.current.report(loc, anchoredPos.current === pos);
+        const report = () => {
+          const loc = engine.location(pos.section, pos.page);
+          if (loc) cb.current.report(loc, anchoredPos.current === pos);
+        };
+        report();
         if (!readyFired.current) {
           readyFired.current = true;
           cb.current.ready(pos.section);
         }
-        const flags = engine.experiments;
-        const nearEnd = flags.prefetchPolicy === 'nearEnd';
-        const next = engine.nextLinear(pos.section);
-        const prev = engine.prevLinear(pos.section);
-        if (next !== undefined && (!nearEnd || pos.page >= layout.pageCount - 3)) engine.layout(next).then(bump, () => {});
-        if (prev !== undefined && (!nearEnd || pos.page <= 2)) engine.layout(prev).then(bump, () => {});
-        if (flags.prerecord > 0) {
-          const { section, page } = pos;
-          setTimeout(() => {
-            if (!cancelled) engine.prerecord(section, page, flags.prerecord);
-          }, 0);
+        const afterComplete = () => {
+          const flags = engine.experiments;
+          const nearEnd = flags.prefetchPolicy === 'nearEnd';
+          const next = engine.nextLinear(pos.section);
+          const prev = engine.prevLinear(pos.section);
+          if (next !== undefined && (!nearEnd || pos.page >= layout.pageCount - 3)) engine.layout(next, { background: true }).then(bump, () => {});
+          if (prev !== undefined && (!nearEnd || pos.page <= 2)) engine.layout(prev, { background: true }).then(bump, () => {});
+          if (flags.prerecord > 0) {
+            const { section, page } = pos;
+            setTimeout(() => {
+              if (!cancelled) engine.prerecord(section, page, flags.prerecord);
+            }, 0);
+          }
+        };
+        if (layout.complete) afterComplete();
+        else {
+          // totals were estimated: report again with the real page count
+          layout.whenComplete.then(() => {
+            if (cancelled) return;
+            bump();
+            report();
+            afterComplete();
+          });
         }
       })
       .catch((e) => cb.current.onError(e));
@@ -93,10 +110,11 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   const neighbour = useCallback(
     (from: Pos | null, dir: 1 | -1): Pos | null => {
       if (!from) return null;
-      const layout = engine.peekLayout(from.section);
+      const layout = engine.peekPartial(from.section);
       if (!layout) return null;
       const page = from.page + dir;
       if (page >= 0 && page < layout.pageCount) return { section: from.section, page };
+      if (dir === 1 && !layout.complete) return null; // more pages of this chapter are coming
       const s = dir === 1 ? engine.nextLinear(from.section) : engine.prevLinear(from.section);
       if (s === undefined) return null;
       if (dir === 1) return { section: s, page: 0 };
@@ -158,7 +176,7 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
     (x: number, y: number) => {
       const p = posRef.current;
       if (!p) return;
-      const hit = engine.peekLayout(p.section)?.hitTest(p.page, x, y);
+      const hit = engine.peekPartial(p.section)?.hitTest(p.page, x, y);
       if (hit?.href) {
         cb.current.onLink(hit.href);
         return;
@@ -218,7 +236,7 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
     { key: slotKey(0), pos, offset: 0 },
     { key: slotKey(1), pos: nextPos, offset: 1 },
   ];
-  const currentReady = !!(pos && pos.page >= 0 && engine.peekLayout(pos.section));
+  const currentReady = !!(pos && pos.page >= 0 && (engine.peekPartial(pos.section)?.pageCount ?? 0) > pos.page);
 
   return (
     <>

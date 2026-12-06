@@ -57,7 +57,10 @@
     "prettier": "^3.0.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-gesture-handler": "^3.3.0",
+    "react-native-reanimated": "^4.7.1",
     "react-native-skia": "^3.13.1",
+    "react-native-worklets": "^0.13.0",
     "typescript": "~6.0.3"
   },
   "jest": {
@@ -74,10 +77,22 @@
     "expo-file-system": "*",
     "react": ">=19.0.0",
     "react-native": ">=0.79.0",
-    "react-native-skia": ">=3.0.0"
+    "react-native-skia": ">=3.0.0",
+    "react-native-reanimated": "*",
+    "react-native-worklets": "*",
+    "react-native-gesture-handler": "*"
   },
   "peerDependenciesMeta": {
     "expo-file-system": {
+      "optional": true
+    },
+    "react-native-reanimated": {
+      "optional": true
+    },
+    "react-native-worklets": {
+      "optional": true
+    },
+    "react-native-gesture-handler": {
       "optional": true
     }
   }

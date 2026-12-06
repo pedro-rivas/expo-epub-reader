@@ -6,7 +6,9 @@ import { PixelRatio } from 'react-native';
 import { Skia, type SkImage, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
 
 import { StyleResolver, parseStyleSheet, stylesheetRefs, type StyleSheet } from '../content/css';
-import { htmlToBlocks, locateDomPosition, type ChapterContent } from '../content/htmlToBlocks';
+import { htmlToBlocks, locateDomPosition, locateStepPosition, type ChapterContent } from '../content/htmlToBlocks';
+import { linkedStylesheets } from '../content/parseWorker';
+import { CONTENT_FORMAT, deserializeContent, serializeContent } from '../content/serialize';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
 import type { Section } from '../core/section';
@@ -17,8 +19,10 @@ import { disposeLater } from '../layout/dispose';
 import { ImageCache } from '../layout/images';
 import type { PagePosition } from '../layout/paginator';
 import { layoutKey, type ReaderTheme } from '../layout/theme';
-import { ChapterLayout, layoutChapter } from '../layout/typesetter';
+import { ChapterLayout, StaleLayoutError, layoutChapter } from '../layout/typesetter';
 import { now, type Metric, type MetricListener } from '../perf';
+import { diskContentStore, type ContentStore } from './contentStore';
+import { parseRuntimeAvailable, runParseJob } from './parseRuntime';
 
 export interface EngineOptions {
   /** Receives timing metrics for each pipeline stage (parse, layout, picture…). */
@@ -83,6 +87,12 @@ export class ReaderEngine {
   private contents = new Map<number, Promise<ChapterContent>>();
   private layouts = new Map<number, Promise<ChapterLayout>>();
   private ready = new Map<number, ChapterLayout>();
+  /** Layouts still being built progressively (time-sliced); pages listed are final. */
+  private partial = new Map<number, ChapterLayout>();
+  /** Listeners waiting for progress on a section's layout. */
+  private progress = new Map<number, Set<() => void>>();
+  /** Sections requested in the foreground: their sliced layout doesn't yield. */
+  private urgent = new Set<number>();
   private pictures = new Map<string, PageDrawable>();
   private flags: ExperimentFlags;
   private lru: number[] = [];
@@ -146,6 +156,9 @@ export class ReaderEngine {
     for (const d of this.pictures.values()) disposeLater(d.picture, d.image);
     this.ready.clear();
     this.layouts.clear();
+    // in-flight progressive layouts see the new generation and dispose themselves
+    this.partial.clear();
+    this.urgent.clear();
     this.pictures.clear();
     this.lru = [];
   }
@@ -156,6 +169,77 @@ export class ReaderEngine {
 
   section(index: number): Section | undefined {
     return this.book.spine.get(index);
+  }
+
+  /** Content store override (tests); defaults to the on-disk store. */
+  store?: ContentStore;
+  private pendingWrites = new Set<Promise<void>>();
+
+  /** Everything that changes htmlToBlocks output is part of the key. */
+  private contentKey(section: Section): string {
+    // book identity: identifier + modification date + spine/manifest sizes (editions sharing
+    // an identifier usually differ in one of them)
+    const b = this.book;
+    const edition = `${b.metadata.modified_date}|${b.spine.length}|${Object.keys(b.manifest).length}`;
+    return `${CONTENT_FORMAT}|${b.key()}|${edition}|${section.href}|ps=${this.opts.theme.paragraphSpacing}|css=${this.opts.publisherStyles !== false}`;
+  }
+
+  /** Serialize + write after the current work (the first page) is done. */
+  private writeLater(store: ContentStore, key: string, content: ChapterContent, index: number): void {
+    const w = new Promise<void>((r) => setTimeout(r, 300))
+      .then(() => {
+        const t0 = now();
+        const json = serializeContent(content);
+        const done = store.set(key, json);
+        this.emit({ name: 'cacheWrite', section: index, ms: now() - t0, detail: { bytes: json.length } });
+        return done;
+      })
+      .catch(() => {});
+    this.pendingWrites.add(w);
+    w.finally(() => this.pendingWrites.delete(w));
+  }
+
+  private workerFailed = false;
+  private cssTexts = new Map<string, Promise<string | null>>();
+
+  /** Parse a chapter on the background runtime (read + CSS loading stay here). */
+  private async parseOffThread(section: Section, index: number): Promise<ChapterContent> {
+    const t0 = now();
+    const text = await this.book.getText(section.href);
+    let css: Record<string, string> | null = null;
+    if (this.opts.publisherStyles !== false) {
+      css = {};
+      for (const href of linkedStylesheets(text)) {
+        const path = resolveFrom(section.href, href.split('#')[0]);
+        let p = this.cssTexts.get(path);
+        if (!p) {
+          p = this.book.has(path) ? this.book.getText(path).catch(() => null) : Promise.resolve(null);
+          this.cssTexts.set(path, p);
+        }
+        const t = await p;
+        if (t) css[path] = t;
+      }
+    }
+    const t1 = now();
+    const json = await runParseJob({
+      text,
+      mime: section.mediaType === 'text/html' ? 'text/html' : 'application/xhtml+xml',
+      href: section.href,
+      paragraphSpacing: this.opts.theme.paragraphSpacing,
+      css,
+    });
+    const t2 = now();
+    const content = deserializeContent(json);
+    if (!content) throw new Error('worker returned unreadable content');
+    // read: JS thread; blocks: JS-thread cost of receiving the result; worker: wall time off-thread
+    this.emit({ name: 'read', section: index, ms: t1 - t0 });
+    this.emit({ name: 'blocks', section: index, ms: now() - t2, detail: { blocks: content.blocks.length, worker: 1, workerWallMs: t2 - t1 } });
+    return content;
+  }
+
+  /** Wait for pending content-cache writes (benchmarks, tests). */
+  async flushContentCache(): Promise<void> {
+    while (this.pendingWrites.size) await Promise.all([...this.pendingWrites]);
   }
 
   /** Parsed stylesheet files, by archive path (shared by every chapter that links them). */
@@ -200,24 +284,95 @@ export class ReaderEngine {
     if (!p) {
       const section = this.section(index);
       if (!section) return Promise.reject(new Error(`No section ${index}`));
-      p = section.load().then(async (doc) => {
+      const store = this.flags.contentCache === 'disk' ? (this.store ?? diskContentStore()) : null;
+      const key = this.contentKey(section);
+      p = (async () => {
+        if (store) {
+          const t0 = now();
+          const json = await store.get(key);
+          const cached = json ? deserializeContent(json) : undefined;
+          if (cached) {
+            this.emit({ name: 'blocks', section: index, ms: now() - t0, detail: { blocks: cached.blocks.length, cached: 1 } });
+            return cached;
+          }
+        }
+        if (this.flags.parseThread === 'worklet' && !this.workerFailed && parseRuntimeAvailable()) {
+          const fromWorker = await this.parseOffThread(section, index).catch((e) => {
+            this.workerFailed = true; // e.g. not bundle mode: stay on the JS thread
+            this.emit({ name: 'blocks', section: index, ms: 0, detail: { workerError: 1 } });
+            // opt-in experiment: say once why it fell back (also in release builds)
+            console.warn(`[perf] ${JSON.stringify({ tag: 'workerError', message: String(e?.stack ?? e).slice(0, 600) })}`);
+            return undefined;
+          });
+          if (fromWorker) {
+            if (store) this.writeLater(store, key, fromWorker, index);
+            return fromWorker;
+          }
+        }
+        const doc = await section.load();
         const styles = this.opts.publisherStyles === false ? null : await this.stylesFor(section, doc);
         const t1 = now();
         const content = htmlToBlocks(doc, { href: section.href, paragraphSpacing: this.opts.theme.paragraphSpacing, styles });
         this.emit({ name: 'blocks', section: index, ms: now() - t1, detail: { blocks: content.blocks.length, cssRules: styles?.size ?? 0 } });
+        if (store) this.writeLater(store, key, content, index);
         return content;
-      });
+      })();
       p.catch(() => this.contents.delete(index));
       this.contents.set(index, p);
     }
     return p;
   }
 
+  /** The complete layout of a section, if ready. */
   peekLayout(index: number): ChapterLayout | undefined {
     return this.ready.get(index);
   }
 
-  layout(index: number): Promise<ChapterLayout> {
+  /** The complete layout, or the one still being built (check `complete`). */
+  peekPartial(index: number): ChapterLayout | undefined {
+    return this.ready.get(index) ?? this.partial.get(index);
+  }
+
+  private notifyProgress(index: number): void {
+    const set = this.progress.get(index);
+    if (set) for (const fn of [...set]) fn();
+  }
+
+  /**
+   * Resolves as soon as the page (or the page containing `pos`) is final, which with
+   * time-sliced layout can be well before the whole chapter is laid out. Callers that
+   * need totals must still check `layout.complete` / await `layout.whenComplete`.
+   */
+  layoutUntil(index: number, need: { page: number } | { pos: PagePosition }): Promise<ChapterLayout> {
+    // the waiter (progress listener) keeps the layout from yielding until its page is
+    // final; after that the rest of the chapter continues in the background
+    const full = this.layout(index, { background: true });
+    const ok = (l: ChapterLayout) => l.complete || ('page' in need ? l.pages.length > need.page : l.covers(need.pos));
+    const now = this.peekPartial(index);
+    if (now && ok(now)) return Promise.resolve(now);
+    return new Promise((resolve, reject) => {
+      let set = this.progress.get(index);
+      if (!set) this.progress.set(index, (set = new Set()));
+      const check = () => {
+        const l = this.peekPartial(index);
+        if (l && ok(l)) finish(() => resolve(l));
+      };
+      const finish = (fn: () => void) => {
+        set!.delete(check);
+        fn();
+      };
+      set.add(check);
+      full.then((l) => finish(() => resolve(l)), (e) => finish(() => reject(e)));
+    });
+  }
+
+  /**
+   * Lay out a section. `background: true` (prefetch) lets a time-sliced layout yield to
+   * the event loop between slices; any other request — or someone waiting for one of its
+   * pages — makes it run straight through.
+   */
+  layout(index: number, options: { background?: boolean } = {}): Promise<ChapterLayout> {
+    if (!options.background) this.urgent.add(index);
     let p = this.layouts.get(index);
     if (!p) {
       const gen = this.generation;
@@ -225,14 +380,35 @@ export class ReaderEngine {
       if (!section) return Promise.reject(new Error(`No section ${index}`));
       p = this.content(index).then(async (content) => {
         const { theme, width, height, fontProvider } = this.opts;
-        const layout = await layoutChapter(section, content, {
-          theme,
-          width,
-          height,
-          fontProvider,
-          images: this.images,
-          experiments: this.flags,
+        const layout = await layoutChapter(
+          section,
+          content,
+          {
+            theme,
+            width,
+            height,
+            fontProvider,
+            images: this.images,
+            experiments: this.flags,
+          },
+          {
+            onStart: (l) => {
+              if (gen !== this.generation) return;
+              this.partial.set(index, l);
+              l.onProgress(() => this.notifyProgress(index));
+              this.notifyProgress(index);
+            },
+            isStale: () => gen !== this.generation,
+            // background work yields; a chapter someone is waiting on runs straight through
+            shouldYield: () => !this.urgent.has(index) && !(this.progress.get(index)?.size ?? 0),
+          },
+        ).catch((e) => {
+          if (this.partial.get(index)?.complete === false) this.partial.delete(index);
+          this.urgent.delete(index);
+          throw e instanceof StaleLayoutError ? new Error('stale layout') : e;
         });
+        if (this.partial.get(index) === layout) this.partial.delete(index);
+        this.urgent.delete(index);
         if (gen !== this.generation) {
           layout.dispose();
           throw new Error('stale layout');
@@ -288,7 +464,8 @@ export class ReaderEngine {
 
   /** What to draw for a page: a recorded picture, or a rasterized image (experiment). */
   page(sectionIndex: number, page: number): PageDrawable | undefined {
-    const layout = this.ready.get(sectionIndex);
+    // final pages of a partial layout never change, so they can be recorded and cached
+    const layout = this.peekPartial(sectionIndex);
     if (!layout || page < 0 || page >= layout.pageCount) return undefined;
     const key = `${sectionIndex}:${page}`;
     let d = this.pictures.get(key);
@@ -456,10 +633,17 @@ export class ReaderEngine {
       const cfi = new EpubCFI(target);
       const section = this.section(cfi.spinePos);
       if (!section) return undefined;
-      const [doc, layout] = await Promise.all([section.load(), this.layout(section.index)]);
-      const hit = cfi.resolve(doc);
-      if (!hit) return { section: section.index, page: 0, pos: { block: 0, index: 0 } };
-      const pos = locateDomPosition(layout.content, hit.node, hit.offset) ?? { block: 0, index: 0 };
+      const content = await this.content(section.index);
+      // from the CFI's steps (no DOM needed, so cached content is enough) …
+      let pos = locateStepPosition(content, cfi.path.steps, cfi.path.terminal.offset ?? 0);
+      if (!pos) {
+        // … or, for CFIs that don't match a known path, by resolving them in the DOM
+        const doc = await section.load();
+        const hit = cfi.resolve(doc);
+        if (!hit) return { section: section.index, page: 0, pos: { block: 0, index: 0 } };
+        pos = locateDomPosition(content, hit.node, hit.offset) ?? { block: 0, index: 0 };
+      }
+      const layout = await this.layoutUntil(section.index, { pos });
       return { section: section.index, page: layout.pageForPosition(pos), pos };
     }
     if (isAbsoluteUrl(target)) return undefined;
@@ -467,9 +651,12 @@ export class ReaderEngine {
     const section = this.book.spine.get(path || target);
     if (!section) return undefined;
     if (!fragment) return { section: section.index, page: 0, pos: { block: 0, index: 0 } };
-    const layout = await this.layout(section.index);
-    const anchor = layout.content.anchors.get(fragment);
-    if (anchor) return { section: section.index, page: layout.pageForPosition(anchor), pos: anchor };
+    const content = await this.content(section.index);
+    const anchor = content.anchors.get(fragment);
+    if (anchor) {
+      const layout = await this.layoutUntil(section.index, { pos: anchor });
+      return { section: section.index, page: layout.pageForPosition(anchor), pos: anchor };
+    }
     // Split books sometimes point at the wrong file; look for the id elsewhere.
     const other = await this.findAnchorSection(fragment, section.index);
     if (other !== undefined) {
@@ -493,21 +680,26 @@ export class ReaderEngine {
     return undefined;
   }
 
+  /**
+   * Location of a page. While a chapter is still being laid out progressively,
+   * `totalPagesInSection` is an estimate; it is reported again once complete.
+   */
   location(sectionIndex: number, page: number): ReaderLocation | undefined {
-    const layout = this.ready.get(sectionIndex);
+    const layout = this.peekPartial(sectionIndex);
     const section = this.section(sectionIndex);
-    if (!layout || !section) return undefined;
+    if (!layout || !section || page >= layout.pageCount) return undefined;
     const total = this.sectionCount || 1;
-    const within = layout.pageCount > 1 ? page / (layout.pageCount - 1) : 1;
+    const pages = layout.estimatedPageCount;
+    const within = pages > 1 ? Math.min(1, page / (pages - 1)) : 1;
     return {
       cfi: layout.cfiForPage(page),
       href: section.href,
       sectionIndex,
       page,
-      totalPagesInSection: layout.pageCount,
+      totalPagesInSection: pages,
       progress: Math.min(1, (sectionIndex + within) / total),
       atStart: page === 0 && this.prevLinear(sectionIndex) === undefined,
-      atEnd: page === layout.pageCount - 1 && this.nextLinear(sectionIndex) === undefined,
+      atEnd: layout.complete && page === layout.pageCount - 1 && this.nextLinear(sectionIndex) === undefined,
     };
   }
 

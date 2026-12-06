@@ -19,6 +19,8 @@ export type MetricName =
   | 'resolve'
   /** Rasterizing one page to an image (pageSurface: 'image'). */
   | 'pageImage'
+  /** Serializing + writing one chapter to the content cache (deferred, off the critical path). */
+  | 'cacheWrite'
   /** Recording one scroll tile (scrolled flow). */
   | 'tile'
   /** DOM → content blocks. */

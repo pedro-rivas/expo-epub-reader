@@ -23,7 +23,7 @@ import { DEFAULT_EXPERIMENTS, type ExperimentFlags } from '../experiments';
 import { now } from '../perf';
 import { blocksInRange, flowLayout, positionAtY, yForPosition, type Flow } from './flow';
 import type { ImageCache } from './images';
-import { paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition } from './paginator';
+import { Paginator, paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition } from './paginator';
 import type { ReaderTheme } from './theme';
 import {
   blockText,
@@ -339,14 +339,30 @@ export interface LayoutStats {
 }
 
 export class ChapterLayout {
+  /**
+   * Final pages. For a progressive layout (time-sliced) this grows while the chapter is
+   * typeset; pages already listed never change. Check `complete` before relying on the
+   * total (`pageCount`, last page, scroll height).
+   */
   pages: Page[] = [];
   /** Timings/counters of the last layout pass. */
   stats?: LayoutStats;
   readonly contentWidth: number;
   readonly contentHeight: number;
+  /** All blocks are laid out and paginated. Always true for a non-progressive layout. */
+  complete: boolean;
+  /** Resolves when `complete` becomes true. */
+  readonly whenComplete: Promise<void>;
   /** Blocks measured in px (shared by the paginator and the scrolled flow). */
   private readonly measured: MeasuredBlock[];
+  private paginator?: Paginator;
+  private listeners = new Set<() => void>();
+  private resolveComplete!: () => void;
 
+  /**
+   * `progressive`: start empty and receive blocks through `appendBlocks()` /
+   * `finishLayout()` (time-sliced layout); otherwise paginate `blocks` right away.
+   */
   constructor(
     readonly section: Section,
     readonly content: ChapterContent,
@@ -354,11 +370,27 @@ export class ChapterLayout {
     readonly theme: ReaderTheme,
     readonly width: number,
     readonly height: number,
+    progressive = false,
   ) {
     this.contentWidth = width - theme.margins.left - theme.margins.right;
     this.contentHeight = height - theme.margins.top - theme.margins.bottom;
-    const em = theme.fontSize;
-    const measured: MeasuredBlock[] = blocks.map((b) => ({
+    this.whenComplete = new Promise((r) => (this.resolveComplete = r));
+    this.measured = blocks.map((b) => this.measure(b));
+    if (progressive) {
+      this.complete = false;
+      this.paginator = new Paginator(this.contentHeight);
+      this.pages = this.paginator.pages;
+      this.paginator.push(this.measured);
+    } else {
+      this.complete = true;
+      this.pages = paginate(this.measured, this.contentHeight);
+      this.resolveComplete();
+    }
+  }
+
+  private measure(b: LaidOutBlock): MeasuredBlock {
+    const em = this.theme.fontSize;
+    return {
       kind: b.block.kind,
       height: b.height,
       marginTop: b.block.marginTop * em,
@@ -367,13 +399,58 @@ export class ChapterLayout {
       keepWithNext: b.block.kind === 'text' ? b.block.keepWithNext : false,
       pageBreakBefore: b.block.pageBreakBefore,
       fullPage: b.block.kind === 'image' ? b.block.fullPage : false,
-    }));
-    this.measured = measured;
-    this.pages = paginate(measured, this.contentHeight);
+    };
+  }
+
+  /** Progressive layout: add the next typeset blocks (in content order). */
+  appendBlocks(laidOut: LaidOutBlock[]): void {
+    if (!this.paginator || this.complete) throw new Error('not a progressive layout in progress');
+    const measured = laidOut.map((b) => this.measure(b));
+    for (let i = 0; i < laidOut.length; i++) {
+      this.blocks.push(laidOut[i]);
+      this.measured.push(measured[i]);
+    }
+    this.paginator.push(measured);
+    this.notify();
+  }
+
+  /** Progressive layout: all blocks were appended. */
+  finishLayout(): void {
+    if (this.complete) return;
+    this.paginator?.finish();
+    this.complete = true;
+    this.resolveComplete();
+    this.notify();
+  }
+
+  /** Called when pages are added or the layout completes. Returns an unsubscribe. */
+  onProgress(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private notify(): void {
+    for (const fn of [...this.listeners]) fn();
   }
 
   get pageCount(): number {
     return this.pages.length;
+  }
+
+  /** Total pages, estimated from the share of blocks laid out while incomplete. */
+  get estimatedPageCount(): number {
+    if (this.complete) return this.pages.length;
+    const done = Math.max(1, this.blocks.length);
+    const est = Math.round((this.pages.length + 1) * (this.content.blocks.length / done));
+    return Math.max(this.pages.length + 1, est);
+  }
+
+  /** The final pages cover `pos` (it is not on the page still being filled). */
+  covers(pos: PagePosition): boolean {
+    if (this.complete) return true;
+    const last = this.pages[this.pages.length - 1];
+    if (!last) return false;
+    return last.end.block > pos.block || (last.end.block === pos.block && last.end.index > pos.index);
   }
 
   /** CFI of the first visible character of a page. */
@@ -483,10 +560,12 @@ export class ChapterLayout {
 
   private flowCache?: Flow;
 
-  /** Continuous arrangement of the blocks (computed on first use). */
+  /** Continuous arrangement of the blocks (computed on first use; cached once complete). */
   get flow(): Flow {
-    if (!this.flowCache) this.flowCache = flowLayout(this.measured);
-    return this.flowCache;
+    if (this.flowCache) return this.flowCache;
+    const flow = flowLayout(this.measured);
+    if (this.complete) this.flowCache = flow;
+    return flow;
   }
 
   /** Height of the chapter as one scrolling strip, including top/bottom margins. */
@@ -548,12 +627,45 @@ export class ChapterLayout {
   }
 }
 
-/** Load images, build paragraphs and paginate one chapter. */
-export async function layoutChapter(section: Section, content: ChapterContent, opts: TypesetOptions): Promise<ChapterLayout> {
+/** Hooks for progressive (time-sliced) layout. */
+export interface LayoutHooks {
+  /** The layout object exists and will receive pages progressively. */
+  onStart?: (layout: ChapterLayout) => void;
+  /** Abort between slices (e.g. the theme changed); the partial layout is disposed. */
+  isStale?: () => boolean;
+  /**
+   * Whether to yield at a slice boundary. Return false while someone is waiting for a
+   * page of this chapter (yielding in React Native costs up to a frame per slice).
+   */
+  shouldYield?: () => boolean;
+}
+
+export class StaleLayoutError extends Error {
+  constructor() {
+    super('stale layout');
+  }
+}
+
+/**
+ * Yield to the native side. React Native runs all due timers in one batch, so chained
+ * `setTimeout(0)` slices can run back to back without returning to native (no frame,
+ * no touch handling in between); `requestAnimationFrame` always waits for the next frame.
+ */
+const yieldToEventLoop = () =>
+  new Promise<void>((r) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
+
+/**
+ * Load images, build paragraphs and paginate one chapter. With
+ * `experiments.layoutMode === 'sliced'` paragraphs are built in slices of
+ * `experiments.sliceMs`, yielding to the event loop between slices, and the layout is
+ * handed out through `hooks.onStart` before it is complete.
+ */
+export async function layoutChapter(section: Section, content: ChapterContent, opts: TypesetOptions, hooks: LayoutHooks = {}): Promise<ChapterLayout> {
   const { theme, width, height, images, fontProvider } = opts;
+  const flags = opts.experiments ?? DEFAULT_EXPERIMENTS;
   const ctx: TypesetContext = {
-    flags: opts.experiments ?? DEFAULT_EXPERIMENTS,
-    reuseBuilders: (opts.experiments ?? DEFAULT_EXPERIMENTS).builderReuse,
+    flags,
+    reuseBuilders: flags.builderReuse,
     fontProvider,
     builders: new Map(),
     styles: new WeakMap(),
@@ -569,23 +681,71 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   const t1 = now();
 
   let chars = 0;
-  const blocks: LaidOutBlock[] = content.blocks.map((block) => {
+  const build = (block: ChapterContent['blocks'][number]): LaidOutBlock => {
     if (block.kind === 'text') {
       for (const r of block.runs) chars += r.text.length;
       return buildTextBlock(block, theme, contentWidth, ctx);
     }
     if (block.kind === 'image') return buildImageBlock(block, loaded.get(block.src) ?? null, contentWidth, contentHeight, theme);
     return { block, x: 0, width: contentWidth, height: theme.fontSize, textOffset: 0, lines: [] };
-  });
-  const t2 = now();
-  const layout = new ChapterLayout(section, content, blocks, theme, width, height);
-  const t3 = now();
+  };
+
+  if (flags.layoutMode !== 'sliced') {
+    const blocks: LaidOutBlock[] = content.blocks.map(build);
+    const t2 = now();
+    const layout = new ChapterLayout(section, content, blocks, theme, width, height);
+    const t3 = now();
+    layout.stats = {
+      imagesMs: t1 - t0,
+      typesetMs: t2 - t1,
+      paginateMs: t3 - t2,
+      images: imagePaths.length,
+      paragraphs: blocks.filter((b) => b.paragraph).length,
+      chars,
+      pages: layout.pageCount,
+    };
+    return layout;
+  }
+
+  // ---- time-sliced ----------------------------------------------------------------
+  const layout = new ChapterLayout(section, content, [], theme, width, height, true);
+  hooks.onStart?.(layout);
+  const budget = Math.max(1, flags.sliceMs);
+  let typesetMs = 0;
+  let paginateMs = 0;
+  let batch: LaidOutBlock[] = [];
+  let sliceStart = now();
+  for (const block of content.blocks) {
+    const tb = now();
+    batch.push(build(block));
+    typesetMs += now() - tb;
+    if (now() - sliceStart >= budget) {
+      const tp = now();
+      layout.appendBlocks(batch);
+      paginateMs += now() - tp;
+      batch = [];
+      if (hooks.shouldYield && !hooks.shouldYield()) {
+        sliceStart = now();
+        continue; // a waiter wants pages: keep going (pages are already published)
+      }
+      await yieldToEventLoop();
+      if (hooks.isStale?.()) {
+        layout.dispose();
+        throw new StaleLayoutError();
+      }
+      sliceStart = now();
+    }
+  }
+  const tp = now();
+  if (batch.length) layout.appendBlocks(batch);
+  layout.finishLayout();
+  paginateMs += now() - tp;
   layout.stats = {
     imagesMs: t1 - t0,
-    typesetMs: t2 - t1,
-    paginateMs: t3 - t2,
+    typesetMs,
+    paginateMs,
     images: imagePaths.length,
-    paragraphs: blocks.filter((b) => b.paragraph).length,
+    paragraphs: layout.blocks.filter((b) => b.paragraph).length,
     chars,
     pages: layout.pageCount,
   };

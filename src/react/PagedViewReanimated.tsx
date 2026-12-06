@@ -1,0 +1,341 @@
+/**
+ * Paginated flow with UI-thread page turns (experiment `pager: 'reanimated'`): the drag,
+ * the release decision and the turn animation run on the UI thread (Reanimated +
+ * Gesture Handler), so they stay smooth while JavaScript is busy; JS only commits the new
+ * position afterwards. Same page logic as PagedView (positions, partial layouts, prefetch).
+ *
+ * Reanimated, react-native-worklets and react-native-gesture-handler are optional peer
+ * dependencies: `pagerUiThreadAvailable()` tells whether they are installed.
+ */
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Canvas, Image as SkiaImage, Picture } from 'react-native-skia';
+
+import { now } from '../perf';
+import type { ViewHandle, ViewProps } from './viewTypes';
+
+type ReanimatedModule = typeof import('react-native-reanimated');
+type WorkletsModule = typeof import('react-native-worklets');
+type GestureModule = typeof import('react-native-gesture-handler');
+
+let mods: { Rea: ReanimatedModule; Wk: WorkletsModule; Gh: GestureModule } | null | undefined;
+function modules() {
+  if (mods === undefined) {
+    try {
+      mods = {
+        Rea: require('react-native-reanimated') as ReanimatedModule,
+        Wk: require('react-native-worklets') as WorkletsModule,
+        Gh: require('react-native-gesture-handler') as GestureModule,
+      };
+    } catch {
+      mods = null;
+    }
+  }
+  return mods;
+}
+
+/** Reanimated + worklets + gesture handler are installed. */
+export function pagerUiThreadAvailable(): boolean {
+  return !!modules();
+}
+
+interface Pos {
+  section: number;
+  /** -1 = last page of the section (resolved once laid out). */
+  page: number;
+}
+
+export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function PagedViewReanimated(props, ref) {
+  const { Rea, Wk, Gh } = modules()!;
+  // worklets capture these bindings (not the module objects)
+  const { withTiming, withSpring } = Rea;
+  const { scheduleOnRN } = Wk;
+  const { engine, theme, width, height, version, jump, tapZoneWidth } = props;
+  const renderStart = now();
+  const [pos, setPos] = useState<Pos | null>(null);
+  const [, setTick] = useState(0);
+  const bump = useCallback(() => setTick((v) => v + 1), []);
+  const cb = useRef(props);
+  cb.current = props;
+
+  /** Position produced by an anchored jump: reported as anchored until the user moves. */
+  const anchoredPos = useRef<Pos | null>(null);
+  const readyFired = useRef(false);
+
+  // ---- jumps from the shell (initial location, display(), relayout, mode switch) -----
+  useEffect(() => {
+    if (!jump) return;
+    const next = { section: jump.target.section, page: jump.target.page };
+    anchoredPos.current = jump.anchored ? next : null;
+    setPos(next);
+  }, [jump]);
+
+  // layouts invalidated without a jump (e.g. before the first location): just redraw
+  useEffect(() => {
+    bump();
+  }, [version, bump]);
+
+  // ---- load current section, resolve "last page", prefetch neighbours -------------
+  useEffect(() => {
+    if (!pos) return;
+    let cancelled = false;
+    // "last page" needs the whole chapter; any other page only needs that page to be
+    // final (with time-sliced layout that is before the chapter is complete)
+    const wait = pos.page < 0 ? engine.layout(pos.section) : engine.layoutUntil(pos.section, { page: pos.page });
+    wait
+      .then((layout) => {
+        if (cancelled) return;
+        if (pos.page < 0 || (layout.complete && pos.page >= layout.pageCount)) {
+          const clamped = { section: pos.section, page: Math.max(0, layout.pageCount - 1) };
+          if (anchoredPos.current === pos) anchoredPos.current = clamped;
+          setPos(clamped);
+          return;
+        }
+        bump();
+        const report = () => {
+          const loc = engine.location(pos.section, pos.page);
+          if (loc) cb.current.report(loc, anchoredPos.current === pos);
+        };
+        report();
+        if (!readyFired.current) {
+          readyFired.current = true;
+          cb.current.ready(pos.section);
+        }
+        const afterComplete = () => {
+          const flags = engine.experiments;
+          const nearEnd = flags.prefetchPolicy === 'nearEnd';
+          const next = engine.nextLinear(pos.section);
+          const prev = engine.prevLinear(pos.section);
+          if (next !== undefined && (!nearEnd || pos.page >= layout.pageCount - 3)) engine.layout(next, { background: true }).then(bump, () => {});
+          if (prev !== undefined && (!nearEnd || pos.page <= 2)) engine.layout(prev, { background: true }).then(bump, () => {});
+          if (flags.prerecord > 0) {
+            const { section, page } = pos;
+            setTimeout(() => {
+              if (!cancelled) engine.prerecord(section, page, flags.prerecord);
+            }, 0);
+          }
+        };
+        if (layout.complete) afterComplete();
+        else {
+          // totals were estimated: report again with the real page count
+          layout.whenComplete.then(() => {
+            if (cancelled) return;
+            bump();
+            report();
+            afterComplete();
+          });
+        }
+      })
+      .catch((e) => cb.current.onError(e));
+    return () => {
+      cancelled = true;
+    };
+  }, [engine, pos, version, bump]);
+
+  // ---- neighbour positions ----------------------------------------------------------
+  const neighbour = useCallback(
+    (from: Pos | null, dir: 1 | -1): Pos | null => {
+      if (!from) return null;
+      const layout = engine.peekPartial(from.section);
+      if (!layout) return null;
+      const page = from.page + dir;
+      if (page >= 0 && page < layout.pageCount) return { section: from.section, page };
+      if (dir === 1 && !layout.complete) return null; // more pages of this chapter are coming
+      const s = dir === 1 ? engine.nextLinear(from.section) : engine.prevLinear(from.section);
+      if (s === undefined) return null;
+      if (dir === 1) return { section: s, page: 0 };
+      const prevLayout = engine.peekLayout(s);
+      return { section: s, page: prevLayout ? prevLayout.pageCount - 1 : -1 };
+    },
+    [engine],
+  );
+
+  // ---- pager animation (UI thread) ----------------------------------------------------
+  const translateX = Rea.useSharedValue(0);
+  /** 1 while a turn animation runs (read on the UI thread). */
+  const animatingSV = Rea.useSharedValue(0);
+  const widthSV = Rea.useSharedValue(width);
+  /** Whether a previous / next page exists (set by JS on each render, read by gestures). */
+  const canPrev = Rea.useSharedValue(0);
+  const canNext = Rea.useSharedValue(0);
+  const pendingReset = useRef(false);
+  /** Rotates by ±1 on each page turn; see slot keys in render. */
+  const slotBase = useRef(0);
+  const animating = useRef(false);
+  const posRef = useRef(pos);
+  posRef.current = pos;
+  const widthRef = useRef(width);
+  widthRef.current = width;
+
+  useEffect(() => {
+    widthSV.value = width;
+  }, [width, widthSV]);
+
+  useLayoutEffect(() => {
+    if (pendingReset.current) {
+      pendingReset.current = false;
+      translateX.value = 0;
+      animatingSV.value = 0;
+    }
+  }, [pos, translateX, animatingSV]);
+
+  /** JS side of a finished turn: move the position (the UI thread already animated). */
+  const commitTurn = useCallback(
+    (dir: 1 | -1) => {
+      const target = neighbour(posRef.current, dir);
+      animating.current = false;
+      if (!target) {
+        translateX.value = withSpring(0, { overshootClamping: true });
+        animatingSV.value = 0;
+        return;
+      }
+      pendingReset.current = true;
+      slotBase.current += dir;
+      anchoredPos.current = null; // user navigation: the anchor follows the reader
+      setPos(target);
+    },
+    [neighbour, translateX, animatingSV, withSpring],
+  );
+  const commitRef = useRef(commitTurn);
+  commitRef.current = commitTurn;
+  const commitFromUI = useCallback((dir: 1 | -1) => commitRef.current(dir), []);
+
+  /** Programmatic turn (next()/prev(), tap zones): animation runs on the UI thread. */
+  const turn = useCallback(
+    (dir: 1 | -1) => {
+      const target = neighbour(posRef.current, dir);
+      if (!target || animating.current) {
+        translateX.value = withSpring(0, { overshootClamping: true });
+        return;
+      }
+      animating.current = true;
+      animatingSV.value = 1;
+      translateX.value = withTiming(-dir * widthRef.current, { duration: 220 }, (finished) => {
+        'worklet';
+        if (finished) scheduleOnRN(commitFromUI, dir);
+      });
+    },
+    [neighbour, translateX, animatingSV, commitFromUI, withTiming, withSpring, scheduleOnRN],
+  );
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      next: () => turn(1),
+      prev: () => turn(-1),
+      getLocation: () => (pos && pos.page >= 0 ? engine.location(pos.section, pos.page) : undefined),
+    }),
+    [turn, engine, pos],
+  );
+
+  // ---- gestures -----------------------------------------------------------------------
+  const handleTap = useCallback(
+    (x: number, y: number) => {
+      const p = posRef.current;
+      if (!p) return;
+      const hit = engine.peekPartial(p.section)?.hitTest(p.page, x, y);
+      if (hit?.href) {
+        cb.current.onLink(hit.href);
+        return;
+      }
+      const w = widthRef.current;
+      if (x < w * tapZoneWidth) turn(-1);
+      else if (x > w * (1 - tapZoneWidth)) turn(1);
+      else cb.current.onPress();
+    },
+    [engine, turn, tapZoneWidth],
+  );
+  const handleTapRef = useRef(handleTap);
+  handleTapRef.current = handleTap;
+  const tapFromUI = useCallback((x: number, y: number) => handleTapRef.current(x, y), []);
+
+  const pan = Gh.usePanGesture({
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-14, 14],
+    onUpdate: (e) => {
+      'worklet';
+      if (!animatingSV.value) translateX.value = e.translationX;
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (animatingSV.value) return;
+      const w = widthSV.value || 1;
+      // PanResponder used px/ms (0.35); gesture handler reports px/s
+      const dir = e.translationX < -w * 0.18 || e.velocityX < -350 ? 1 : e.translationX > w * 0.18 || e.velocityX > 350 ? -1 : 0;
+      if (dir === 0 || (dir === 1 && !canNext.value) || (dir === -1 && !canPrev.value)) {
+        translateX.value = withSpring(0, { overshootClamping: true });
+        return;
+      }
+      animatingSV.value = 1;
+      translateX.value = withTiming(-dir * w, { duration: 180 }, (finished) => {
+        'worklet';
+        if (finished) scheduleOnRN(commitFromUI, dir);
+      });
+    },
+  });
+  const tap = Gh.useTapGesture({
+    onActivate: (e) => {
+      'worklet';
+      scheduleOnRN(tapFromUI, e.x, e.y);
+    },
+  });
+  const gesture = Gh.useExclusiveGestures(pan, tap);
+  const animatedStyle = Rea.useAnimatedStyle(() => ({ transform: [{ translateX: translateX.value }] }));
+
+  // Render + commit duration (works in production, unlike React.Profiler).
+  useLayoutEffect(() => {
+    props.onMetric({ name: 'commit', section: posRef.current?.section ?? -1, ms: now() - renderStart });
+  });
+
+  // ---- render -----------------------------------------------------------------------
+  const prevPos = neighbour(pos, -1);
+  const nextPos = neighbour(pos, 1);
+  // Keys rotate with page turns, so the three native canvases are reused: a turn moves
+  // two of them and gives the third a new picture instead of mounting a new view.
+  const slotKey = (offset: number) => `slot-${(((slotBase.current + offset) % 3) + 3) % 3}`;
+  const slots = [
+    { key: slotKey(-1), pos: prevPos, offset: -1 },
+    { key: slotKey(0), pos, offset: 0 },
+    { key: slotKey(1), pos: nextPos, offset: 1 },
+  ];
+  const currentReady = !!(pos && pos.page >= 0 && (engine.peekPartial(pos.section)?.pageCount ?? 0) > pos.page);
+  useEffect(() => {
+    canPrev.value = prevPos ? 1 : 0;
+    canNext.value = nextPos ? 1 : 0;
+  });
+
+  return (
+    <>
+      <Gh.GestureHandlerRootView style={StyleSheet.absoluteFill}>
+      <Gh.GestureDetector gesture={gesture}>
+      <Rea.default.View style={[StyleSheet.absoluteFill, animatedStyle]}>
+        {slots.map((slot) => {
+          const drawable = slot.pos && slot.pos.page >= 0 ? engine.page(slot.pos.section, slot.pos.page) : undefined;
+          return (
+            <View
+              key={slot.key}
+              style={[styles.page, { width, height, left: slot.offset * width, backgroundColor: theme.backgroundColor }]}
+            >
+              <Canvas style={{ width, height }} pointerEvents="none">
+                {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
+                {drawable?.image ? <SkiaImage image={drawable.image} x={0} y={0} width={width} height={height} fit="fill" /> : null}
+              </Canvas>
+            </View>
+          );
+        })}
+      </Rea.default.View>
+      </Gh.GestureDetector>
+      </Gh.GestureHandlerRootView>
+      {!currentReady ? (
+        <View style={styles.loading} pointerEvents="none">
+          <ActivityIndicator color={theme.mutedColor} />
+        </View>
+      ) : null}
+    </>
+  );
+});
+
+const styles = StyleSheet.create({
+  page: { position: 'absolute', top: 0 },
+  loading: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+});
