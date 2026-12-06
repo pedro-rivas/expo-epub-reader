@@ -1,0 +1,92 @@
+# Publishes to npm when a version tag (v1.2.3, v1.3.0-beta.1) is pushed, then creates the
+# GitHub release from the CHANGELOG entry. Uses npm trusted publishing (OIDC): no npm token
+# is stored anywhere, and npm adds provenance automatically. See RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # npm trusted publishing (OIDC)
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v6
+
+      # trusted publishing needs npm >= 11.5.1 and Node >= 22.14
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Check the tag matches package.json and the CHANGELOG
+        run: node internal/release/release.js check "$GITHUB_REF_NAME"
+
+      # The engine tests lay out text with real Skia (CanvasKit), which needs a system font.
+      - name: Install test fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+
+      - name: Lint
+        run: npx eslint src qa
+
+      - name: Unit tests
+        run: npx jest
+
+      - name: Book QA tests
+        run: npx jest --roots qa
+
+      - name: Skip if this version is already on npm
+        id: npm
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "dist-tag=$(node internal/release/release.js dist-tag "$VERSION")" >> "$GITHUB_OUTPUT"
+          if npm view "expo-epub-reader@$VERSION" version > /dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "expo-epub-reader@$VERSION is already on npm: skipping publish"
+          fi
+
+      # `prepare` builds build/ (CommonJS) before packing
+      - name: Publish to npm
+        if: steps.npm.outputs.published != 'true'
+        run: npm publish --access public --tag "${{ steps.npm.outputs.dist-tag }}"
+
+      - name: Parse a book with the published package
+        if: steps.npm.outputs.published != 'true'
+        run: |
+          mkdir -p /tmp/smoke && cd /tmp/smoke && npm init -y > /dev/null
+          for i in 1 2 3 4 5 6; do
+            npm install --legacy-peer-deps --no-audit --no-fund "expo-epub-reader@${{ steps.npm.outputs.version }}" && break
+            sleep 10 # the registry can take a moment to serve a new version
+          done
+          node -e "require('expo-epub-reader/core').Book.open(require('fs').readFileSync('$GITHUB_WORKSPACE/example/assets/books/alice-illustrated.epub')).then((b) => console.log('installed and parsed:', b.metadata.title))"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "GitHub release $GITHUB_REF_NAME already exists"
+            exit 0
+          fi
+          node internal/release/release.js notes "${{ steps.npm.outputs.version }}" > "$RUNNER_TEMP/notes.md"
+          if [ "${{ steps.npm.outputs.dist-tag }}" = "next" ]; then FLAGS="--prerelease"; else FLAGS="--latest"; fi
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag $FLAGS

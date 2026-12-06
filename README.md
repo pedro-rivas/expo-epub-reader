@@ -245,6 +245,9 @@ cd example && npm install && npx expo run:ios   # or run:android
 The example app bundles three public-domain books from Project Gutenberg (EPUB3 with
 illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
 
+
+Releases are published from version tags by GitHub Actions: see [RELEASING.md](RELEASING.md).
+
 ## Performance
 
 - **Metrics:** `<EpubReader onMetric={…}>` and `ReaderEngine` report timing for each stage: open, read, parse, blocks, typeset, paginate, picture, commit, firstPage and resolve.
