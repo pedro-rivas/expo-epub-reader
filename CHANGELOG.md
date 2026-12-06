@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Search:** `reader.search(query, { exact, wholeWords, signal })` streams hits for the whole book (ignoring case and accents by default), each with a range CFI and an excerpt. `display()` accepts range CFIs and opens the page with the range's start.
+- **Highlights:** the `highlights` prop (`{ cfiRange, color?, id? }[]`) draws text ranges behind the text in paged and scrolled flows; they follow relayouts. Range helpers `cfiForRange`, `locateRange`, `rangeText` and `searchContent` are exported.
+- **Fix:** forward page turns on Android no longer flash a blank page for a frame or two.
 - **Scrolled flow:** `flow="scrolled"` reads chapters as one continuous scroll; switching flows keeps the position.
 - **Book stylesheets:** linked and embedded CSS is applied (a subset: alignment, indents, vertical margins, font size/weight/style, text-transform, line-height, page breaks, `display: none`). Colours, font families and page margins stay under the reader's theme. `publisherStyles={false}` turns it off.
 - **Faster defaults:**

@@ -33,6 +33,8 @@ export interface ViewProps {
   onError: (e: unknown) => void;
   onMetric: MetricListener;
   tapZoneWidth: number;
+  /** Bumped when the highlights change (views redraw; layouts are unaffected). */
+  highlightsVersion: number;
 }
 
 export interface ViewHandle {

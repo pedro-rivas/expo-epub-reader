@@ -14,7 +14,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { Canvas, Picture } from 'react-native-skia';
+import { Canvas, Path, Picture } from 'react-native-skia';
 
 import { tileCount } from '../layout/flow';
 import { now } from '../perf';
@@ -44,7 +44,7 @@ const TAP_SLOP = 10;
 const REPORT_INTERVAL_MS = 80;
 
 export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledView(props, ref) {
-  const { engine, theme, width, height, version, jump } = props;
+  const { engine, theme, width, height, version, jump, highlightsVersion } = props;
   const renderStart = now();
   const tileHeight = Math.max(200, Math.round(height));
   const cb = useRef(props);
@@ -365,13 +365,16 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
           onTouchEnd={(e) => onRowTouchEndRef.current(item, e)}
         >
           <Canvas style={{ width, height: item.length }} pointerEvents="none">
+            {picture
+              ? engine.tileHighlights(item.section, item.tile, tileHeight).map((m) => <Path key={m.color} path={m.path} color={m.color} />)
+              : null}
             {picture ? <Picture picture={picture} /> : null}
           </Canvas>
         </View>
       );
     },
      
-    [engine, tileHeight, width, theme.backgroundColor, tick, bump, onTouchStart],
+    [engine, tileHeight, width, theme.backgroundColor, tick, bump, onTouchStart, highlightsVersion],
   );
 
   const getItemLayout = useCallback(
@@ -407,7 +410,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
           key={listKey}
           ref={listRef}
           data={items}
-          extraData={tick}
+          extraData={`${tick}|${highlightsVersion}`}
           keyExtractor={(it) => it.key}
           renderItem={renderItem}
           getItemLayout={getItemLayout}

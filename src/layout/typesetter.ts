@@ -15,6 +15,7 @@ import {
   type SkImage,
   type SkParagraph,
   type SkParagraphBuilder,
+  type SkRect,
   type SkTextStyle,
   type SkTypefaceFontProvider,
 } from 'react-native-skia';
@@ -555,6 +556,44 @@ export class ChapterLayout {
     return { block: index, charIndex: Math.max(0, glyph - lb.textOffset) };
   }
 
+  /**
+   * Rectangles covering the text range [start, end) on a page, in page coordinates
+   * (0,0 = the page's top-left corner, as in `paintPage`). Only text is covered; an empty
+   * array when the range isn't on this page.
+   */
+  rangeRectsOnPage(pageIndex: number, start: PagePosition, end: PagePosition): SkRect[] {
+    const page = this.pages[pageIndex];
+    if (!page) return [];
+    const out: SkRect[] = [];
+    for (const slice of page.slices) {
+      if (slice.block < start.block || slice.block > end.block) continue;
+      const top = this.theme.margins.top + slice.y;
+      for (const r of this.blockRangeRects(slice.block, start, end)) {
+        // keep the part inside this slice (a paragraph can continue on the next page)
+        const y0 = Math.max(r.y, slice.offsetY);
+        const y1 = Math.min(r.y + r.height, slice.offsetY + slice.height);
+        if (y1 - y0 < 1) continue;
+        out.push(Skia.XYWHRect(r.x, top + y0 - slice.offsetY, r.width, y1 - y0));
+      }
+    }
+    return out;
+  }
+
+  /** Text-range rectangles for (part of) one block: x on the page, y from the block's top. */
+  private blockRangeRects(index: number, start: PagePosition, end: PagePosition): SkRect[] {
+    const lb = this.blocks[index];
+    if (!lb?.paragraph || lb.block.kind !== 'text') return [];
+    const length = lb.block.runs.reduce((n, r) => n + r.text.length, 0);
+    const from = index === start.block ? start.index : 0;
+    const to = index === end.block ? end.index : length;
+    if (to <= from) return [];
+    const left = this.theme.margins.left + lb.x;
+    return lb.paragraph
+      .getRectsForRange(from + lb.textOffset, to + lb.textOffset)
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => Skia.XYWHRect(left + r.x, r.y, r.width, r.height));
+  }
+
   // ---------------------------------------------------------------- scrolled flow --
   // In scroll mode a chapter is one strip: margins.top + flow + margins.bottom.
 
@@ -600,6 +639,24 @@ export class ChapterLayout {
     for (const b of blocksInRange(flow, this.measured, y0 - mt, y1 - mt)) {
       this.paintBlock(canvas, b, mt + flow.tops[b] - y0, 0, this.measured[b].height);
     }
+  }
+
+  /** Like `rangeRectsOnPage`, for strip range [y0, y1) (one scroll tile; y relative to y0). */
+  rangeRectsInStrip(start: PagePosition, end: PagePosition, y0: number, y1: number): SkRect[] {
+    const mt = this.theme.margins.top;
+    const flow = this.flow;
+    const out: SkRect[] = [];
+    for (const b of blocksInRange(flow, this.measured, y0 - mt, y1 - mt)) {
+      if (b < start.block || b > end.block) continue;
+      const top = mt + flow.tops[b] - y0;
+      for (const r of this.blockRangeRects(b, start, end)) {
+        const ry0 = Math.max(top + r.y, 0);
+        const ry1 = Math.min(top + r.y + r.height, y1 - y0);
+        if (ry1 - ry0 < 1) continue;
+        out.push(Skia.XYWHRect(r.x, ry0, r.width, ry1 - ry0));
+      }
+    }
+    return out;
   }
 
   /** Map a tap at strip coordinates to a block/char (and link href, if any). */

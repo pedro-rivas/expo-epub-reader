@@ -3,11 +3,13 @@
  * resolves navigation targets (CFI, href#fragment, spine index) to pages.
  */
 import { PixelRatio } from 'react-native';
-import { Skia, type SkImage, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
+import { Skia, type SkImage, type SkPath, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
 
 import { StyleResolver, parseStyleSheet, stylesheetRefs, type StyleSheet } from '../content/css';
 import { htmlToBlocks, locateDomPosition, locateStepPosition, type ChapterContent } from '../content/htmlToBlocks';
 import { linkedStylesheets } from '../content/parseWorker';
+import { cfiForRange, locateRange, type ContentRange } from '../content/ranges';
+import { searchContent, type SearchOptions } from '../content/search';
 import { CONTENT_FORMAT, deserializeContent, serializeContent } from '../content/serialize';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
@@ -76,6 +78,41 @@ export interface ReaderLocation {
   atStart: boolean;
   atEnd: boolean;
 }
+
+/** A text range drawn behind the text: a search hit, a user highlight, a note… */
+export interface Highlight {
+  /** Range CFI (`epubcfi(…,…,…)`), e.g. from a search hit or a selection. */
+  cfiRange: string;
+  /** Any CSS colour; translucent colours work best (default soft yellow). */
+  color?: string;
+  /** Your id, passed back by press events. */
+  id?: string;
+}
+
+/** Highlight geometry for one page or scroll tile: one path per colour. */
+export interface HighlightShape {
+  color: string;
+  path: SkPath;
+}
+
+export interface SearchHit {
+  /** Range CFI of the match: pass it to `display()` or use it as a highlight. */
+  cfi: string;
+  sectionIndex: number;
+  href: string;
+  /** The match with surrounding text (`…` marks cuts). */
+  excerpt: string;
+  /** Position of the match inside `excerpt`. */
+  excerptMatch: { start: number; end: number };
+}
+
+export interface BookSearchOptions extends SearchOptions {
+  /** Stop searching (the iterator then ends). */
+  signal?: AbortSignal;
+}
+
+export const DEFAULT_HIGHLIGHT_COLOR = 'rgba(255, 196, 0, 0.38)';
+const NO_SHAPES: HighlightShape[] = [];
 
 /** Parsed chapters (DOM + blocks) kept for fast relayout/CFI resolution. */
 const MAX_CONTENTS = 6;
@@ -152,6 +189,8 @@ export class ReaderEngine {
 
   private invalidateLayouts(): void {
     this.generation++;
+    this.highlightRanges.clear();
+    this.highlightShapes.clear();
     for (const l of this.ready.values()) l.dispose();
     for (const d of this.pictures.values()) disposeLater(d.picture, d.image);
     this.ready.clear();
@@ -616,6 +655,108 @@ export class ReaderEngine {
     return this.section(sectionIndex)?.prev()?.index;
   }
 
+  // ---------------------------------------------------------------- highlights --
+
+  private highlights = new Map<number, Highlight[]>();
+  /** Highlight positions per section (need the section's content). */
+  private highlightRanges = new Map<number, { range: ContentRange; color: string }[]>();
+  /** Shapes per page (`p:s:page`) or tile (`t:s:k:h`). */
+  private highlightShapes = new Map<string, HighlightShape[]>();
+
+  /** Replace all highlights. Views read them through `pageHighlights` / `tileHighlights`. */
+  setHighlights(list: readonly Highlight[]): void {
+    this.highlights.clear();
+    this.highlightRanges.clear();
+    this.highlightShapes.clear();
+    for (const h of list) {
+      let spinePos: number;
+      try {
+        spinePos = new EpubCFI(h.cfiRange).spinePos;
+      } catch {
+        continue; // not a CFI
+      }
+      if (!this.section(spinePos)) continue;
+      let arr = this.highlights.get(spinePos);
+      if (!arr) this.highlights.set(spinePos, (arr = []));
+      arr.push(h);
+    }
+  }
+
+  private rangesFor(sectionIndex: number, layout: ChapterLayout): { range: ContentRange; color: string }[] {
+    let ranges = this.highlightRanges.get(sectionIndex);
+    if (!ranges) {
+      ranges = [];
+      for (const h of this.highlights.get(sectionIndex) ?? []) {
+        const range = locateRange(layout.content, h.cfiRange);
+        if (range) ranges.push({ range, color: h.color ?? DEFAULT_HIGHLIGHT_COLOR });
+      }
+      this.highlightRanges.set(sectionIndex, ranges);
+    }
+    return ranges;
+  }
+
+  private shapes(key: string, sectionIndex: number, layout: ChapterLayout, rects: (r: ContentRange) => ReturnType<ChapterLayout['rangeRectsOnPage']>): HighlightShape[] {
+    if (!this.highlights.has(sectionIndex)) return NO_SHAPES;
+    let shapes = this.highlightShapes.get(key);
+    if (shapes) return shapes;
+    const byColor = new Map<string, ReturnType<typeof Skia.PathBuilder.Make>>();
+    for (const { range, color } of this.rangesFor(sectionIndex, layout)) {
+      const rs = rects(range);
+      if (!rs.length) continue;
+      let builder = byColor.get(color);
+      if (!builder) byColor.set(color, (builder = Skia.PathBuilder.Make()));
+      for (const r of rs) builder.addRRect(Skia.RRectXY(r, 2, 2));
+    }
+    shapes = [...byColor].map(([color, builder]): HighlightShape => ({ color, path: builder.build() }));
+    if (this.highlightShapes.size > 200) this.highlightShapes.clear();
+    this.highlightShapes.set(key, shapes);
+    return shapes;
+  }
+
+  /** Highlight shapes for a page, in page coordinates (draw them before the page picture). */
+  pageHighlights(sectionIndex: number, page: number): HighlightShape[] {
+    const layout = this.peekPartial(sectionIndex);
+    if (!layout || page < 0 || page >= layout.pageCount) return NO_SHAPES;
+    return this.shapes(`p:${sectionIndex}:${page}`, sectionIndex, layout, (r) => layout.rangeRectsOnPage(page, r.start, r.end));
+  }
+
+  /** Highlight shapes for scroll tile `k`, in tile coordinates. */
+  tileHighlights(sectionIndex: number, k: number, tileHeight: number): HighlightShape[] {
+    const layout = this.ready.get(sectionIndex);
+    if (!layout || k < 0) return NO_SHAPES;
+    return this.shapes(`t:${sectionIndex}:${k}:${tileHeight}`, sectionIndex, layout, (r) =>
+      layout.rangeRectsInStrip(r.start, r.end, k * tileHeight, (k + 1) * tileHeight),
+    );
+  }
+
+  // -------------------------------------------------------------------- search --
+
+  /**
+   * Search the whole book in reading order, chapter by chapter (hits arrive as each
+   * chapter is searched). Ignores case and accents unless `exact`.
+   */
+  async *search(query: string, options: BookSearchOptions = {}): AsyncGenerator<SearchHit> {
+    if (!query.trim()) return;
+    for (const section of this.book.spine.spineItems) {
+      if (options.signal?.aborted) return;
+      let content: ChapterContent;
+      try {
+        content = await this.content(section.index);
+      } catch {
+        continue; // unreadable chapter
+      }
+      if (options.signal?.aborted) return;
+      for (const m of searchContent(content, query, options)) {
+        const cfi = cfiForRange(content, m, section.cfiBase);
+        if (!cfi) continue;
+        yield { cfi, sectionIndex: section.index, href: section.href, excerpt: m.excerpt, excerptMatch: m.excerptMatch };
+        if (options.signal?.aborted) return;
+      }
+      // let rendering and input run between chapters
+      await new Promise<void>((r) => setTimeout(r, 0));
+    }
+  }
+
   /**
    * Resolve a CFI, an archive href (optionally with #fragment), a `#idref` or a spine
    * index to a section + page.
@@ -630,7 +771,7 @@ export class ReaderEngine {
   private async resolveInner(target: string | number): Promise<ResolvedTarget | undefined> {
     if (typeof target === 'number') return this.section(target) ? { section: target, page: 0, pos: { block: 0, index: 0 } } : undefined;
     if (EpubCFI.isCfiString(target)) {
-      const cfi = new EpubCFI(target);
+      const cfi = new EpubCFI(target).collapse(); // a range goes to its start
       const section = this.section(cfi.spinePos);
       if (!section) return undefined;
       const content = await this.content(section.index);

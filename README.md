@@ -60,6 +60,34 @@ reader.current?.next();
 reader.current?.display(book.navigation.toc[3].href);
 ```
 
+### Search and highlights
+
+`search()` walks the whole book chapter by chapter, ignoring case and accents ("cafe" finds "Café"). Each hit has a range CFI: pass it to `display()` to go there, or to the `highlights` prop to mark it.
+
+```tsx
+const [hits, setHits] = useState<SearchHit[]>([]);
+
+async function find(query: string, signal: AbortSignal) {
+  const found: SearchHit[] = [];
+  for await (const hit of reader.current!.search(query, { signal })) found.push(hit); // { cfi, excerpt, excerptMatch, sectionIndex, href }
+  setHits(found);
+}
+
+<EpubReader
+  ref={reader}
+  book={book}
+  highlights={useMemo(() => hits.map((h) => ({ cfiRange: h.cfi })), [hits])} // { cfiRange, color?, id? }
+/>;
+
+reader.current?.display(hits[0].cfi); // opens the page with the hit
+```
+
+- **Search options:** `{ exact, wholeWords, context, signal }`.
+- **Highlights:** drawn behind the text, in paged and scrolled flows. They follow font, theme and size changes.
+- **Colours:** any CSS colour; translucent ones work best on every theme. The default is `DEFAULT_HIGHLIGHT_COLOR`.
+- **Saving highlights:** the app owns them. Store the `cfiRange` strings and pass them back in.
+- **Without a reader:** `searchContent`, `cfiForRange` and `locateRange` work on a chapter's content model (`htmlToBlocks`).
+
 ### Parsing only (works in Node, no Skia needed)
 
 ```ts

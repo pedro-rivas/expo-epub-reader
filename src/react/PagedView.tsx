@@ -12,7 +12,7 @@ import {
   type GestureResponderEvent,
   type PanResponderGestureState,
 } from 'react-native';
-import { Canvas, Image as SkiaImage, Picture } from 'react-native-skia';
+import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 
 import { now } from '../perf';
 import type { ViewHandle, ViewProps } from './viewTypes';
@@ -260,13 +260,19 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
     <>
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX }] }]} {...responder.panHandlers}>
         {slots.map((slot) => {
-          const drawable = slot.pos && slot.pos.page >= 0 ? engine.page(slot.pos.section, slot.pos.page) : undefined;
+          const onPage = slot.pos && slot.pos.page >= 0 ? slot.pos : null;
+          const drawable = onPage ? engine.page(onPage.section, onPage.page) : undefined;
+          // highlights go under the text (the page picture has no background)
+          const marks = onPage ? engine.pageHighlights(onPage.section, onPage.page) : [];
           return (
             <View
               key={slot.key}
               style={[styles.page, { width, height, left: slot.index * width, backgroundColor: theme.backgroundColor }]}
             >
               <Canvas style={{ width, height }} pointerEvents="none">
+                {marks.map((m) => (
+                  <Path key={m.color} path={m.path} color={m.color} />
+                ))}
                 {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
                 {drawable?.image ? <SkiaImage image={drawable.image} x={0} y={0} width={width} height={height} fit="fill" /> : null}
               </Canvas>
