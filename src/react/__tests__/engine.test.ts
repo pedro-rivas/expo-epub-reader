@@ -11,7 +11,7 @@
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import * as fs from 'fs';
 
-import { cfiForRange } from '../../content/ranges';
+import { cfiForRange, comparePositions } from '../../content/ranges';
 import { chapterXhtml, makeEpub } from '../../core/__fixtures__/makeEpub';
 import { Book } from '../../core/book';
 import { lightTheme } from '../../layout/theme';
@@ -256,5 +256,51 @@ async function longBook(): Promise<Book> {
     const b = shapes[0].path.computeTightBounds();
     expect(b.y).toBeGreaterThanOrEqual(-1);
     expect(b.y + b.height).toBeLessThanOrEqual(tileHeight + 1);
+  });
+
+  it('selects the word under a point and places handles around it', async () => {
+    const e = make();
+    const hits: SearchHit[] = [];
+    for await (const hit of e.search('target paragraph')) hits.push(hit);
+    const layout = await e.layout(0);
+    const { page } = (await e.resolve(hits[0].cfi))!;
+    e.setHighlights([{ cfiRange: hits[0].cfi }]);
+    const b = e.pageHighlights(0, page)[0].path.computeTightBounds();
+
+    // a point inside "Target"
+    const caret = e.caretOnPage(0, page, b.x + 10, b.y + b.height / 2)!;
+    const word = e.wordAt(0, caret)!;
+    const sel = e.describeSelection({ section: 0, range: word })!;
+    expect(sel.text).toBe('Target');
+    expect(sel.sectionIndex).toBe(0);
+    expect(await e.resolve(sel.cfiRange)).toMatchObject({ section: 0, page });
+
+    const handles = e.handlesOnPage(0, page, word);
+    expect(handles.start!.x).toBeCloseTo(b.x, 0);
+    expect(handles.end!.x).toBeGreaterThan(handles.start!.x);
+    expect(handles.end!.y).toBeCloseTo(handles.start!.y, 0);
+    expect(e.rangePathOnPage(0, page, word)).not.toBeNull();
+    expect(e.rangePathOnPage(0, page + 1, word)).toBeNull();
+
+    // points above / below the text clamp to the page's first / last line
+    const top = e.caretOnPage(0, page, 5, -100)!;
+    expect(top).toEqual(layout.pages[page].start);
+    const bottom = e.caretOnPage(0, page, 315, 10_000)!;
+    expect(comparePositions(bottom, layout.pages[page].start)).toBe(1);
+  });
+
+  it('finds carets and handles in the scroll strip', async () => {
+    const e = make();
+    const layout = await e.layout(0);
+    const anchor = layout.content.anchors.get('target')!;
+    const y = layout.offsetForPosition(anchor);
+    const caret = e.caretInStrip(0, lightTheme.margins.left + 10, y + lightTheme.fontSize / 2)!;
+    expect(caret.block).toBe(anchor.block);
+    const word = e.wordAt(0, caret)!;
+    const h = e.handlesInStrip(0, word);
+    expect(h.start!.y).toBeGreaterThanOrEqual(y - 3);
+    expect(h.start!.y).toBeLessThan(y + lightTheme.fontSize * 2);
+    const tile = Math.floor(y / 480);
+    expect(e.rangePathInTile(0, tile, 480, word)).not.toBeNull();
   });
 });

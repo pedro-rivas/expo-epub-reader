@@ -53,6 +53,8 @@ export interface LaidOutBlock {
   imageWidth?: number;
   imageHeight?: number;
   lines: MeasuredLine[];
+  /** Horizontal extent of each line's text (paragraph coordinates), for range rects. */
+  lineSpans?: { top: number; bottom: number; left: number; right: number }[];
 }
 
 export interface HitResult {
@@ -288,6 +290,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
 
   const metrics = paragraph.getLineMetrics();
   const lines: MeasuredLine[] = [];
+  const lineSpans = metrics.map((m) => ({ top: m.baseline - m.ascent, bottom: m.baseline + m.descent, left: m.left, right: m.left + m.width }));
   let prevBottom = 0;
   for (const m of metrics) {
     const bottom = Math.max(prevBottom, m.baseline + m.descent);
@@ -301,7 +304,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   }
   const height = Math.max(paragraph.getHeight(), prevBottom);
   if (lines.length) lines[lines.length - 1].bottom = height;
-  return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, lines };
+  return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, lines, lineSpans };
 }
 
 function buildImageBlock(block: ImageBlock, image: SkImage | null, width: number, pageHeight: number, theme: ReaderTheme): LaidOutBlock {
@@ -535,13 +538,13 @@ export class ChapterLayout {
   }
 
   /** Hit-test inside one block; `py` is relative to the block's top. */
-  private hitBlock(index: number, x: number, py: number): HitResult {
+  private hitBlock(index: number, x: number, py: number, links = true): HitResult {
     const lb = this.blocks[index];
     if (!lb.paragraph || lb.block.kind !== 'text') return { block: index, charIndex: 0 };
     const px = x - this.theme.margins.left - lb.x;
     // links: check run rects (UTF-16 indices + placeholder offset)
     let pos = 0;
-    for (const run of lb.block.runs) {
+    for (const run of links ? lb.block.runs : []) {
       const end = pos + run.text.length;
       if (run.href) {
         const rects = lb.paragraph.getRectsForRange(pos + lb.textOffset, end + lb.textOffset);
@@ -579,6 +582,34 @@ export class ChapterLayout {
     return out;
   }
 
+  /**
+   * Caret position nearest to a point on a page (for selection handles): the point is
+   * clamped to the page's text, so dragging past the top or bottom selects to the page
+   * edge. Undefined for a page without text.
+   */
+  caretAt(pageIndex: number, x: number, y: number): PagePosition | undefined {
+    const page = this.pages[pageIndex];
+    if (!page) return undefined;
+    const top = this.theme.margins.top;
+    const texts = page.slices.filter((s) => this.blocks[s.block]?.paragraph && this.blocks[s.block].block.kind === 'text');
+    if (!texts.length) return undefined;
+    // the text slice under the point, or the nearest one
+    let best = texts[0];
+    let bestDist = Infinity;
+    for (const s of texts) {
+      const y0 = top + s.y;
+      const d = y < y0 ? y0 - y : y > y0 + s.height ? y - (y0 + s.height) : 0;
+      if (d < bestDist) {
+        bestDist = d;
+        best = s;
+      }
+    }
+    const y0 = top + best.y;
+    const py = Math.min(Math.max(y, y0 + 1), y0 + best.height - 1) - y0 + best.offsetY;
+    const hit = this.hitBlock(best.block, x, py, false);
+    return { block: hit.block, index: hit.charIndex };
+  }
+
   /** Text-range rectangles for (part of) one block: x on the page, y from the block's top. */
   private blockRangeRects(index: number, start: PagePosition, end: PagePosition): SkRect[] {
     const lb = this.blocks[index];
@@ -588,10 +619,23 @@ export class ChapterLayout {
     const to = index === end.block ? end.index : length;
     if (to <= from) return [];
     const left = this.theme.margins.left + lb.x;
-    return lb.paragraph
-      .getRectsForRange(from + lb.textOffset, to + lb.textOffset)
-      .filter((r) => r.width > 0 && r.height > 0)
-      .map((r) => Skia.XYWHRect(left + r.x, r.y, r.width, r.height));
+    const out: SkRect[] = [];
+    for (const r of lb.paragraph.getRectsForRange(from + lb.textOffset, to + lb.textOffset)) {
+      if (r.width <= 0 || r.height <= 0) continue;
+      // some builds return "max" width rects (a paragraph's last line padded to the
+      // widest line): keep each rect within its line's text
+      let x0 = r.x;
+      let x1 = r.x + r.width;
+      const mid = r.y + r.height / 2;
+      const line = lb.lineSpans?.find((l) => mid >= l.top && mid <= l.bottom);
+      if (line) {
+        x0 = Math.max(x0, line.left);
+        x1 = Math.min(x1, line.right);
+      }
+      if (x1 - x0 < 0.5) continue;
+      out.push(Skia.XYWHRect(left + x0, r.y, x1 - x0, r.height));
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- scrolled flow --
@@ -657,6 +701,32 @@ export class ChapterLayout {
       }
     }
     return out;
+  }
+
+  /** Like `caretAt`, for a point in the scrolled strip (clamped to the chapter's text). */
+  caretAtStrip(x: number, y: number): PagePosition | undefined {
+    const mt = this.theme.margins.top;
+    const flow = this.flow;
+    const ys = Math.max(0, y - mt);
+    // the text block under the point, or the nearest text block before/after it
+    let found: number | undefined;
+    let bestDist = Infinity;
+    const near = blocksInRange(flow, this.measured, ys - this.height, ys + this.height);
+    for (const b of near) {
+      if (!this.blocks[b]?.paragraph || this.blocks[b].block.kind !== 'text') continue;
+      const t = flow.tops[b];
+      const h = this.measured[b].height;
+      const d = ys < t ? t - ys : ys > t + h ? ys - (t + h) : 0;
+      if (d < bestDist) {
+        bestDist = d;
+        found = b;
+      }
+    }
+    if (found === undefined) return undefined;
+    const t = flow.tops[found];
+    const py = Math.min(Math.max(ys - t, 1), this.measured[found].height - 1);
+    const hit = this.hitBlock(found, x, py, false);
+    return { block: hit.block, index: hit.charIndex };
   }
 
   /** Map a tap at strip coordinates to a block/char (and link href, if any). */

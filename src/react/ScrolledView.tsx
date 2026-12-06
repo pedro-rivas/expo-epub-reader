@@ -7,6 +7,7 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   FlatList,
   StyleSheet,
   View,
@@ -16,10 +17,12 @@ import {
 } from 'react-native';
 import { Canvas, Path, Picture } from 'react-native-skia';
 
-import { tileCount } from '../layout/flow';
-import { now } from '../perf';
+import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import type { ReaderLocation } from './engine';
 import type { ViewHandle, ViewProps } from './viewTypes';
+import { comparePositions } from '../content/ranges';
+import { tileCount } from '../layout/flow';
+import { now } from '../perf';
 
 interface Chapter {
   section: number;
@@ -41,6 +44,7 @@ interface PendingScroll {
 }
 
 const TAP_SLOP = 10;
+const LONG_PRESS_MS = 420;
 const REPORT_INTERVAL_MS = 80;
 
 export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledView(props, ref) {
@@ -212,6 +216,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
     if (p.offset > 0 && contentHeight.current < p.offset + 1) return;
     listRef.current.scrollToOffset({ offset: p.offset, animated: false });
     scrollY.current = p.offset;
+    handlesY.setValue(-p.offset);
     pendingScroll.current = null;
     settle(p.offset, p.listKey);
     reportAt(p.offset, true);
@@ -276,6 +281,8 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       const y = e.nativeEvent.contentOffset.y;
       scrollY.current = y;
       nativeY.current = y;
+      handlesY.setValue(-y);
+      if (Math.abs(y - (touch.current?.scroll ?? y)) > TAP_SLOP) cancelLongPress();
       reportAt(y);
       maybeExtend(y);
     },
@@ -311,22 +318,73 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
     [scrollBy],
   );
 
-  // ---- taps -------------------------------------------------------------------------------
+  // ---- taps and long-presses ------------------------------------------------------------
   // Handled per tile row (the row knows its strip offset), so no window measuring needed.
-  const touch = useRef<{ x: number; y: number; t: number } | null>(null);
+  // Long-press selects the word under the finger; a tap clears a selection.
+  const touch = useRef<{ x: number; y: number; t: number; scroll: number } | null>(null);
   const momentum = useRef(false);
-
-  const onTouchStart = useCallback((e: GestureResponderEvent) => {
-    touch.current = momentum.current ? null : { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, t: now() };
+  const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The current touch became a long-press (its touch end is not a tap). */
+  const longPressed = useRef(false);
+  const cancelLongPress = useCallback(() => {
+    if (longPress.current) clearTimeout(longPress.current);
+    longPress.current = null;
   }, []);
+  useEffect(() => cancelLongPress, [cancelLongPress]);
+
+  const selectWordAt = useCallback(
+    (item: Item, x: number, y: number) => {
+      const at = chapterAt(item.offset + y);
+      if (!at) return;
+      const caret = engine.caretInStrip(at.section, x, at.local);
+      const word = caret && engine.wordAt(at.section, caret);
+      if (word) cb.current.select({ section: at.section, range: word });
+    },
+    [engine, chapterAt],
+  );
+
+  const onRowTouchStart = useCallback(
+    (item: Item, e: GestureResponderEvent) => {
+      cancelLongPress();
+      longPressed.current = false;
+      const { pageX, pageY, locationX, locationY } = e.nativeEvent;
+      touch.current = momentum.current ? null : { x: pageX, y: pageY, t: now(), scroll: scrollY.current };
+      if (!touch.current) return;
+      longPress.current = setTimeout(() => {
+        longPress.current = null;
+        longPressed.current = true;
+        selectWordAt(item, locationX, locationY);
+      }, LONG_PRESS_MS);
+    },
+    [cancelLongPress, selectWordAt],
+  );
+  const onRowTouchStartRef = useRef(onRowTouchStart);
+  onRowTouchStartRef.current = onRowTouchStart;
+
+  const onRowTouchMove = useCallback(
+    (e: GestureResponderEvent) => {
+      const start = touch.current;
+      if (start && (Math.abs(e.nativeEvent.pageX - start.x) > TAP_SLOP || Math.abs(e.nativeEvent.pageY - start.y) > TAP_SLOP)) cancelLongPress();
+    },
+    [cancelLongPress],
+  );
 
   const onRowTouchEnd = useCallback(
     (item: Item, e: GestureResponderEvent) => {
+      cancelLongPress();
       const start = touch.current;
       touch.current = null;
+      if (longPressed.current) {
+        longPressed.current = false;
+        return;
+      }
       if (!start) return;
       const { pageX, pageY, locationX, locationY } = e.nativeEvent;
       if (Math.abs(pageX - start.x) > TAP_SLOP || Math.abs(pageY - start.y) > TAP_SLOP || now() - start.t > 400) return;
+      if (cb.current.selection) {
+        cb.current.select(null); // a tap dismisses the selection
+        return;
+      }
       const at = chapterAt(item.offset + locationY);
       const hit = at ? engine.peekLayout(at.section)?.hitTestAt(locationX, at.local) : undefined;
       if (hit?.href) cb.current.onLink(hit.href);
@@ -337,14 +395,50 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
   const onRowTouchEndRef = useRef(onRowTouchEnd);
   onRowTouchEndRef.current = onRowTouchEnd;
 
+  // ---- selection handles ------------------------------------------------------------------
+  // Drawn in an overlay as tall as the whole column, moved with the scroll position, so a
+  // handle keeps its drag while it crosses tile boundaries.
+  const handlesY = useRef(new Animated.Value(0)).current;
+  const dragHandle = useCallback(
+    (side: HandleSide, x: number, y: number) => {
+      const sel = cb.current.selection;
+      if (!sel) return;
+      const start = startsRef.current.get(sel.section);
+      if (start === undefined) return;
+      const caret = engine.caretInStrip(sel.section, x, y - start);
+      if (!caret) return;
+      const other = side === 'start' ? sel.range.end : sel.range.start;
+      const order = comparePositions(caret, other);
+      if (order === 0) return;
+      cb.current.select({ section: sel.section, range: order < 0 ? { start: caret, end: other } : { start: other, end: caret } });
+    },
+    [engine],
+  );
+
   // Render + commit duration (works in production, unlike React.Profiler).
   useLayoutEffect(() => {
     props.onMetric({ name: 'commit', section: -1, ms: now() - renderStart });
   });
 
   // ---- render -------------------------------------------------------------------------------
+  const selection = props.selection;
+  const selectionKey = selection
+    ? `${selection.section}:${selection.range.start.block}.${selection.range.start.index}-${selection.range.end.block}.${selection.range.end.index}`
+    : '';
+  const columnHeight = chapters.reduce((a, c) => a + c.height, 0);
+  const handles = useMemo(() => {
+    if (!selection) return null;
+    const start = chapterStarts.get(selection.section);
+    if (start === undefined) return null;
+    const h = engine.handlesInStrip(selection.section, selection.range);
+    const shift = (c?: { x: number; y: number; height: number }) => c && { ...c, y: c.y + start };
+    return { start: shift(h.start), end: shift(h.end) };
+  }, [engine, selection, chapterStarts]);
+
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
+      const selPath =
+        selection && selection.section === item.section ? engine.rangePathInTile(item.section, item.tile, tileHeight, selection.range) : null;
       let picture = engine.tile(item.section, item.tile, tileHeight);
       if (!picture && !relayoutRequested.current.has(item.section)) {
         // layout was evicted while the chapter was off screen: lay it out again
@@ -361,20 +455,22 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       return (
         <View
           style={{ width, height: item.length, backgroundColor: theme.backgroundColor }}
-          onTouchStart={onTouchStart}
+          onTouchStart={(e) => onRowTouchStartRef.current(item, e)}
+          onTouchMove={onRowTouchMove}
           onTouchEnd={(e) => onRowTouchEndRef.current(item, e)}
         >
           <Canvas style={{ width, height: item.length }} pointerEvents="none">
             {picture
               ? engine.tileHighlights(item.section, item.tile, tileHeight).map((m) => <Path key={m.color} path={m.path} color={m.color} />)
               : null}
+            {picture && selPath ? <Path path={selPath} color={props.selectionColor} /> : null}
             {picture ? <Picture picture={picture} /> : null}
           </Canvas>
         </View>
       );
     },
      
-    [engine, tileHeight, width, theme.backgroundColor, tick, bump, onTouchStart, highlightsVersion],
+    [engine, tileHeight, width, theme.backgroundColor, tick, bump, onRowTouchMove, highlightsVersion, selection, props.selectionColor],
   );
 
   const getItemLayout = useCallback(
@@ -410,7 +506,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
           key={listKey}
           ref={listRef}
           data={items}
-          extraData={`${tick}|${highlightsVersion}`}
+          extraData={`${tick}|${highlightsVersion}|${selectionKey}`}
           keyExtractor={(it) => it.key}
           renderItem={renderItem}
           getItemLayout={getItemLayout}
@@ -441,10 +537,19 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
           <ActivityIndicator color={theme.mutedColor} />
         </View>
       )}
+      {selection && handles ? (
+        <Animated.View
+          pointerEvents="box-none"
+          style={[styles.handles, { width, height: columnHeight, transform: [{ translateY: handlesY }] }]}
+        >
+          <SelectionHandles start={handles.start} end={handles.end} color={solidColor(props.selectionColor)} onDrag={dragHandle} />
+        </Animated.View>
+      ) : null}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
+  handles: { position: 'absolute', top: 0, left: 0 },
   loading: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
 });

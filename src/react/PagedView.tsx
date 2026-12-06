@@ -14,8 +14,11 @@ import {
 } from 'react-native';
 import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 
-import { now } from '../perf';
+import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import type { ViewHandle, ViewProps } from './viewTypes';
+import { comparePositions, unionRanges, type ContentRange } from '../content/ranges';
+import type { PagePosition } from '../layout/paginator';
+import { now } from '../perf';
 
 interface Pos {
   section: number;
@@ -170,10 +173,59 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
         animating.current = false;
         slotBase.current += dir; // the strip is already at the new rest position
         anchoredPos.current = null; // user navigation: the anchor follows the reader
+        cb.current.select(null);
         setPos(target);
       });
     },
     [neighbour, translateX, rest, settle],
+  );
+
+  // ---- text selection -------------------------------------------------------------------
+  // Long-press selects the word under the finger; moving without lifting extends the
+  // selection; the handles adjust either end; a tap or a page swipe clears it.
+  const LONG_PRESS_MS = 420;
+  const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const grant = useRef({ x: 0, y: 0 });
+  /** Set while a long-press drag is extending the selection from this word. */
+  const selecting = useRef<ContentRange | null>(null);
+  const cancelLongPress = () => {
+    if (longPress.current) clearTimeout(longPress.current);
+    longPress.current = null;
+  };
+
+  const selectAt = useCallback(
+    (anchor: ContentRange | null, x: number, y: number) => {
+      const p = posRef.current;
+      if (!p || p.page < 0) return;
+      const caret = engine.caretOnPage(p.section, p.page, x, y);
+      if (!caret) return;
+      if (!anchor) {
+        const word = engine.wordAt(p.section, caret);
+        if (!word) return;
+        selecting.current = word;
+        cb.current.select({ section: p.section, range: word });
+        return;
+      }
+      cb.current.select({ section: p.section, range: unionRanges(anchor, { start: caret, end: caret }) });
+    },
+    [engine],
+  );
+  const selectAtRef = useRef(selectAt);
+  selectAtRef.current = selectAt;
+
+  const dragHandle = useCallback(
+    (side: HandleSide, x: number, y: number) => {
+      const p = posRef.current;
+      const sel = cb.current.selection;
+      if (!p || p.page < 0 || !sel || sel.section !== p.section) return;
+      const caret = engine.caretOnPage(p.section, p.page, x, y);
+      if (!caret) return;
+      const other: PagePosition = side === 'start' ? sel.range.end : sel.range.start;
+      const order = comparePositions(caret, other);
+      if (order === 0) return; // never collapse to nothing
+      cb.current.select({ section: p.section, range: order < 0 ? { start: caret, end: other } : { start: other, end: caret } });
+    },
+    [engine],
   );
 
   useImperativeHandle(
@@ -214,13 +266,42 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
         onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: (e: GestureResponderEvent) => {
+          cancelLongPress();
+          selecting.current = null;
+          const { locationX, locationY } = e.nativeEvent;
+          grant.current = { x: locationX, y: locationY };
+          if (animating.current) return;
+          longPress.current = setTimeout(() => {
+            longPress.current = null;
+            translateX.setValue(rest()); // undo any small drag before the press fired
+            selectAtRef.current(null, locationX, locationY);
+          }, LONG_PRESS_MS);
+        },
         onPanResponderMove: (_e, g) => {
+          if (selecting.current) {
+            selectAtRef.current(selecting.current, grant.current.x + g.dx, grant.current.y + g.dy);
+            return;
+          }
+          if (Math.abs(g.dx) > 8 || Math.abs(g.dy) > 8) {
+            cancelLongPress();
+            if (Math.abs(g.dx) > 8 && cb.current.selection) cb.current.select(null);
+          }
           if (!animating.current) translateX.setValue(rest() + g.dx);
         },
         onPanResponderRelease: (e: GestureResponderEvent, g: PanResponderGestureState) => {
+          cancelLongPress();
+          if (selecting.current) {
+            selecting.current = null;
+            return;
+          }
           const w = widthRef.current || 1;
           if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) {
             if (!animating.current) translateX.setValue(rest());
+            if (cb.current.selection) {
+              cb.current.select(null); // a tap dismisses the selection
+              return;
+            }
             handleTapRef.current(e.nativeEvent.locationX, e.nativeEvent.locationY);
             return;
           }
@@ -229,11 +310,14 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
           else if (!animating.current) settle();
         },
         onPanResponderTerminate: () => {
+          cancelLongPress();
+          selecting.current = null;
           if (!animating.current) settle();
         },
       }),
     [translateX, rest, settle],
   );
+  useEffect(() => cancelLongPress, []);
 
   // Render + commit duration (works in production, unlike React.Profiler).
   useLayoutEffect(() => {
@@ -264,6 +348,8 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
           const drawable = onPage ? engine.page(onPage.section, onPage.page) : undefined;
           // highlights go under the text (the page picture has no background)
           const marks = onPage ? engine.pageHighlights(onPage.section, onPage.page) : [];
+          const sel = props.selection;
+          const selPath = onPage && sel && sel.section === onPage.section ? engine.rangePathOnPage(sel.section, onPage.page, sel.range) : null;
           return (
             <View
               key={slot.key}
@@ -273,6 +359,7 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
                 {marks.map((m) => (
                   <Path key={m.color} path={m.path} color={m.color} />
                 ))}
+                {selPath ? <Path path={selPath} color={props.selectionColor} /> : null}
                 {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
                 {drawable?.image ? <SkiaImage image={drawable.image} x={0} y={0} width={width} height={height} fit="fill" /> : null}
               </Canvas>
@@ -280,6 +367,13 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
           );
         })}
       </Animated.View>
+      {props.selection && pos && pos.page >= 0 && props.selection.section === pos.section ? (
+        <SelectionHandles
+          {...engine.handlesOnPage(pos.section, pos.page, props.selection.range)}
+          color={solidColor(props.selectionColor)}
+          onDrag={dragHandle}
+        />
+      ) : null}
       {!currentReady ? (
         <View style={styles.loading} pointerEvents="none">
           <ActivityIndicator color={theme.mutedColor} />
