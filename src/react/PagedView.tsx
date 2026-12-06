@@ -4,6 +4,7 @@
  */
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Animated,
   PanResponder,
@@ -15,6 +16,7 @@ import {
 import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 
 import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
+import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRef } from './a11y';
 import type { ViewHandle, ViewProps } from './viewTypes';
 import { comparePositions, unionRanges, type ContentRange } from '../content/ranges';
 import type { PagePosition } from '../layout/paginator';
@@ -128,6 +130,10 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   // turn is committed (resetting the offset and repositioning slots instead reached the
   // screen on different frames on Android, flashing a blank page after each turn).
   const translateX = useRef(new Animated.Value(0)).current;
+  const screenReader = useAccessibilityLayer(props.accessibilityLayer);
+  const reduceMotion = useReduceMotion();
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
   /** Strip index of the current page; changes by ±1 on each page turn. */
   const slotBase = useRef(0);
   const animating = useRef(false);
@@ -169,7 +175,9 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
         return;
       }
       animating.current = true;
-      Animated.timing(translateX, { toValue: rest() - dir * widthRef.current, duration: 220, useNativeDriver: true }).start(() => {
+      // reduce motion: no slide, the page just changes
+      const duration = reduceMotionRef.current ? 0 : 220;
+      Animated.timing(translateX, { toValue: rest() - dir * widthRef.current, duration, useNativeDriver: true }).start(() => {
         animating.current = false;
         slotBase.current += dir; // the strip is already at the new rest position
         anchoredPos.current = null; // user navigation: the anchor follows the reader
@@ -179,6 +187,34 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
     },
     [neighbour, translateX, rest, settle],
   );
+
+  // ---- screen readers -------------------------------------------------------------------
+  // Page-turn actions move the screen reader's focus to the new page's first element.
+  const firstA11yItem = useRef<ViewRef>(null);
+  const focusAfterTurn = useRef(false);
+  const a11yTurn = useCallback(
+    (dir: 1 | -1) => {
+      if (!neighbour(posRef.current, dir)) {
+        AccessibilityInfo.announceForAccessibility(dir === 1 ? 'End of book' : 'Start of book');
+        return;
+      }
+      focusAfterTurn.current = true;
+      turn(dir);
+    },
+    [neighbour, turn],
+  );
+  useEffect(() => {
+    if (!focusAfterTurn.current || !screenReader) return;
+    const raf = requestAnimationFrame(() => {
+      focusAfterTurn.current = false;
+      if (firstA11yItem.current) AccessibilityInfo.sendAccessibilityEvent(firstA11yItem.current, 'focus');
+    });
+    return () => cancelAnimationFrame(raf);
+  });
+  const a11yPress = useCallback(() => cb.current.onPress(), []);
+  const a11yLink = useCallback((href: string, note?: { label?: string }) => cb.current.onLink(href, note), []);
+  const a11yNext = useCallback(() => a11yTurn(1), [a11yTurn]);
+  const a11yPrev = useCallback(() => a11yTurn(-1), [a11yTurn]);
 
   // ---- text selection -------------------------------------------------------------------
   // Long-press selects the word under the finger; moving without lifting extends the
@@ -367,6 +403,16 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
                 {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
                 {drawable?.image ? <SkiaImage image={drawable.image} x={0} y={0} width={width} height={height} fit="fill" /> : null}
               </Canvas>
+              {screenReader && onPage && slot.offset === 0 ? (
+                <AccessibilityLayer
+                  ref={firstA11yItem}
+                  items={engine.accessibilityOnPage(onPage.section, onPage.page)}
+                  onLink={a11yLink}
+                  onPress={a11yPress}
+                  onNext={a11yNext}
+                  onPrev={a11yPrev}
+                />
+              ) : null}
             </View>
           );
         })}

@@ -8,9 +8,10 @@
  * dependencies: `pagerUiThreadAvailable()` tells whether they are installed.
  */
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 
+import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRef } from './a11y';
 import { now } from '../perf';
 import type { ViewHandle, ViewProps } from './viewTypes';
 
@@ -148,6 +149,13 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   /** 1 while a turn animation runs (read on the UI thread). */
   const animatingSV = Rea.useSharedValue(0);
   const widthSV = Rea.useSharedValue(width);
+  const screenReader = useAccessibilityLayer(props.accessibilityLayer);
+  const reduceMotion = useReduceMotion();
+  /** Turn animation length in ms (0 with reduce motion), read on the UI thread too. */
+  const turnMsSV = Rea.useSharedValue(220);
+  useEffect(() => {
+    turnMsSV.value = reduceMotion ? 0 : 220;
+  }, [reduceMotion, turnMsSV]);
   /** Whether a previous / next page exists (set by JS on each render, read by gestures). */
   const canPrev = Rea.useSharedValue(0);
   const canNext = Rea.useSharedValue(0);
@@ -224,7 +232,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       }
       animating.current = true;
       animatingSV.value = 1;
-      translateX.value = withTiming(rest - dir * widthRef.current, { duration: 220 }, (finished) => {
+      translateX.value = withTiming(rest - dir * widthRef.current, { duration: turnMsSV.value }, (finished) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });
@@ -245,6 +253,33 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
     }),
     [turn, engine, pos],
   );
+
+  // ---- screen readers -------------------------------------------------------------------
+  const firstA11yItem = useRef<ViewRef>(null);
+  const focusAfterTurn = useRef(false);
+  const a11yTurn = useCallback(
+    (dir: 1 | -1) => {
+      if (!neighbour(posRef.current, dir)) {
+        AccessibilityInfo.announceForAccessibility(dir === 1 ? 'End of book' : 'Start of book');
+        return;
+      }
+      focusAfterTurn.current = true;
+      turn(dir);
+    },
+    [neighbour, turn],
+  );
+  useEffect(() => {
+    if (!focusAfterTurn.current || !screenReader) return;
+    const raf = requestAnimationFrame(() => {
+      focusAfterTurn.current = false;
+      if (firstA11yItem.current) AccessibilityInfo.sendAccessibilityEvent(firstA11yItem.current, 'focus');
+    });
+    return () => cancelAnimationFrame(raf);
+  });
+  const a11yPress = useCallback(() => cb.current.onPress(), []);
+  const a11yLink = useCallback((href: string, note?: { label?: string }) => cb.current.onLink(href, note), []);
+  const a11yNext = useCallback(() => a11yTurn(1), [a11yTurn]);
+  const a11yPrev = useCallback(() => a11yTurn(-1), [a11yTurn]);
 
   // ---- gestures -----------------------------------------------------------------------
   const handleTap = useCallback(
@@ -286,7 +321,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
         return;
       }
       animatingSV.value = 1;
-      translateX.value = withTiming(rest - dir * w, { duration: 180 }, (finished) => {
+      translateX.value = withTiming(rest - dir * w, { duration: turnMsSV.value ? 180 : 0 }, (finished) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });
@@ -348,6 +383,16 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
                 {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
                 {drawable?.image ? <SkiaImage image={drawable.image} x={0} y={0} width={width} height={height} fit="fill" /> : null}
               </Canvas>
+              {screenReader && onPage && slot.offset === 0 ? (
+                <AccessibilityLayer
+                  ref={firstA11yItem}
+                  items={engine.accessibilityOnPage(onPage.section, onPage.page)}
+                  onLink={a11yLink}
+                  onPress={a11yPress}
+                  onNext={a11yNext}
+                  onPrev={a11yPrev}
+                />
+              ) : null}
             </View>
           );
         })}

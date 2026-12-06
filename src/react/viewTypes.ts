@@ -40,6 +40,8 @@ export interface ViewProps {
   /** Views set or clear the selection (long-press, handle drags, taps). */
   select: (selection: TextSelection | null) => void;
   selectionColor: string;
+  /** When to add the screen-reader layer (see EpubReaderProps.accessibilityLayer). */
+  accessibilityLayer: 'auto' | 'always' | 'off';
 }
 
 export interface ViewHandle {

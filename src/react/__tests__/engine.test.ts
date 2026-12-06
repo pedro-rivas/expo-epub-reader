@@ -387,4 +387,59 @@ async function longBook(): Promise<Book> {
     await slow.layout(0);
     expect(slow.location(0, 0)!.minutesLeftInChapter).toBeCloseTo(locs[0].minutesLeftInChapter * 2, 3);
   });
+
+  it('exposes every line of text exactly once to screen readers, page by page and tile by tile', async () => {
+    const e = make();
+    const layout = await e.layout(0);
+    const squash = (t: string) => t.replace(/\s+/g, '');
+    const chapter = layout.content.blocks
+      .filter((b) => b.kind === 'text')
+      .map((b) => squash(blockText(b)))
+      .join('');
+
+    const pageItems = Array.from({ length: layout.pageCount }, (_, p) => e.accessibilityOnPage(0, p));
+    const spoken = pageItems
+      .flat()
+      .filter((i) => i.kind !== 'link')
+      .map((i) => squash(i.text))
+      .join('');
+    expect(spoken).toBe(chapter);
+    expect(pageItems[0][0]).toMatchObject({ kind: 'heading', text: 'Chapter One', headingLevel: 1 });
+    // items sit inside the page's text area
+    for (const items of pageItems) {
+      for (const i of items) {
+        expect(i.y).toBeGreaterThanOrEqual(lightTheme.margins.top - 1);
+        expect(i.y + i.height).toBeLessThanOrEqual(480 - lightTheme.margins.bottom + 1);
+      }
+    }
+
+    const tileHeight = 480;
+    const tiles = Math.ceil(layout.scrollHeight / tileHeight);
+    const tileText = Array.from({ length: tiles }, (_, k) => e.accessibilityInTile(0, k, tileHeight))
+      .flat()
+      .filter((i) => i.kind !== 'link')
+      .map((i) => squash(i.text))
+      .join('');
+    expect(tileText).toBe(chapter);
+  });
+
+  it('exposes links and note references as activatable items', async () => {
+    const samplePath = path.resolve(__dirname, '../../../example/assets/samples/footnotes.epub');
+    if (!fs.existsSync(samplePath)) return;
+    const sample = await Book.open(new Uint8Array(fs.readFileSync(samplePath)));
+    const e = new ReaderEngine(sample, {
+      theme: lightTheme,
+      width: 320,
+      height: 480,
+      fontProvider: provider,
+      footnotePopups: true,
+      experiments: { layoutMode: 'sync' },
+    });
+    e.store = memoryContentStore();
+    engines.push(e);
+    await e.layout(0);
+    const links = e.accessibilityOnPage(0, 0).filter((i) => i.kind === 'link');
+    expect(links[0]).toMatchObject({ text: '1', noteref: true, href: 'OEBPS/ch1.xhtml#fn1' });
+    expect(links[0].width).toBeGreaterThan(0);
+  });
 });

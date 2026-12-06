@@ -66,6 +66,23 @@ export interface HitResult {
   label?: string;
 }
 
+/**
+ * What a screen reader sees on a page or scroll tile: paragraphs and headings (the lines
+ * that are visible there), images (alt text) and links, with their rectangles.
+ */
+export interface AccessibilityItem {
+  kind: 'text' | 'heading' | 'image' | 'link';
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  headingLevel?: number;
+  href?: string;
+  /** A note reference (footnote marker); `text` is its label. */
+  noteref?: boolean;
+}
+
 export interface TypesetOptions {
   width: number;
   height: number;
@@ -611,6 +628,87 @@ export class ChapterLayout {
     const py = Math.min(Math.max(y, y0 + 1), y0 + best.height - 1) - y0 + best.offsetY;
     const hit = this.hitBlock(best.block, x, py, false);
     return { block: hit.block, index: hit.charIndex };
+  }
+
+  /** Screen-reader items for a page (page coordinates). */
+  accessibilityOnPage(pageIndex: number): AccessibilityItem[] {
+    const page = this.pages[pageIndex];
+    if (!page) return [];
+    const out: AccessibilityItem[] = [];
+    for (const slice of page.slices) {
+      const rect = { x: this.theme.margins.left + this.blocks[slice.block].x, y: this.theme.margins.top + slice.y, height: slice.height };
+      this.accessibilityItems(slice.block, slice.startChar, slice.endChar, rect, (a, b) =>
+        this.rangeRectsOnPage(pageIndex, a, b),
+      ).forEach((i) => out.push(i));
+    }
+    return out;
+  }
+
+  /** Screen-reader items for strip range [y0, y1) (one scroll tile; y relative to y0). */
+  accessibilityInStrip(y0: number, y1: number): AccessibilityItem[] {
+    const mt = this.theme.margins.top;
+    const flow = this.flow;
+    const out: AccessibilityItem[] = [];
+    for (const b of blocksInRange(flow, this.measured, y0 - mt, y1 - mt)) {
+      const lb = this.blocks[b];
+      const top = mt + flow.tops[b] - y0;
+      const visibleTop = Math.max(0, top);
+      const visibleBottom = Math.min(y1 - y0, top + lb.height);
+      let from = 0;
+      let to = Number.MAX_SAFE_INTEGER;
+      if (lb.block.kind === 'text') {
+        // the lines whose top is in this tile (a line cut by the tile edge belongs to the tile it starts in)
+        const lines = lb.lines.filter((l) => top + l.top >= 0 && top + l.top < y1 - y0);
+        if (!lines.length) continue;
+        from = lines[0].start;
+        to = lines[lines.length - 1].end;
+      } else if (top < 0) continue; // images and rules belong to the tile they start in
+      const rect = { x: this.theme.margins.left + lb.x, y: visibleTop, height: Math.max(1, visibleBottom - visibleTop) };
+      this.accessibilityItems(b, from, to, rect, (a, c) => this.rangeRectsInStrip(a, c, y0, y1)).forEach((i) => out.push(i));
+    }
+    return out;
+  }
+
+  private accessibilityItems(
+    index: number,
+    from: number,
+    to: number,
+    rect: { x: number; y: number; height: number },
+    rangeRects: (a: PagePosition, b: PagePosition) => SkRect[],
+  ): AccessibilityItem[] {
+    const lb = this.blocks[index];
+    const block = lb.block;
+    if (block.kind === 'image') {
+      return [{ kind: 'image', text: block.alt.trim() || 'Image', x: rect.x, y: rect.y, width: lb.width, height: rect.height }];
+    }
+    if (block.kind !== 'text') return [];
+    const text = blockText(block).slice(from, to).replace(/\s+/g, ' ').trim();
+    if (!text) return [];
+    const items: AccessibilityItem[] = [
+      {
+        kind: block.headingLevel ? 'heading' : 'text',
+        text,
+        x: rect.x,
+        y: rect.y,
+        width: lb.width,
+        height: rect.height,
+        headingLevel: block.headingLevel,
+      },
+    ];
+    // links get their own items, so they can be activated
+    let pos = 0;
+    for (const run of block.runs) {
+      const end = pos + run.text.length;
+      if (run.href && end > from && pos < to) {
+        const r = rangeRects({ block: index, index: Math.max(pos, from) }, { block: index, index: Math.min(end, to) })[0];
+        const label = run.text.replace(/\s+/g, ' ').trim();
+        if (r && label) {
+          items.push({ kind: 'link', text: label, x: r.x, y: r.y, width: r.width, height: r.height, href: run.href, noteref: run.noteref });
+        }
+      }
+      pos = end;
+    }
+    return items;
   }
 
   /** Text-range rectangles for (part of) one block: x on the page, y from the block's top. */
