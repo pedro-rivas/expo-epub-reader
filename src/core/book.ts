@@ -13,6 +13,7 @@ import { CONTAINER_PATH, Container } from './container';
 import { DISPLAY_OPTIONS_PATH, DisplayOptions } from './displayoptions';
 import { EpubCFI } from './epubcfi';
 import { EpubError } from './errors';
+import { OBFUSCATION_ALGORITHMS, deobfuscateFont, type FontObfuscation } from './fonts';
 import { Navigation } from './navigation';
 import { Packaging, type ManifestItem, type Metadata } from './packaging';
 import { PageList } from './pagelist';
@@ -34,7 +35,6 @@ export interface BookOpenOptions {
 }
 
 const ENCRYPTION_PATH = 'META-INF/encryption.xml';
-const FONT_OBFUSCATION = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']);
 
 export class Book {
   readonly container = new Container();
@@ -49,6 +49,8 @@ export class Book {
   packageDir = '';
   /** Resolved archive path of the cover image, or ''. */
   cover = '';
+  /** Obfuscated embedded fonts (archive path → scheme), from META-INF/encryption.xml. */
+  readonly obfuscatedFonts = new Map<string, FontObfuscation>();
   isOpen = false;
 
   /** Receives open/read/parse timings (set by Book.open or a ReaderEngine). */
@@ -152,12 +154,23 @@ export class Book {
     } catch {
       return null; // unreadable encryption.xml: let the content decide
     }
+    const items = doc.getElementsByTagNameNS('*', 'EncryptedData');
+    let drm = false;
+    for (let i = 0; i < items.length; i++) {
+      const method = items[i].getElementsByTagNameNS('*', 'EncryptionMethod')[0];
+      const algorithm = method?.getAttribute('Algorithm') ?? '';
+      const ref = items[i].getElementsByTagNameNS('*', 'CipherReference')[0]?.getAttribute('URI');
+      const obfuscation = OBFUSCATION_ALGORITHMS[algorithm];
+      if (obfuscation) {
+        if (ref) this.obfuscatedFonts.set(resolve('', ref), obfuscation);
+      } else drm = true;
+    }
+    // methods outside EncryptedData (unusual): judge by algorithm alone
     const methods = doc.getElementsByTagNameNS('*', 'EncryptionMethod');
     for (let i = 0; i < methods.length; i++) {
-      const algorithm = methods[i].getAttribute('Algorithm') ?? '';
-      if (!FONT_OBFUSCATION.has(algorithm)) return scheme;
+      if (!OBFUSCATION_ALGORITHMS[methods[i].getAttribute('Algorithm') ?? '']) drm = true;
     }
-    return null;
+    return drm ? scheme : null;
   }
 
   private async loadNavigation(): Promise<void> {
@@ -227,6 +240,13 @@ export class Book {
   mimeOf(path: string): string {
     const item = Object.values(this.manifest).find((m) => this.resolve(m.href) === path);
     return item?.type || lookupMime(path);
+  }
+
+  /** Bytes of an embedded font, de-obfuscated when encryption.xml says it is obfuscated. */
+  async fontBytes(path: string): Promise<Uint8Array> {
+    const bytes = await this.getBytes(path);
+    const scheme = this.obfuscatedFonts.get(path);
+    return scheme ? deobfuscateFont(bytes, scheme, this.packaging.uniqueIdentifier) : bytes;
   }
 
   /** Cover image bytes, or null when the book has none. */

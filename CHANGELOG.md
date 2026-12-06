@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Typography:**
+  - **Hyphenation:** a `hyphenate` prop (e.g. `hyphenateSync` from the `hyphen` package) inserts soft hyphens at layout time, without changing the book's text or positions; hyphens are drawn at broken line ends.
+  - **Publisher fonts:** `publisherFonts` loads `@font-face` fonts embedded in the book, including obfuscated ones (IDPF/Adobe), and uses them where the book's CSS asks for them.
+  - **Superscripts and subscripts** are raised and lowered.
+  - **Small caps** are synthesized.
+  - **Exports:** `Hyphenator`, `deobfuscateFont`, `FontObfuscation`; `Book.fontBytes()` and `Book.obfuscatedFonts`; a new `fonts` metric.
 - **Accessibility:**
   - **Screen readers:** while VoiceOver or TalkBack is running, invisible accessible elements cover the page text: paragraphs and headings (the visible lines), images (alt text) and links (footnote references read as "Note N" and open the note).
     - "Next page" and "Previous page" actions turn pages; double tap or magic tap calls `onPress`.

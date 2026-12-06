@@ -25,7 +25,7 @@ import { disposeLater } from '../layout/dispose';
 import { ImageCache } from '../layout/images';
 import type { PagePosition } from '../layout/paginator';
 import { layoutKey, type ReaderTheme } from '../layout/theme';
-import { ChapterLayout, StaleLayoutError, layoutChapter, type AccessibilityItem } from '../layout/typesetter';
+import { ChapterLayout, StaleLayoutError, layoutChapter, type AccessibilityItem, type Hyphenator } from '../layout/typesetter';
 import { now, type Metric, type MetricListener } from '../perf';
 
 export interface EngineOptions {
@@ -44,6 +44,14 @@ export interface EngineOptions {
   publisherStyles?: boolean;
   /** Reading speed for the `minutesLeft…` estimates (default 230 words per minute). */
   wordsPerMinute?: number;
+  /** Inserts soft hyphens into body text (see `Hyphenator`); null/undefined: no hyphenation. */
+  hyphenate?: Hyphenator | null;
+  /**
+   * Use the fonts embedded in the book (`@font-face`) where its CSS asks for them; other
+   * text keeps the theme's fonts. Fonts are registered in `fontProvider` when given, or in a
+   * provider of the engine's own.
+   */
+  publisherFonts?: boolean;
   /**
    * Notes are shown in popups: leave `<aside epub:type="footnote">` notes out of the
    * text (they'd otherwise appear inline after their paragraph).
@@ -174,6 +182,7 @@ export interface CaretRect {
   height: number;
 }
 const NO_SHAPES: HighlightShape[] = [];
+const NO_FONTS: ReadonlySet<string> = new Set();
 
 /** Parsed chapters (DOM + blocks) kept for fast relayout/CFI resolution. */
 const MAX_CONTENTS = 6;
@@ -225,7 +234,7 @@ export class ReaderEngine {
   }
 
   private computeKey(opts: EngineOptions): string {
-    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}|fn:${!!opts.footnotePopups}`;
+    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}|fn:${!!opts.footnotePopups}|pf:${!!opts.publisherFonts}`;
   }
 
   get experiments(): ExperimentFlags {
@@ -250,7 +259,13 @@ export class ReaderEngine {
     this.flags = resolveExperiments(opts.experiments);
     const spacingChanged =
       opts.theme.paragraphSpacing !== this.opts.theme.paragraphSpacing || (opts.publisherStyles !== false) !== (this.opts.publisherStyles !== false);
-    const fontChanged = opts.fontProvider !== this.opts.fontProvider;
+    const fontChanged = opts.fontProvider !== this.opts.fontProvider || (opts.hyphenate ?? null) !== (this.opts.hyphenate ?? null);
+    if (opts.fontProvider !== this.opts.fontProvider || !!opts.publisherFonts !== !!this.opts.publisherFonts) {
+      // embedded fonts live in the font provider: register them again
+      this.bookFonts = undefined;
+      this.fontHost = undefined;
+      if (!!opts.publisherFonts !== !!this.opts.publisherFonts) this.contents.clear();
+    }
     this.opts = opts;
     if (key === this.key && !fontChanged) return false;
     this.key = key;
@@ -292,7 +307,7 @@ export class ReaderEngine {
     // an identifier usually differ in one of them)
     const b = this.book;
     const edition = `${b.metadata.modified_date}|${b.spine.length}|${Object.keys(b.manifest).length}`;
-    return `${CONTENT_FORMAT}|${b.key()}|${edition}|${section.href}|ps=${this.opts.theme.paragraphSpacing}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}`;
+    return `${CONTENT_FORMAT}|${b.key()}|${edition}|${section.href}|ps=${this.opts.theme.paragraphSpacing}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}|pf=${!!this.opts.publisherFonts}`;
   }
 
   /** Serialize + write after the current work (the first page) is done. */
@@ -338,6 +353,7 @@ export class ReaderEngine {
       href: section.href,
       paragraphSpacing: this.opts.theme.paragraphSpacing,
       hideFootnotes: !!this.opts.footnotePopups,
+      embeddedFonts: [...(await this.embeddedFonts())],
       css,
     });
     const t2 = now();
@@ -368,6 +384,51 @@ export class ReaderEngine {
       this.sheets.set(path, p);
     }
     return p;
+  }
+
+  // ------------------------------------------------------------ embedded fonts --
+
+  private bookFonts?: Promise<ReadonlySet<string>>;
+  /** The provider holding the book's fonts (the app's `fontProvider`, or our own). */
+  private fontHost?: SkTypefaceFontProvider;
+
+  /**
+   * Families of the book's embedded fonts (lower-case), loaded and registered once per
+   * book when `publisherFonts` is on; an empty set otherwise.
+   */
+  private embeddedFonts(): Promise<ReadonlySet<string>> {
+    if (!this.opts.publisherFonts) return Promise.resolve(NO_FONTS);
+    if (!this.bookFonts) this.bookFonts = this.loadBookFonts().catch(() => NO_FONTS);
+    return this.bookFonts;
+  }
+
+  private async loadBookFonts(): Promise<ReadonlySet<string>> {
+    const families = new Set<string>();
+    const t0 = now();
+    for (const item of Object.values(this.book.manifest)) {
+      if (item.type !== 'text/css' && !item.href.toLowerCase().endsWith('.css')) continue;
+      const cssPath = this.book.resolve(item.href);
+      const sheet = await this.sheet(cssPath);
+      for (const face of sheet?.fontFaces ?? []) {
+        for (const url of face.urls) {
+          if (isAbsoluteUrl(url) || url.startsWith('data:')) continue;
+          const fontPath = resolveFrom(cssPath, url.split('#')[0]);
+          if (!this.book.has(fontPath)) continue;
+          try {
+            const typeface = Skia.Typeface.MakeFromData(Skia.Data.fromBytes(await this.book.fontBytes(fontPath)));
+            if (!typeface) continue; // unsupported format (e.g. WOFF2): try the next url
+            this.fontHost ??= this.opts.fontProvider ?? Skia.TypefaceFontProvider.Make();
+            this.fontHost.registerFont(typeface, face.family);
+            families.add(face.family.toLowerCase());
+            break;
+          } catch {
+            // a broken font file only loses that font
+          }
+        }
+      }
+    }
+    this.emit({ name: 'fonts', section: -1, ms: now() - t0, detail: { families: families.size } });
+    return families;
   }
 
   /** The book's stylesheets for a chapter, or null when it has none. */
@@ -429,6 +490,7 @@ export class ReaderEngine {
           paragraphSpacing: this.opts.theme.paragraphSpacing,
           styles,
           hideFootnotes: !!this.opts.footnotePopups,
+          embeddedFonts: await this.embeddedFonts(),
         });
         this.emit({ name: 'blocks', section: index, ms: now() - t1, detail: { blocks: content.blocks.length, cssRules: styles?.size ?? 0 } });
         if (store) this.writeLater(store, key, content, index);
@@ -496,7 +558,9 @@ export class ReaderEngine {
       const section = this.section(index);
       if (!section) return Promise.reject(new Error(`No section ${index}`));
       p = this.content(index).then(async (content) => {
-        const { theme, width, height, fontProvider } = this.opts;
+        const fonts = await this.embeddedFonts();
+        const { theme, width, height, hyphenate } = this.opts;
+        const fontProvider = fonts.size ? this.fontHost : this.opts.fontProvider;
         const layout = await layoutChapter(
           section,
           content,
@@ -505,6 +569,7 @@ export class ReaderEngine {
             width,
             height,
             fontProvider,
+            hyphenate,
             images: this.images,
             experiments: this.flags,
           },
@@ -738,7 +803,7 @@ export class ReaderEngine {
   /** Everything that changes the content model's text is part of the key. */
   private textIndexKey(): string {
     const b = this.book;
-    return `textindex|${CONTENT_FORMAT}|${b.key()}|${b.metadata.modified_date}|${b.spine.length}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}`;
+    return `textindex|${CONTENT_FORMAT}|${b.key()}|${b.metadata.modified_date}|${b.spine.length}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}|pf=${!!this.opts.publisherFonts}`;
   }
 
   /** The book's text index, if built (see `buildTextIndex`). */
@@ -828,6 +893,7 @@ export class ReaderEngine {
         paragraphSpacing: this.opts.theme.paragraphSpacing,
         styles,
         hideFootnotes: !!this.opts.footnotePopups,
+        embeddedFonts: await this.embeddedFonts(),
       });
     } finally {
       if (!wasLoaded && !this.contents.has(section.index)) section.unload();

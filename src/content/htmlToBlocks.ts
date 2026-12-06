@@ -141,6 +141,11 @@ export interface HtmlToBlocksOptions {
    * endnote/rearnote/`role="doc-footnote"`), for readers that show notes in popups.
    */
   hideFootnotes?: boolean;
+  /**
+   * Font families embedded in the book (lower-case) whose `font-family` declarations are
+   * kept (publisher fonts). Other families follow the reader's theme.
+   */
+  embeddedFonts?: ReadonlySet<string>;
 }
 
 export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): ChapterContent {
@@ -156,10 +161,10 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       const matched = styles.declarationsFor(el);
       if (matched) {
         // memoized per resolver: chapters sharing a stylesheet share the work
-        const key = `r|${tag === 'body' || tag === 'html' ? 'root' : ''}|${matched}`;
+        const key = `r|${tag === 'body' || tag === 'html' ? 'root' : ''}|${options.embeddedFonts?.size ? 'pf' : ''}|${matched}`;
         book = styles.memo.get(key) as string | undefined ?? '';
         if (!styles.memo.has(key)) {
-          book = readerDeclarations(matched, tag);
+          book = readerDeclarations(matched, tag, options.embeddedFonts);
           styles.memo.set(key, book);
         }
       }

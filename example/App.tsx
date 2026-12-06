@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { hyphenateSync } from 'hyphen/en-us';
 
 import BenchmarkScreen, { DEFAULT_CONFIG, parseBenchUrl, type BenchConfig } from './bench/BenchmarkScreen';
 import ShotsScreen from './bench/ShotsScreen';
@@ -259,6 +260,8 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             highlights={highlights}
             onSelectionChange={setSelection}
             onFootnote={setNote}
+            hyphenate={book.metadata.language?.toLowerCase().startsWith('en') ? hyphenateSync : null}
+            publisherFonts
             onLocationChange={setLocation}
             onPress={() => setChrome((c) => !c)}
             onError={(e) => setReaderError(e.message)}
@@ -500,7 +503,7 @@ function SearchSheet({ search }: { search: ReturnType<typeof useBookSearch> }) {
             style={styles.input}
             value={query}
             onChangeText={setQuery}
-            onSubmitEditing={() => run(query)}
+            onSubmitEditing={(e) => run(e.nativeEvent.text)} // the event's text: state can lag a keystroke
             placeholder="Search this book"
             returnKeyType="search"
             autoFocus

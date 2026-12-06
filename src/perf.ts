@@ -21,6 +21,8 @@ export type MetricName =
   | 'pageImage'
   /** Serializing + writing one chapter to the content cache (deferred, off the critical path). */
   | 'cacheWrite'
+  /** Loading and registering the book's embedded fonts (publisherFonts, once per book). */
+  | 'fonts'
   /** Recording one scroll tile (scrolled flow). */
   | 'tile'
   /** DOM → content blocks. */
