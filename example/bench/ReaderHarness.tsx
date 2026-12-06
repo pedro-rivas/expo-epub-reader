@@ -378,6 +378,7 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll, lo
         experimental={flags}
         publisherStyles={(flags as VariantFlags).publisherStyles}
         initialLocation={6}
+        bookProgress={false}
         onMetric={(m) => metrics.current.push({ t: perfNow(), m })}
         onReady={() => {
           if (started.current) return;

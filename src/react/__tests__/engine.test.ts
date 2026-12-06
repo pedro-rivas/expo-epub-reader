@@ -344,4 +344,47 @@ async function longBook(): Promise<Book> {
     expect((await e.footnote('OEBPS/notes.xhtml#n2'))!.text).toMatch(/^The customs house closed in 1911/);
     expect(await e.footnote('OEBPS/notes.xhtml#nope')).toBeUndefined();
   });
+
+  it('reports stable book progress by text once the text index is built', async () => {
+    const store = memoryContentStore();
+    const e = make({ experiments: { contentCache: 'disk' } }, store);
+    const layout = await e.layout(0);
+    const before = e.location(0, 3)!;
+    expect(before.progressIsEstimate).toBe(true);
+    expect(before.minutesLeftInBook).toBeUndefined();
+
+    const index = (await e.buildTextIndex())!;
+    expect(index.chars).toHaveLength(book.spine.length);
+    expect(index.chars[0]).toBeGreaterThan(10_000);
+
+    // progress grows page by page and is exact now
+    const locs = Array.from({ length: layout.pageCount }, (_, p) => e.location(0, p)!);
+    expect(locs.every((l) => !l.progressIsEstimate)).toBe(true);
+    for (let i = 1; i < locs.length; i++) {
+      expect(locs[i].progress).toBeGreaterThan(locs[i - 1].progress);
+      expect(locs[i].chapterProgress).toBeGreaterThan(locs[i - 1].chapterProgress);
+      expect(locs[i].minutesLeftInBook!).toBeLessThan(locs[i - 1].minutesLeftInBook!);
+    }
+    expect(locs[0].chapterProgress).toBe(0);
+    // chapter one holds nearly all of the book's linear text
+    const linear = book.spine.spineItems.filter((s) => s.linear).reduce((n, s) => n + index.chars[s.index], 0);
+    expect(locs[locs.length - 1].progress).toBeLessThanOrEqual(index.chars[0] / linear);
+
+    // the same text position has the same progress at another page size
+    const narrow = make({ width: 260, height: 400, experiments: { contentCache: 'disk' } }, store);
+    await narrow.buildTextIndex(); // read back from the store
+    const narrowLayout = await narrow.layout(0);
+    const p = 4;
+    const pos = layout.pages[p].start;
+    const q = narrowLayout.pageForPosition(pos);
+    // compare at the same position: progressOf() works from a CFI, independent of pages
+    expect(await narrow.progressOf(layout.cfiForPage(p))).toBeCloseTo(locs[p].progress, 6);
+    expect(narrow.location(0, q)!.progress).toBeLessThanOrEqual(locs[p].progress + 1e-9);
+
+    // reading time follows the reading speed
+    const slow = make({ wordsPerMinute: 115, experiments: { contentCache: 'disk' } }, store);
+    await slow.buildTextIndex();
+    await slow.layout(0);
+    expect(slow.location(0, 0)!.minutesLeftInChapter).toBeCloseTo(locs[0].minutesLeftInChapter * 2, 3);
+  });
 });

@@ -325,9 +325,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
       {/* footer */}
       <View style={[styles.footer, { bottom: insets.bottom + 4 }]} pointerEvents="none">
         <Text style={[styles.footerText, { color: base.mutedColor }]}>
-          {location
-            ? `${location.page + 1} / ${location.totalPagesInSection} · ${Math.round(location.progress * 100)}%`
-            : ''}
+          {location ? footerText(location) : ''}
         </Text>
       </View>
 
@@ -389,6 +387,14 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
       </Modal>
     </View>
   );
+}
+
+/** "12 / 30 · 34% · 6 min left in chapter" (≈ while book progress is still an estimate). */
+function footerText(loc: ReaderLocation): string {
+  const pct = `${loc.progressIsEstimate ? '≈' : ''}${Math.round(loc.progress * 100)}%`;
+  const min = Math.round(loc.minutesLeftInChapter);
+  const left = min < 1 ? 'chapter ends soon' : `${min} min left in chapter`;
+  return `${loc.page + 1} / ${loc.totalPagesInSection} · ${pct} · ${left}`;
 }
 
 // ---- search -------------------------------------------------------------------------------

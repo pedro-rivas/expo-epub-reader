@@ -234,6 +234,10 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
       next: () => turn(1),
       prev: () => turn(-1),
       getLocation: () => (pos && pos.page >= 0 ? engine.location(pos.section, pos.page) : undefined),
+      refresh: () => {
+        const loc = pos && pos.page >= 0 ? engine.location(pos.section, pos.page) : undefined;
+        if (loc) cb.current.report(loc, anchoredPos.current === pos);
+      },
     }),
     [turn, engine, pos],
   );

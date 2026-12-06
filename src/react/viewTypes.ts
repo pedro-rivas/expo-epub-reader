@@ -46,4 +46,6 @@ export interface ViewHandle {
   next(): void;
   prev(): void;
   getLocation(): ReaderLocation | undefined;
+  /** Report the current location again (e.g. progress became exact). */
+  refresh(): void;
 }

@@ -48,7 +48,7 @@ export function Reader({ uri }: { uri: string }) {
       theme={{ ...sepiaTheme, fontSize: 20 }}
       publisherStyles                                 // book CSS on (default); false = reader styles only
       initialLocation={savedCfi}                       // CFI, href#fragment or spine index
-      onLocationChange={(loc) => save(loc.cfi)}       // { cfi, sectionIndex, page, totalPagesInSection, progress }
+      onLocationChange={(loc) => save(loc.cfi)}       // { cfi, page, totalPagesInSection, progress, minutesLeftInChapter, … }
       onLinkPress={(href) => Linking.openURL(href)}   // external links only
       onPress={toggleToolbar}                         // tap in the middle of the page
     />
@@ -59,6 +59,25 @@ export function Reader({ uri }: { uri: string }) {
 reader.current?.next();
 reader.current?.display(book.navigation.toc[3].href);
 ```
+
+### Reading progress
+
+`onLocationChange` reports progress by the book's text, so it stays the same when the font size, theme, screen or flow changes:
+
+| Field | Meaning |
+| --- | --- |
+| `progress` | 0..1 through the book's linear chapters, by characters |
+| `progressIsEstimate` | true until the text index is ready (`progress` is then estimated from chapter positions) |
+| `chapterProgress` | 0..1 through the current chapter |
+| `minutesLeftInChapter` | reading time left in the chapter, at `wordsPerMinute` (default 230) |
+| `minutesLeftInBook` | reading time left in the book; undefined until the text index is ready |
+
+- **Text index:** after the first page, the reader counts the text of every chapter in the background, one chapter per idle moment.
+  - The counts are saved with the chapter cache, so the next open is instant.
+  - When the index is ready, the current location is reported again with exact values.
+  - Turn this off with `bookProgress={false}`.
+- **`progressOf(cfi)`:** `reader.current.progressOf(cfi)` gives the percentage at any saved position, for example to label bookmarks or highlights.
+- **Non-linear chapters:** chapters marked non-linear in the spine (notes, extras) don't count toward the total.
 
 ### Search and highlights
 
