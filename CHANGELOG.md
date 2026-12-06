@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Footnote popups:** `onFootnote({ text, label, href, sectionIndex })` is called when a note reference is tapped (EPUB 3 `noteref`, `doc-noteref`, or a superscript/short-marker link to a note). Backlinks are stripped from the note text. With it set, `<aside epub:type="footnote">` notes are hidden from the text. Note markers get a larger tap area. Helpers `noteElement` / `noteText` are exported. The content cache format is bumped (cached chapters are re-parsed once).
+- **Fix:** in the scrolled flow, a long-press right after opening or switching flow is no longer cancelled by the list settling its scroll position.
 - **Text selection:** long-press selects a word; drag to extend (paginated) or use the handles (both flows); a tap clears it. `onSelectionChange({ cfiRange, text, sectionIndex } | null)`, `selectionColor`, and `getSelection()` / `clearSelection()` on the ref. Exported helpers: `wordRangeAt`, `comparePositions`, `unionRanges`.
 - **Fix:** highlights and selections that end at the end of a paragraph no longer stretch to the right margin (seen on Android).
 - **Search:** `reader.search(query, { exact, wholeWords, signal })` streams hits for the whole book (ignoring case and accents by default), each with a range CFI and an excerpt. `display()` accepts range CFIs and opens the page with the range's start.

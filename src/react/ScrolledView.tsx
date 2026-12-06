@@ -282,7 +282,6 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       scrollY.current = y;
       nativeY.current = y;
       handlesY.setValue(-y);
-      if (Math.abs(y - (touch.current?.scroll ?? y)) > TAP_SLOP) cancelLongPress();
       reportAt(y);
       maybeExtend(y);
     },
@@ -291,6 +290,8 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
 
   const onUserScroll = useCallback(() => {
     anchored.current = false; // the reader moved: the anchor follows them again
+    // a drag is not a long-press (programmatic scrolls, e.g. settling after a jump, are)
+    cancelLongPress();
   }, []);
 
   const onScrollEnd = useCallback(() => {
@@ -321,7 +322,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
   // ---- taps and long-presses ------------------------------------------------------------
   // Handled per tile row (the row knows its strip offset), so no window measuring needed.
   // Long-press selects the word under the finger; a tap clears a selection.
-  const touch = useRef<{ x: number; y: number; t: number; scroll: number } | null>(null);
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null);
   const momentum = useRef(false);
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The current touch became a long-press (its touch end is not a tap). */
@@ -348,7 +349,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       cancelLongPress();
       longPressed.current = false;
       const { pageX, pageY, locationX, locationY } = e.nativeEvent;
-      touch.current = momentum.current ? null : { x: pageX, y: pageY, t: now(), scroll: scrollY.current };
+      touch.current = momentum.current ? null : { x: pageX, y: pageY, t: now() };
       if (!touch.current) return;
       longPress.current = setTimeout(() => {
         longPress.current = null;
@@ -387,7 +388,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       }
       const at = chapterAt(item.offset + locationY);
       const hit = at ? engine.peekLayout(at.section)?.hitTestAt(locationX, at.local) : undefined;
-      if (hit?.href) cb.current.onLink(hit.href);
+      if (hit?.href) cb.current.onLink(hit.href, hit.noteref ? { label: hit.label } : undefined);
       else cb.current.onPress();
     },
     [engine, chapterAt],

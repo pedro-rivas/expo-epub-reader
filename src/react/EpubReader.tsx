@@ -15,6 +15,7 @@ import {
   DEFAULT_SELECTION_COLOR,
   ReaderEngine,
   type BookSearchOptions,
+  type Footnote,
   type Highlight,
   type ReaderLocation,
   type ReaderSelection,
@@ -52,6 +53,13 @@ export interface EpubReaderProps {
   onPress?: () => void;
   /** External link tapped (http:, mailto:, …). Internal links navigate automatically. */
   onLinkPress?: (href: string) => void;
+  /**
+   * Show footnotes in a popup: a tapped note reference (`epub:type="noteref"`, or a
+   * superscript "1"/"*" link to a note) calls this with the note's text instead of
+   * jumping to it, and `<aside epub:type="footnote">` notes are left out of the text.
+   * Without it, note references are followed like any other link.
+   */
+  onFootnote?: (note: Footnote) => void;
   onReady?: () => void;
   onError?: (error: Error) => void;
   /** Timing metrics for each pipeline stage (parse, blocks, images, typeset, paginate, picture, tile…). */
@@ -105,6 +113,7 @@ async function* noResults(): AsyncGenerator<SearchHit> {}
 export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function EpubReader(props, ref) {
   const { book, fontProvider, initialLocation, tapZoneWidth = 0.28, style } = props;
   const publisherStyles = props.publisherStyles !== false;
+  const footnotePopups = !!props.onFootnote;
   const flow: ReaderFlow = props.flow ?? 'paginated';
   const theme = useMemo(() => mergeTheme(props.theme), [props.theme]);
 
@@ -130,7 +139,16 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const engineBook = useRef<Book | null>(null);
   if (size && (!engineRef.current || engineBook.current !== book)) {
     engineRef.current?.dispose();
-    engineRef.current = new ReaderEngine(book, { theme, width: size.width, height: size.height, fontProvider, onMetric, experiments, publisherStyles });
+    engineRef.current = new ReaderEngine(book, {
+      theme,
+      width: size.width,
+      height: size.height,
+      fontProvider,
+      onMetric,
+      experiments,
+      publisherStyles,
+      footnotePopups,
+    });
     engineBook.current = book;
   }
   const engine = engineRef.current;
@@ -188,7 +206,16 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   // ---- theme / size changes: re-layout and keep the reading position ------------
   useEffect(() => {
     if (!engine || !size) return;
-    const changed = engine.setOptions({ theme, width: size.width, height: size.height, fontProvider, onMetric, experiments, publisherStyles });
+    const changed = engine.setOptions({
+      theme,
+      width: size.width,
+      height: size.height,
+      fontProvider,
+      onMetric,
+      experiments,
+      publisherStyles,
+      footnotePopups,
+    });
     if (!changed) return;
     select(null);
     const cfi = lastCfi.current;
@@ -203,7 +230,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         if (t && token === restoreToken.current) go(t, true);
       })
       .catch(reportError);
-  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, go, reportError, select]);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, go, reportError, select]);
 
   // ---- initial location -------------------------------------------------------------
   const initialisedFor = useRef<Book | null>(null);
@@ -288,11 +315,25 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   );
 
   const onLink = useCallback(
-    (href: string) => {
-      if (isAbsoluteUrl(href)) callbacks.current.onLinkPress?.(href);
-      else display(href);
+    (href: string, note?: { label?: string }) => {
+      if (isAbsoluteUrl(href)) {
+        callbacks.current.onLinkPress?.(href);
+        return;
+      }
+      const onFootnote = callbacks.current.onFootnote;
+      if (note && onFootnote && engine) {
+        engine
+          .footnote(href, note.label)
+          .then((n) => {
+            if (n) onFootnote(n);
+            else display(href); // no note text found: follow the link
+          })
+          .catch(reportError);
+        return;
+      }
+      display(href);
     },
-    [display],
+    [display, engine, reportError],
   );
   const onPress = useCallback(() => callbacks.current.onPress?.(), []);
 

@@ -88,6 +88,29 @@ reader.current?.display(hits[0].cfi); // opens the page with the hit
 - **Saving highlights:** the app owns them. Store the `cfiRange` strings and pass them back in.
 - **Without a reader:** `searchContent`, `cfiForRange` and `locateRange` work on a chapter's content model (`htmlToBlocks`).
 
+### Footnotes
+
+Pass `onFootnote` and tapping a note reference shows the note in a popup (your UI) instead of jumping to it:
+
+```tsx
+const [note, setNote] = useState<Footnote | null>(null); // { text, label, href, sectionIndex }
+
+<EpubReader book={book} onFootnote={setNote} />;
+
+// in your popup: note.label ("1"), note.text; "Go to note" → reader.current?.display(note.href)
+```
+
+- **Recognised references:**
+  - links marked `epub:type="noteref"` or `role="doc-noteref"`
+  - in books without semantics, internal links whose text is a short marker ("1", "[2]", "*", "†") and that are superscript, have a note-like class, or point at a note-like id (`#fn3`, `#note12`)
+- **Note text:**
+  - It comes from the target element, or the paragraph or list item around it.
+  - Links back to the reference are dropped: `epub:type="backlink"`, arrows such as ↩, and the note's own number.
+  - If no text is found, the link is followed as usual.
+- **Hidden asides:** with `onFootnote`, `<aside epub:type="footnote">` notes (also endnote, rearnote and `role="doc-footnote"`) are left out of the text, as most reading apps do.
+- **Without `onFootnote`:** nothing changes, and note references are followed like any other link.
+- **Sample book:** the example app includes one with three note styles, `example/assets/samples/footnotes.epub`, built by `example/scripts/make-footnotes-sample.mjs`.
+
 ### Text selection
 
 Long-press a word to select it. Keep the finger down and drag to extend the selection (paginated flow), or use the two handles in either flow. A tap or a page swipe clears it. The reader reports the selection; your app draws its own menu.
@@ -208,6 +231,7 @@ Measurements and methodology: [`example/bench-results/README.md`](example/bench-
 - No embedded fonts yet (pass a `fontProvider` for custom fonts).
 - No hyphenation, so justified text can have wide gaps in narrow columns
   (`theme.textAlign: 'start'` avoids it).
+- Superscript and subscript (`<sup>`, `<sub>`, `vertical-align`) are drawn smaller but not raised or lowered.
 - Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page
   progression are not rendered specially.
 - Text is drawn on a canvas: no screen-reader access yet.

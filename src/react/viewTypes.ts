@@ -29,7 +29,7 @@ export interface ViewProps {
   /** Tap outside links. */
   onPress: () => void;
   /** Link tapped (internal links are resolved by the shell). */
-  onLink: (href: string) => void;
+  onLink: (href: string, note?: { label?: string }) => void;
   onError: (e: unknown) => void;
   onMetric: MetricListener;
   tapZoneWidth: number;

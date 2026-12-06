@@ -5,8 +5,11 @@
 import { PixelRatio } from 'react-native';
 import { Skia, type SkImage, type SkPath, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
 
+import { diskContentStore, type ContentStore } from './contentStore';
+import { parseRuntimeAvailable, runParseJob } from './parseRuntime';
 import { StyleResolver, parseStyleSheet, stylesheetRefs, type StyleSheet } from '../content/css';
 import { htmlToBlocks, locateDomPosition, locateStepPosition, type ChapterContent } from '../content/htmlToBlocks';
+import { noteElement, noteText } from '../content/notes';
 import { linkedStylesheets } from '../content/parseWorker';
 import { cfiForRange, locateRange, rangeText, wordRangeAt, type ContentRange } from '../content/ranges';
 import { searchContent, type SearchOptions } from '../content/search';
@@ -23,8 +26,6 @@ import type { PagePosition } from '../layout/paginator';
 import { layoutKey, type ReaderTheme } from '../layout/theme';
 import { ChapterLayout, StaleLayoutError, layoutChapter } from '../layout/typesetter';
 import { now, type Metric, type MetricListener } from '../perf';
-import { diskContentStore, type ContentStore } from './contentStore';
-import { parseRuntimeAvailable, runParseJob } from './parseRuntime';
 
 export interface EngineOptions {
   /** Receives timing metrics for each pipeline stage (parse, layout, picture…). */
@@ -40,6 +41,11 @@ export interface EngineOptions {
    * sizes/styles. Colours, font families and page margins stay under the reader's control.
    */
   publisherStyles?: boolean;
+  /**
+   * Notes are shown in popups: leave `<aside epub:type="footnote">` notes out of the
+   * text (they'd otherwise appear inline after their paragraph).
+   */
+  footnotePopups?: boolean;
 }
 
 /** What the pager draws for one page. */
@@ -104,6 +110,17 @@ export interface SearchHit {
   excerpt: string;
   /** Position of the match inside `excerpt`. */
   excerptMatch: { start: number; end: number };
+}
+
+/** A footnote or endnote, for showing in a popup. */
+export interface Footnote {
+  /** Where the note lives (archive path#id): `display()` it to read it in context. */
+  href: string;
+  /** The note's text (paragraphs separated by newlines), without the link back. */
+  text: string;
+  /** The reference's marker as shown in the text ("1", "*"), when known. */
+  label?: string;
+  sectionIndex: number;
 }
 
 export interface BookSearchOptions extends SearchOptions {
@@ -178,7 +195,7 @@ export class ReaderEngine {
   }
 
   private computeKey(opts: EngineOptions): string {
-    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}`;
+    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}|fn:${!!opts.footnotePopups}`;
   }
 
   get experiments(): ExperimentFlags {
@@ -245,7 +262,7 @@ export class ReaderEngine {
     // an identifier usually differ in one of them)
     const b = this.book;
     const edition = `${b.metadata.modified_date}|${b.spine.length}|${Object.keys(b.manifest).length}`;
-    return `${CONTENT_FORMAT}|${b.key()}|${edition}|${section.href}|ps=${this.opts.theme.paragraphSpacing}|css=${this.opts.publisherStyles !== false}`;
+    return `${CONTENT_FORMAT}|${b.key()}|${edition}|${section.href}|ps=${this.opts.theme.paragraphSpacing}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}`;
   }
 
   /** Serialize + write after the current work (the first page) is done. */
@@ -290,6 +307,7 @@ export class ReaderEngine {
       mime: section.mediaType === 'text/html' ? 'text/html' : 'application/xhtml+xml',
       href: section.href,
       paragraphSpacing: this.opts.theme.paragraphSpacing,
+      hideFootnotes: !!this.opts.footnotePopups,
       css,
     });
     const t2 = now();
@@ -376,7 +394,12 @@ export class ReaderEngine {
         const doc = await section.load();
         const styles = this.opts.publisherStyles === false ? null : await this.stylesFor(section, doc);
         const t1 = now();
-        const content = htmlToBlocks(doc, { href: section.href, paragraphSpacing: this.opts.theme.paragraphSpacing, styles });
+        const content = htmlToBlocks(doc, {
+          href: section.href,
+          paragraphSpacing: this.opts.theme.paragraphSpacing,
+          styles,
+          hideFootnotes: !!this.opts.footnotePopups,
+        });
         this.emit({ name: 'blocks', section: index, ms: now() - t1, detail: { blocks: content.blocks.length, cssRules: styles?.size ?? 0 } });
         if (store) this.writeLater(store, key, content, index);
         return content;
@@ -826,6 +849,24 @@ export class ReaderEngine {
       return { x: pick === 'first' ? r.x : r.x + r.width, y: top - 2 + r.y, height: r.height };
     };
     return { start: edge(range.start, nextChar(range.start), 'first'), end: edge(prevChar(range.end), range.end, 'last') };
+  }
+
+  // ------------------------------------------------------------------- footnotes --
+
+  /**
+   * The note a note-reference link points at (`chapter.xhtml#fn1`), or undefined when the
+   * target can't be found or has no text (then follow the link instead).
+   */
+  async footnote(href: string, label?: string): Promise<Footnote | undefined> {
+    const [path, id] = splitFragment(href);
+    if (!id) return undefined;
+    const section = this.book.spine.get(path);
+    if (!section) return undefined;
+    const doc = await section.load();
+    const el = noteElement(doc, id);
+    const text = el ? noteText(el) : '';
+    if (!text) return undefined;
+    return { href, text, label, sectionIndex: section.index };
   }
 
   // -------------------------------------------------------------------- search --
