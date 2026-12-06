@@ -11,12 +11,13 @@
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import * as fs from 'fs';
 
+import { cfiForRange } from '../../content/ranges';
 import { chapterXhtml, makeEpub } from '../../core/__fixtures__/makeEpub';
 import { Book } from '../../core/book';
 import { lightTheme } from '../../layout/theme';
 import type { Metric } from '../../perf';
 import { memoryContentStore, type ContentStore } from '../contentStore';
-import type { EngineOptions, ReaderEngine as Engine } from '../engine';
+import type { EngineOptions, ReaderEngine as Engine, SearchHit } from '../engine';
 
 jest.mock('react-native', () => ({
   View: () => null,
@@ -65,6 +66,7 @@ async function longBook(): Promise<Book> {
       : `<p>${i + 1}. ${LOREM} <em>${LOREM}</em></p>`
   ).join('\n');
   files['OEBPS/Text/ch1.xhtml'] = strToU8(chapterXhtml('One', `<h1>Chapter One</h1>${paragraphs}`));
+  files['OEBPS/Text/ch2.xhtml'] = strToU8(chapterXhtml('Two', '<p>Another <b>targét</b> paragraph, in chapter two.</p>'));
   return Book.open(zipSync(files));
 }
 
@@ -179,5 +181,80 @@ async function longBook(): Promise<Book> {
     const after = await e.layout(0);
     expect(after.complete).toBe(true);
     expect(after.pageCount).toBeGreaterThan((await pageCfis(make())).length - 1);
+  });
+
+  it('searches every chapter and jumps to a hit', async () => {
+    const e = make();
+    const hits: SearchHit[] = [];
+    for await (const hit of e.search('target paragraph')) hits.push(hit);
+    expect(hits.map((h) => h.sectionIndex)).toEqual([0, 1]);
+    expect(hits[1].excerpt).toContain('targét paragraph');
+    const layout = await e.layout(0);
+    const target = await e.resolve(hits[0].cfi);
+    expect(target).toMatchObject({ section: 0, page: layout.pageForPosition(layout.content.anchors.get('target')!) });
+
+    const controller = new AbortController();
+    let n = 0;
+    for await (const hit of e.search('thirteen', { signal: controller.signal })) {
+      expect(hit.excerpt).toMatch(/thirteen/);
+      if (++n === 3) controller.abort();
+    }
+    expect(n).toBe(3);
+  });
+
+  it('draws highlights on the page holding the range, inside the text area', async () => {
+    const e = make();
+    const hits: SearchHit[] = [];
+    for await (const hit of e.search('target paragraph')) hits.push(hit);
+    const layout = await e.layout(0);
+    const { page } = (await e.resolve(hits[0].cfi))!;
+    e.setHighlights([{ cfiRange: hits[0].cfi, color: 'red' }]);
+
+    const shapes = e.pageHighlights(0, page);
+    expect(shapes).toHaveLength(1);
+    expect(shapes[0].color).toBe('red');
+    const b = shapes[0].path.computeTightBounds();
+    const { margins } = lightTheme;
+    expect(b.x).toBeGreaterThanOrEqual(margins.left - 1);
+    expect(b.x + b.width).toBeLessThanOrEqual(320 - margins.right + 1);
+    expect(b.y).toBeGreaterThanOrEqual(margins.top - 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(480 - margins.bottom + 1);
+    // one line of text, roughly "Target paragraph" wide
+    expect(b.height).toBeLessThan(lightTheme.fontSize * 2.5);
+    expect(b.width).toBeGreaterThan(lightTheme.fontSize * 4);
+
+    // the hit is where a tap on it lands
+    const hit = layout.hitTest(page, b.x + b.width / 2, b.y + b.height / 2)!;
+    const anchor = layout.content.anchors.get('target')!;
+    expect(hit.block).toBe(anchor.block);
+
+    // other pages, and pages after clearing, have none
+    expect(e.pageHighlights(0, page === 0 ? 1 : 0)).toHaveLength(0);
+    e.setHighlights([]);
+    expect(e.pageHighlights(0, page)).toHaveLength(0);
+  });
+
+  it('splits a highlight that runs across a page break and draws it in scroll tiles', async () => {
+    const e = make();
+    const layout = await e.layout(0);
+    // a range from the last line of page 1 into page 2
+    const p1 = layout.pages[1];
+    const p2 = layout.pages[2];
+    const start = { block: p1.end.block, index: Math.max(0, p1.end.index - 5) };
+    const end = { block: p2.start.block, index: p2.start.index + 5 };
+    const cfi = cfiForRange(layout.content, { start, end }, book.spine.get(0)!.cfiBase)!;
+    e.setHighlights([{ cfiRange: cfi }]);
+    expect(e.pageHighlights(0, 1)).toHaveLength(1);
+    expect(e.pageHighlights(0, 2)).toHaveLength(1);
+    expect(e.pageHighlights(0, 3)).toHaveLength(0);
+
+    const tileHeight = 480;
+    const y = layout.offsetForPosition(start);
+    const k = Math.floor(y / tileHeight);
+    const shapes = e.tileHighlights(0, k, tileHeight);
+    expect(shapes).toHaveLength(1);
+    const b = shapes[0].path.computeTightBounds();
+    expect(b.y).toBeGreaterThanOrEqual(-1);
+    expect(b.y + b.height).toBeLessThanOrEqual(tileHeight + 1);
   });
 });

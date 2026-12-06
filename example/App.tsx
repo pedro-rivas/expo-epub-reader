@@ -30,9 +30,11 @@ import {
   useEpub,
   type EpubReaderRef,
   type EpubSource,
+  type Highlight,
   type NavItem,
   type ReaderLocation,
   type ReaderTheme,
+  type SearchHit,
 } from 'expo-epub-reader';
 
 const BUNDLED = [
@@ -213,6 +215,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   const [flow, setFlow] = useState<'paginated' | 'scrolled'>('paginated');
   const [location, setLocation] = useState<ReaderLocation | null>(null);
   const [readerError, setReaderError] = useState<string | null>(null);
+  const search = useBookSearch(reader);
 
   const base = THEMES[themeIndex].theme;
   const theme = useMemo<Partial<ReaderTheme>>(() => ({ ...base, fontSize }), [base, fontSize]);
@@ -243,6 +246,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             book={book}
             flow={flow}
             theme={theme}
+            highlights={search.highlights}
             onLocationChange={setLocation}
             onPress={() => setChrome((c) => !c)}
             onError={(e) => setReaderError(e.message)}
@@ -275,6 +279,9 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           <Pressable testID="theme" onPress={() => setThemeIndex((i) => (i + 1) % THEMES.length)} hitSlop={6}>
             <Text style={[styles.headerButton, { color: fg }]}>◐</Text>
           </Pressable>
+          <Pressable testID="search" onPress={() => search.setOpen(true)} hitSlop={6}>
+            <Text style={[styles.headerButton, { color: fg }]}>⌕</Text>
+          </Pressable>
           <Pressable testID="toc" onPress={() => setTocOpen(true)} hitSlop={6}>
             <Text style={[styles.headerButton, { color: fg }]}>☰</Text>
           </Pressable>
@@ -289,6 +296,8 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             : ''}
         </Text>
       </View>
+
+      <SearchSheet search={search} />
 
       <Modal visible={tocOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setTocOpen(false)}>
         <View style={[styles.flex, { backgroundColor: '#fff' }]}>
@@ -316,6 +325,152 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
         </View>
       </Modal>
     </View>
+  );
+}
+
+// ---- search -------------------------------------------------------------------------------
+
+const HIT_COLOR = 'rgba(255, 196, 0, 0.30)';
+const CURRENT_HIT_COLOR = 'rgba(255, 140, 0, 0.55)';
+const MAX_HITS = 500;
+
+/** Search state for a reader: runs `reader.search()`, keeps hits and their highlights. */
+function useBookSearch(reader: React.RefObject<EpubReaderRef | null>) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [running, setRunning] = useState(false);
+  const [current, setCurrent] = useState<number | null>(null);
+  /** The query whose results are shown (for "No results"). */
+  const [searched, setSearched] = useState('');
+  const abort = useRef<AbortController | null>(null);
+
+  const run = useCallback(
+    async (q: string) => {
+      abort.current?.abort();
+      setHits([]);
+      setCurrent(null);
+      setSearched(q.trim());
+      if (!q.trim() || !reader.current) return;
+      const controller = new AbortController();
+      abort.current = controller;
+      setRunning(true);
+      const found: SearchHit[] = [];
+      let flushed = 0;
+      try {
+        for await (const hit of reader.current.search(q, { signal: controller.signal })) {
+          found.push(hit);
+          // publish in batches so long result lists don't re-render on every hit
+          if (found.length - flushed >= 25) {
+            flushed = found.length;
+            setHits(found.slice());
+          }
+          if (found.length >= MAX_HITS) break;
+        }
+      } finally {
+        if (abort.current === controller) {
+          setHits(found.slice());
+          setRunning(false);
+        }
+      }
+    },
+    [reader],
+  );
+
+  const go = useCallback(
+    (i: number) => {
+      setCurrent(i);
+      setOpen(false);
+      const hit = hits[i];
+      if (hit) reader.current?.display(hit.cfi);
+    },
+    [hits, reader],
+  );
+
+  const clear = useCallback(() => {
+    abort.current?.abort();
+    setQuery('');
+    setSearched('');
+    setHits([]);
+    setCurrent(null);
+    setRunning(false);
+  }, []);
+
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const highlights = useMemo<Highlight[]>(
+    () => hits.map((h, i) => ({ cfiRange: h.cfi, color: i === current ? CURRENT_HIT_COLOR : HIT_COLOR, id: String(i) })),
+    [hits, current],
+  );
+
+  return { open, setOpen, query, setQuery, hits, running, current, searched, run, go, clear, highlights };
+}
+
+function SearchSheet({ search }: { search: ReturnType<typeof useBookSearch> }) {
+  const { open, setOpen, query, setQuery, hits, running, current, searched, run, go, clear } = search;
+  return (
+    <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+      <View style={[styles.flex, { backgroundColor: '#fff' }]}>
+        <View style={styles.modalHeader}>
+          <Text style={styles.h2}>Search</Text>
+          <View style={styles.row}>
+            {query || hits.length ? (
+              <Pressable testID="search-clear" onPress={clear} hitSlop={10}>
+                <Text style={[styles.headerButton, { color: '#666' }]}>Clear</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => setOpen(false)} hitSlop={10}>
+              <Text style={styles.headerButton}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={[styles.row, { paddingHorizontal: 16, paddingBottom: 8 }]}>
+          <TextInput
+            testID="search-input"
+            style={styles.input}
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => run(query)}
+            placeholder="Search this book"
+            returnKeyType="search"
+            autoFocus
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
+          <Pressable testID="search-go" style={styles.button} onPress={() => run(query)}>
+            <Text style={styles.buttonText}>Search</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.searchStatus}>
+          {running
+            ? `Searching… ${hits.length} found`
+            : hits.length
+              ? `${hits.length}${hits.length >= MAX_HITS ? '+' : ''} results`
+              : searched
+                ? `No results for “${searched}”`
+                : ''}
+        </Text>
+        <FlatList
+          data={hits}
+          keyExtractor={(h, i) => `${i}-${h.cfi}`}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: 40 }}
+          renderItem={({ item, index }) => (
+            <Pressable
+              testID={`search-hit-${index}`}
+              style={[styles.tocItem, { paddingLeft: 16 }, current === index && styles.tocCurrent]}
+              onPress={() => go(index)}
+            >
+              <Text style={styles.searchExcerpt}>
+                {item.excerpt.slice(0, item.excerptMatch.start)}
+                <Text style={styles.searchMatch}>{item.excerpt.slice(item.excerptMatch.start, item.excerptMatch.end)}</Text>
+                {item.excerpt.slice(item.excerptMatch.end)}
+              </Text>
+            </Pressable>
+          )}
+        />
+      </View>
+    </Modal>
   );
 }
 
@@ -352,4 +507,7 @@ const styles = StyleSheet.create({
   tocItem: { paddingVertical: 12, paddingRight: 20, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#ddd' },
   tocCurrent: { backgroundColor: '#eef4ff' },
   tocText: { fontSize: 16 },
+  searchStatus: { fontSize: 13, color: '#777', paddingHorizontal: 16, paddingBottom: 6 },
+  searchExcerpt: { fontSize: 15, lineHeight: 21, color: '#333' },
+  searchMatch: { fontWeight: '700', backgroundColor: 'rgba(255, 196, 0, 0.35)', color: '#000' },
 });

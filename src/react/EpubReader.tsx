@@ -11,9 +11,10 @@ import type { SkTypefaceFontProvider } from 'react-native-skia';
 import { PagedView } from './PagedView';
 import { PagedViewReanimated, pagerUiThreadAvailable } from './PagedViewReanimated';
 import { ScrolledView } from './ScrolledView';
-import { ReaderEngine, type ReaderLocation, type ResolvedTarget } from './engine';
+import { ReaderEngine, type BookSearchOptions, type Highlight, type ReaderLocation, type ResolvedTarget, type SearchHit } from './engine';
 import type { Jump, ViewHandle, ViewProps } from './viewTypes';
 import type { Book } from '../core/book';
+import { EpubCFI } from '../core/epubcfi';
 import { isAbsoluteUrl } from '../core/utils/path';
 import { resolveExperiments, type ExperimentFlags } from '../experiments';
 import { mergeTheme, type ReaderTheme } from '../layout/theme';
@@ -49,6 +50,11 @@ export interface EpubReaderProps {
   experimental?: Partial<ExperimentFlags>;
   /** Paginated flow: fraction of the width used by the left/right tap-to-turn zones (default 0.28). */
   tapZoneWidth?: number;
+  /**
+   * Text ranges drawn behind the text (search hits, user highlights). Controlled: pass a
+   * new array to change them; keep the same array between renders otherwise.
+   */
+  highlights?: readonly Highlight[];
   style?: StyleProp<ViewStyle>;
 }
 
@@ -59,9 +65,21 @@ export interface EpubReaderRef {
   /** Go to a CFI, href (`OEBPS/ch2.xhtml#sec`), `#idref` or spine index. */
   display(target: string | number): Promise<boolean>;
   getLocation(): ReaderLocation | undefined;
+  /**
+   * Search the whole book (ignores case and accents unless `exact`). Hits arrive chapter
+   * by chapter; stop early with `options.signal` or by breaking out of the loop.
+   *
+   * ```ts
+   * for await (const hit of reader.current!.search('raskolnikov')) results.push(hit);
+   * ```
+   */
+  search(query: string, options?: BookSearchOptions): AsyncGenerator<SearchHit>;
 }
 
 const isCfi = (t: unknown): t is string => typeof t === 'string' && t.startsWith('epubcfi(');
+
+ 
+async function* noResults(): AsyncGenerator<SearchHit> {}
 
 export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function EpubReader(props, ref) {
   const { book, fontProvider, initialLocation, tapZoneWidth = 0.28, style } = props;
@@ -72,6 +90,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [version, setVersion] = useState(0);
   const [jump, setJump] = useState<Jump | null>(null);
+  const [highlightsVersion, setHighlightsVersion] = useState(0);
   const [activeFlow, setActiveFlow] = useState<ReaderFlow>(flow);
   const jumpId = useRef(0);
   const viewRef = useRef<ViewHandle>(null);
@@ -94,6 +113,14 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   }
   const engine = engineRef.current;
   useEffect(() => () => engineRef.current?.dispose(), []);
+
+  // ---- highlights ------------------------------------------------------------------
+  const highlights = props.highlights;
+  useEffect(() => {
+    if (!engine) return;
+    engine.setHighlights(highlights ?? []);
+    setHighlightsVersion((v) => v + 1);
+  }, [engine, highlights]);
 
   /** CFI of the reading position. Only user navigation moves it; restores don't. */
   const lastCfi = useRef<string | undefined>(undefined);
@@ -199,7 +226,8 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         const t = await engine.resolve(target);
         if (!t) return false;
         ++restoreToken.current; // a user jump supersedes pending restores
-        if (isCfi(target)) lastCfi.current = target; // remember the exact CFI, not just the page start
+        // remember the exact CFI, not just the page start (a range's start for ranges)
+        if (isCfi(target)) lastCfi.current = new EpubCFI(target).collapse().toString();
         go(t, isCfi(target));
         return true;
       } catch (e) {
@@ -226,8 +254,9 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       prev: () => viewRef.current?.prev(),
       display,
       getLocation: () => viewRef.current?.getLocation(),
+      search: (query: string, options?: BookSearchOptions) => (engine ? engine.search(query, options) : noResults()),
     }),
-    [display],
+    [display, engine],
   );
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
@@ -251,6 +280,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
           onError: reportError,
           onMetric,
           tapZoneWidth,
+          highlightsVersion,
         }
       : null;
 

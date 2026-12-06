@@ -270,6 +270,37 @@ export class EpubCFI {
     return cfi;
   }
 
+  /**
+   * Range CFI between two step paths (as `fromRange` does for DOM ranges): the common
+   * leading steps become the parent path, the rest the start and end components.
+   */
+  static fromStepRange(
+    start: { steps: CfiStep[]; offset?: number | null },
+    end: { steps: CfiStep[]; offset?: number | null },
+    base: string | CfiComponent,
+  ): EpubCFI {
+    const a = EpubCFI.fromSteps(start.steps, base, start.offset).path;
+    const b = EpubCFI.fromSteps(end.steps, base, end.offset).path;
+    const cfi = new EpubCFI(undefined, base);
+    cfi.spinePos = cfi.base.steps[1]?.index ?? -1;
+    let common = 0;
+    // keep at least one step in each of start and end
+    while (common < a.steps.length - 1 && common < b.steps.length - 1 && equalStep(a.steps[common], b.steps[common])) common++;
+    const sameEnd =
+      a.steps.length === b.steps.length &&
+      a.steps.every((s, i) => equalStep(s, b.steps[i])) &&
+      a.terminal.offset === b.terminal.offset;
+    if (sameEnd) {
+      cfi.path = a;
+      return cfi;
+    }
+    cfi.range = true;
+    cfi.path = { steps: a.steps.slice(0, common), terminal: { offset: null, assertion: null } };
+    cfi.start = { steps: a.steps.slice(common), terminal: a.terminal };
+    cfi.end = { steps: b.steps.slice(common), terminal: b.terminal };
+    return cfi;
+  }
+
   static fromNode(node: Node, base: string | CfiComponent, offset?: number | null): EpubCFI {
     const cfi = new EpubCFI(undefined, base);
     cfi.spinePos = cfi.base.steps[1]?.index ?? -1;
