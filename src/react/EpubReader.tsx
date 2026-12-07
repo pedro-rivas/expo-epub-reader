@@ -23,6 +23,7 @@ import {
   type SearchHit,
   type TextSelection,
 } from './engine';
+import { ReadAloud, loadSpeech, type ReadAloudMark, type ReadAloudOptions, type ReadAloudState, type SpeechSynthesizer } from './readAloud';
 import type { Jump, ViewHandle, ViewProps } from './viewTypes';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
@@ -117,8 +118,39 @@ export interface EpubReaderProps {
    * 'off': never.
    */
   accessibilityLayer?: 'auto' | 'always' | 'off';
+  /** Read aloud (`ref.readAloud`): called when reading starts, pauses, moves to another sentence or stops. */
+  onReadAloudChange?: (state: ReadAloudState) => void;
+  /**
+   * Colours of the sentence and the word being read aloud, drawn like highlights
+   * (null: don't draw). Defaults: translucent blue, stronger for the word.
+   */
+  readAloudColors?: { sentence?: string | null; word?: string | null };
+  /** The speech engine for read aloud (default `expo-speech`), e.g. a cloud voice with the same API. */
+  speechSynthesizer?: SpeechSynthesizer;
   style?: StyleProp<ViewStyle>;
 }
+
+/** Read the book aloud with the system voice (needs `expo-speech`). */
+export interface ReadAloudControls {
+  /**
+   * Start reading at `from` (a CFI), else at the selection, else at the top of the
+   * current page, and go on through the following chapters. The page follows the voice.
+   */
+  start(options?: ReadAloudOptions & { from?: string }): Promise<void>;
+  /** Stop the voice; `resume()` goes on from the current word. */
+  pause(): Promise<void>;
+  resume(): void;
+  /** Stop reading. */
+  stop(): Promise<void>;
+  /** Skip sentences forward (or back, negative); default 1. */
+  skip(sentences?: number): Promise<void>;
+  /** Change rate, pitch, voice or language (a playing sentence restarts at its current word). */
+  setOptions(options: ReadAloudOptions): void;
+  getState(): ReadAloudState;
+}
+
+export const DEFAULT_READ_ALOUD_SENTENCE_COLOR = 'rgba(64, 132, 255, 0.16)';
+export const DEFAULT_READ_ALOUD_WORD_COLOR = 'rgba(64, 132, 255, 0.34)';
 
 export interface EpubReaderRef {
   /** Paginated: next page. Scrolled: scroll down one screen. */
@@ -141,6 +173,8 @@ export interface EpubReaderRef {
   /** The current text selection, if any. */
   getSelection(): ReaderSelection | undefined;
   clearSelection(): void;
+  /** Read the book aloud with the system voice (needs `expo-speech`). */
+  readAloud: ReadAloudControls;
 }
 
 const isCfi = (t: unknown): t is string => typeof t === 'string' && t.startsWith('epubcfi(');
@@ -171,6 +205,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const [activeFlow, setActiveFlow] = useState<ReaderFlow>(flow);
   const jumpId = useRef(0);
   const viewRef = useRef<ViewHandle>(null);
+  const readAloudRef = useRef<{ engine: ReaderEngine; controller: ReadAloud } | null>(null);
 
   const callbacks = useRef(props);
   callbacks.current = props;
@@ -203,13 +238,19 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const engine = engineRef.current;
   useEffect(() => () => engineRef.current?.dispose(), []);
 
-  // ---- highlights ------------------------------------------------------------------
+  // ---- highlights (the app's, plus the sentence and word being read aloud) -----------
   const highlights = props.highlights;
+  const [speechMark, setSpeechMark] = useState<ReadAloudMark | null>(null);
+  const sentenceColor = props.readAloudColors?.sentence === undefined ? DEFAULT_READ_ALOUD_SENTENCE_COLOR : props.readAloudColors.sentence;
+  const wordColor = props.readAloudColors?.word === undefined ? DEFAULT_READ_ALOUD_WORD_COLOR : props.readAloudColors.word;
   useEffect(() => {
     if (!engine) return;
-    engine.setHighlights(highlights ?? []);
+    const list: Highlight[] = [...(highlights ?? [])];
+    if (speechMark && sentenceColor) list.push({ cfiRange: speechMark.sentenceCfi, color: sentenceColor });
+    if (speechMark?.wordCfi && wordColor) list.push({ cfiRange: speechMark.wordCfi, color: wordColor });
+    engine.setHighlights(list);
     setHighlightsVersion((v) => v + 1);
-  }, [engine, highlights]);
+  }, [engine, highlights, speechMark, sentenceColor, wordColor]);
 
   /** CFI of the reading position. Only user navigation moves it; restores don't. */
   const lastCfi = useRef<string | undefined>(undefined);
@@ -272,6 +313,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       viewRef.current?.refresh(); // e.g. a new reading speed changes the time estimates
       return;
     }
+    readAloudRef.current?.controller.reset(); // sentences come from the (maybe changed) content
     select(null);
     const cfi = lastCfi.current;
     if (!cfi) {
@@ -404,6 +446,90 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   );
   const onPress = useCallback(() => callbacks.current.onPress?.(), []);
 
+  // ---- read aloud --------------------------------------------------------------------
+  const readAloudState = useRef<ReadAloudState>({ status: 'idle' });
+  const followMark = useCallback(
+    (m: ReadAloudMark) => {
+      const at = m.word?.start ?? m.sentence.start;
+      if (viewRef.current?.reveal(m.sectionIndex, at)) return;
+      display(m.wordCfi ?? m.sentenceCfi); // not laid out yet: jump there
+    },
+    [display],
+  );
+  const followRef = useRef(followMark);
+  followRef.current = followMark;
+  const readAloudController = useCallback((): ReadAloud | null => {
+    if (!engine) return null;
+    if (readAloudRef.current?.engine === engine) return readAloudRef.current.controller;
+    readAloudRef.current?.controller.dispose();
+    const speech = callbacks.current.speechSynthesizer ?? loadSpeech();
+    const controller = new ReadAloud(
+      engine,
+      speech,
+      {
+        onState: (state) => {
+          readAloudState.current = state;
+          callbacks.current.onReadAloudChange?.(state);
+        },
+        onMark: (m) => {
+          setSpeechMark(m);
+          if (m) followRef.current(m);
+        },
+        onError: reportError,
+      },
+      book.metadata.language || undefined,
+    );
+    readAloudRef.current = { engine, controller };
+    return controller;
+  }, [engine, book, reportError]);
+  // a new book or engine (and unmounting) stops reading
+  useEffect(
+    () => () => {
+      readAloudRef.current?.controller.dispose();
+      readAloudRef.current = null;
+      setSpeechMark(null);
+      if (readAloudState.current.status !== 'idle') {
+        readAloudState.current = { status: 'idle' };
+        callbacks.current.onReadAloudChange?.(readAloudState.current);
+      }
+    },
+    [engine],
+  );
+
+  const readAloud = useMemo<ReadAloudControls>(
+    () => ({
+      start: async (options = {}) => {
+        const controller = readAloudController();
+        if (!controller || !engine) return;
+        const { from, ...speechOptions } = options;
+        let section: number | undefined;
+        let pos: TextSelection['range']['start'] | undefined;
+        const sel = selectionRef.current;
+        if (from) {
+          const t = await engine.resolve(from);
+          if (t) ({ section, pos } = { section: t.section, pos: t.pos });
+        } else if (sel) {
+          section = sel.section;
+          pos = sel.range.start;
+          select(null);
+        } else {
+          const loc = viewRef.current?.getLocation();
+          const t = loc ? await engine.resolve(loc.cfi) : undefined;
+          if (t) ({ section, pos } = { section: t.section, pos: t.pos });
+        }
+        if (section === undefined) section = book.spine.first()?.index ?? 0;
+        await controller.start(section, pos ?? { block: 0, index: 0 }, speechOptions);
+      },
+      pause: async () => readAloudRef.current?.controller.pause(),
+      resume: () => readAloudRef.current?.controller.resume(),
+      stop: async () => readAloudRef.current?.controller.stop(),
+      skip: async (sentences = 1) => readAloudRef.current?.controller.skip(sentences),
+      setOptions: (options) => readAloudRef.current?.controller.setOptions(options),
+      getState: () => readAloudState.current,
+    }),
+    [engine, book, readAloudController, select],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
@@ -415,8 +541,9 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       progressOf: async (cfi: string) => (engine ? engine.progressOf(cfi) : undefined),
       getSelection: () => (selectionRef.current ? engine?.describeSelection(selectionRef.current) : undefined),
       clearSelection: () => select(null),
+      readAloud,
     }),
-    [display, engine, select],
+    [display, engine, select, readAloud],
   );
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {

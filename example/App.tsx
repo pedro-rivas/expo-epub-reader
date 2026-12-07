@@ -35,6 +35,7 @@ import {
   type Footnote,
   type Highlight,
   type NavItem,
+  type ReadAloudState,
   type ReaderLocation,
   type ReaderSelection,
   type ReaderTheme,
@@ -204,6 +205,10 @@ function LibraryScreen({
 
 // ------------------------------------------------------------------- reader --
 
+/** Speaking rates for read aloud (1 is the voice's normal speed). */
+const SPEECH_RATES = [0.8, 1, 1.25, 1.5];
+const SPEECH_RATE_LABELS = ['0.8×', '1×', '1.25×', '1.5×'];
+
 const THEMES: { name: string; theme: ReaderTheme }[] = [
   { name: 'Light', theme: lightTheme },
   { name: 'Sepia', theme: sepiaTheme },
@@ -227,6 +232,10 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   /** Highlights made from selections (kept for this session only in the example). */
   const [marks, setMarks] = useState<Highlight[]>([]);
   const highlights = useMemo(() => [...marks, ...search.highlights], [marks, search.highlights]);
+  const [readAloud, setReadAloud] = useState<ReadAloudState>({ status: 'idle' });
+  const [rateIndex, setRateIndex] = useState(1);
+  const rate = SPEECH_RATES[rateIndex];
+  const startReading = () => reader.current?.readAloud.start({ rate }).catch((e) => setReaderError(e.message));
 
   const base = THEMES[themeIndex].theme;
   const theme = useMemo<Partial<ReaderTheme>>(() => ({ ...base, fontSize }), [base, fontSize]);
@@ -263,6 +272,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             hyphenate={book.metadata.language?.toLowerCase().startsWith('en') ? hyphenateSync : null}
             publisherFonts
             onLocationChange={setLocation}
+            onReadAloudChange={setReadAloud}
             onPress={() => setChrome((c) => !c)}
             onError={(e) => setReaderError(e.message)}
           />
@@ -294,6 +304,9 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           <Pressable testID="theme" onPress={() => setThemeIndex((i) => (i + 1) % THEMES.length)} hitSlop={6}>
             <Text style={[styles.headerButton, { color: fg }]}>◐</Text>
           </Pressable>
+          <Pressable testID="read-aloud" onPress={startReading} hitSlop={6}>
+            <Text style={[styles.headerButton, { color: fg }]}>🔊</Text>
+          </Pressable>
           <Pressable testID="search" onPress={() => search.setOpen(true)} hitSlop={6}>
             <Text style={[styles.headerButton, { color: fg }]}>⌕</Text>
           </Pressable>
@@ -319,8 +332,44 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           >
             <Text style={styles.selectionButton}>Highlight</Text>
           </Pressable>
+          <Pressable testID="selection-read" hitSlop={6} onPress={startReading}>
+            <Text style={styles.selectionButton}>Read</Text>
+          </Pressable>
           <Pressable testID="selection-share" hitSlop={6} onPress={() => Share.share({ message: selection.text })}>
             <Text style={styles.selectionButton}>Share</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* read aloud */}
+      {readAloud.status !== 'idle' && !selection ? (
+        <View style={[styles.selectionBar, styles.readAloudBar, { bottom: insets.bottom + 34 }]}>
+          <Pressable testID="read-back" hitSlop={8} onPress={() => reader.current?.readAloud.skip(-1)}>
+            <Text style={styles.readAloudButton}>⏮</Text>
+          </Pressable>
+          <Pressable
+            testID="read-toggle"
+            hitSlop={8}
+            onPress={() => (readAloud.status === 'paused' ? reader.current?.readAloud.resume() : reader.current?.readAloud.pause())}
+          >
+            <Text style={styles.readAloudButton}>{readAloud.status === 'paused' ? '▶' : readAloud.status === 'loading' ? '…' : '⏸'}</Text>
+          </Pressable>
+          <Pressable testID="read-forward" hitSlop={8} onPress={() => reader.current?.readAloud.skip(1)}>
+            <Text style={styles.readAloudButton}>⏭</Text>
+          </Pressable>
+          <Pressable
+            testID="read-rate"
+            hitSlop={8}
+            onPress={() => {
+              const i = (rateIndex + 1) % SPEECH_RATES.length;
+              setRateIndex(i);
+              reader.current?.readAloud.setOptions({ rate: SPEECH_RATES[i] });
+            }}
+          >
+            <Text style={styles.selectionButton}>{SPEECH_RATE_LABELS[rateIndex]}</Text>
+          </Pressable>
+          <Pressable testID="read-stop" hitSlop={8} onPress={() => reader.current?.readAloud.stop()}>
+            <Text style={styles.readAloudButton}>✕</Text>
           </Pressable>
         </View>
       ) : null}
@@ -597,6 +646,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#222',
   },
   selectionText: { flex: 1, color: '#ddd', fontSize: 13 },
+  readAloudBar: { justifyContent: 'space-around' },
+  readAloudButton: { color: '#fff', fontSize: 20, minWidth: 28, textAlign: 'center' },
   selectionButton: { color: '#fff', fontWeight: '700', fontSize: 15 },
   searchStatus: { fontSize: 13, color: '#777', paddingHorizontal: 16, paddingBottom: 6 },
   searchExcerpt: { fontSize: 15, lineHeight: 21, color: '#333' },

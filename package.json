@@ -98,6 +98,7 @@
   },
   "peerDependencies": {
     "expo-file-system": "*",
+    "expo-speech": "*",
     "react": ">=19.0.0",
     "react-native": ">=0.79.0",
     "react-native-gesture-handler": "*",
@@ -109,13 +110,16 @@
     "expo-file-system": {
       "optional": true
     },
+    "expo-speech": {
+      "optional": true
+    },
+    "react-native-gesture-handler": {
+      "optional": true
+    },
     "react-native-reanimated": {
       "optional": true
     },
     "react-native-worklets": {
-      "optional": true
-    },
-    "react-native-gesture-handler": {
       "optional": true
     }
   }

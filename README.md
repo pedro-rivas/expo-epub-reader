@@ -221,6 +221,31 @@ reader.current?.clearSelection();
 - **Clearing:** theme, size and flow changes clear the selection, and so do jumps.
 - **Reanimated pager:** the opt-in UI-thread pager (`experimental={{ pager: 'reanimated' }}`) doesn't support selection yet.
 
+### Read aloud
+
+The reader can read the book aloud with the system voice, sentence by sentence, from the current page, a selection or any CFI, and on through the following chapters. The sentence being read is highlighted, the word being spoken more strongly, and the page turns (or scrolls) to follow the voice.
+
+It needs `expo-speech` (`npx expo install expo-speech`) and a new development build.
+
+```tsx
+const [speech, setSpeech] = useState<ReadAloudState>({ status: 'idle' }); // { status, sentence?: { cfi, text, sectionIndex } }
+
+<EpubReader ref={reader} book={book} onReadAloudChange={setSpeech} />;
+
+reader.current?.readAloud.start({ rate: 1.1 });  // from the selection, else the top of the page
+reader.current?.readAloud.start({ from: cfi });  // from a CFI (e.g. a bookmark)
+reader.current?.readAloud.pause();                // resume() goes on from the current word
+reader.current?.readAloud.skip(1);                // next sentence; skip(-1) goes back
+reader.current?.readAloud.setOptions({ rate: 1.5, voice: id });
+reader.current?.readAloud.stop();
+```
+
+- **Voices:** `voice` takes an identifier from `Speech.getAvailableVoicesAsync()`. The language defaults to the book's.
+- **Colours:** `readAloudColors={{ sentence, word }}` changes the highlights; `null` hides one.
+- **Sentences:** headings and paragraphs are read separately, and note markers (the "1" of a footnote link) are skipped. Abbreviations like "Mr." and "e.g." don't end a sentence.
+- **Other voices:** `speechSynthesizer` takes any object with `expo-speech`'s `speak` / `stop` shape, for example a cloud voice.
+- **Not covered yet:** reading on with the screen locked or the app in the background (on iOS that needs the audio background mode), and media controls on the lock screen.
+
 ### Parsing only (Node, servers, no Skia)
 
 The `expo-epub-reader/core` entry has the parser without React Native or Skia: use it in Node, on a server, or in tests. In an app, the main entry exports the same classes.
