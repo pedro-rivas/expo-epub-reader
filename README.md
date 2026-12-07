@@ -185,14 +185,14 @@ In the paginated flow the reader can show two pages side by side, like an open b
 <EpubReader book={book} spread="auto" />   // 'none' (default) · 'auto' · 'always'
 ```
 
-- **`auto`:** two pages when the reader is landscape and at least 800×500 (`AUTO_SPREAD_MIN`). That covers tablets and an unfolded iPhone Duo, but not a phone turned sideways.
+- **`auto`:** two pages when the reader is landscape and at least 760×500 (`AUTO_SPREAD_MIN`). That covers tablets and an unfolded iPhone Duo, but not a phone turned sideways.
 - **Layout:** each page has the theme's margins, and text runs from the left page to the right one.
 - **Page turns:** a turn moves a whole spread, and `page` / `totalPagesInSection` count spreads.
 - **Chapter starts:** a chapter starts on a left page, and a chapter that ends on a left page leaves the right one blank.
 - **Size changes:** rotating, folding or resizing re-lays out the book and keeps the reading position.
 - **Scrolled flow:** always one column.
 
-To offer a one/two-page toggle only where it does something, ask `spreadColumns('auto', flow, width, height)` with the reader's size (from `onLayout`). Keep the reader inside the safe area on all sides. On the iPhone Duo the camera sits in a corner and iOS reports it as a side inset.
+To offer a one/two-page toggle only where it does something, ask `spreadColumns('auto', flow, width, height)` with the reader's size (from `onLayout`). Keep the reader inside the safe area on all sides. On the iPhone Duo the camera sits in a corner and iOS reports it as a side inset. With two pages, give the reader the larger side inset on both sides: it is then centred on the screen, and the gap between the pages falls on the fold (the example app does this).
 
 ### Typography
 

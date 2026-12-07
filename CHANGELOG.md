@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Reading
+
+- **Two-page spreads:** `spread="auto"` now shows two pages from 760 wide (was 800), so an unfolded iPhone Duo keeps two pages with the reader centred between its side insets. Phones on their side still get one page (they are under 500 tall). The README shows how to centre the reader so the gap between the pages falls on the fold.
+
+### Example app
+
+- With two pages, the reader is centred between equal side insets, so on an unfolded iPhone Duo the gap between the pages is on the fold (it was about 30pt to the left, beside the camera's inset).
+- The library screen keeps clear of side insets (the Duo's camera corner).
+
 ## 0.6.0 — 2026-12-07
 
 ### Rendering

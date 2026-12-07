@@ -45,7 +45,7 @@ export interface EpubReaderProps {
    * Two-page spreads in the paginated flow: each page turn shows two pages side by side,
    * like an open book (text runs from the left page to the right one; each has the
    * theme's margins). 'none' (default): one page; 'auto': two pages when the reader is
-   * landscape and at least 800×500 (tablets, an unfolded phone; not a phone on its side);
+   * landscape and at least 760×500 (tablets, an unfolded phone; not a phone on its side);
    * 'always': two pages. The scrolled flow always shows one column.
    */
   spread?: ReaderSpread;
