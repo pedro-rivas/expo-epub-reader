@@ -20,7 +20,7 @@ import { Canvas, Path, Picture } from 'react-native-skia';
 import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import { AccessibilityLayer, useAccessibilityLayer } from './a11y';
 import type { ReaderLocation } from './engine';
-import type { ViewHandle, ViewProps } from './viewTypes';
+import { boundsOf, type ViewHandle, type ViewProps } from './viewTypes';
 import { comparePositions } from '../content/ranges';
 import { tileCount } from '../layout/flow';
 import type { PagePosition } from '../layout/paginator';
@@ -411,8 +411,19 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       }
       const at = chapterAt(item.offset + locationY);
       const hit = at ? engine.peekLayout(at.section)?.hitTestAt(locationX, at.local) : undefined;
-      if (hit?.href) cb.current.onLink(hit.href, hit.noteref ? { label: hit.label } : undefined);
-      else cb.current.onPress();
+      if (hit?.href) {
+        cb.current.onLink(hit.href, hit.noteref ? { label: hit.label } : undefined);
+        return;
+      }
+      const ph = cb.current.pressHighlight;
+      const marked = ph && at ? engine.highlightAtStrip(at.section, locationX, at.local, ph.accept) : undefined;
+      if (ph && at && marked) {
+        // strip coordinates → view coordinates
+        const start = startsRef.current.get(at.section) ?? 0;
+        ph.press(marked.highlight, marked.text, boundsOf(marked.rects, start - scrollY.current));
+        return;
+      }
+      cb.current.onPress();
     },
     [engine, chapterAt],
   );

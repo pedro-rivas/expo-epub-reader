@@ -34,6 +34,7 @@ import {
   type EpubSource,
   type Footnote,
   type Highlight,
+  type HighlightPress,
   type NavItem,
   type ReadAloudState,
   type ReaderLocation,
@@ -231,6 +232,11 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   const [note, setNote] = useState<Footnote | null>(null);
   /** Highlights made from selections (kept for this session only in the example). */
   const [marks, setMarks] = useState<Highlight[]>([]);
+  /** A tapped highlight, for its little menu. */
+  const [pressed, setPressed] = useState<HighlightPress | null>(null);
+  const readerTop = insets.top + 36;
+  // the menu belongs to what's on screen: a page turn or scroll closes it
+  useEffect(() => setPressed(null), [location?.cfi]);
   const highlights = useMemo(() => [...marks, ...search.highlights], [marks, search.highlights]);
   const [readAloud, setReadAloud] = useState<ReadAloudState>({ status: 'idle' });
   const [rateIndex, setRateIndex] = useState(1);
@@ -256,7 +262,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   return (
     <View style={[styles.flex, { backgroundColor: bg }]}>
       <StatusBar style={themeIndex === 2 ? 'light' : 'dark'} hidden={!chrome} />
-      <View style={[styles.flex, { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 28 }]}>
+      <View style={[styles.flex, { paddingTop: readerTop, paddingBottom: insets.bottom + 28 }]}>
         {loading ? <ActivityIndicator style={{ marginTop: 40 }} /> : null}
         {error ? <Text style={styles.error}>{error.message}</Text> : null}
         {readerError ? <Text style={styles.error}>{readerError}</Text> : null}
@@ -268,12 +274,16 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             theme={theme}
             highlights={highlights}
             onSelectionChange={setSelection}
+            onHighlightPress={(e) => setPressed(e.highlight.id?.startsWith('mark-') ? e : null)}
             onFootnote={setNote}
             hyphenate={book.metadata.language?.toLowerCase().startsWith('en') ? hyphenateSync : null}
             publisherFonts
             onLocationChange={setLocation}
             onReadAloudChange={setReadAloud}
-            onPress={() => setChrome((c) => !c)}
+            onPress={() => {
+              setPressed(null);
+              setChrome((c) => !c);
+            }}
             onError={(e) => setReaderError(e.message)}
           />
         ) : null}
@@ -316,6 +326,35 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
         </View>
       </View>
 
+      {/* highlight menu: above the tapped highlight (below it near the top) */}
+      {pressed ? (
+        <View
+          style={[
+            styles.highlightMenu,
+            pressed.rect.y > 60
+              ? { top: readerTop + pressed.rect.y - 52 }
+              : { top: readerTop + pressed.rect.y + pressed.rect.height + 8 },
+          ]}
+        >
+          <Pressable
+            testID="highlight-remove"
+            hitSlop={6}
+            onPress={() => {
+              setMarks((m) => m.filter((h) => h !== pressed.highlight));
+              setPressed(null);
+            }}
+          >
+            <Text style={styles.selectionButton}>Remove</Text>
+          </Pressable>
+          <Pressable testID="highlight-share" hitSlop={6} onPress={() => Share.share({ message: pressed.text })}>
+            <Text style={styles.selectionButton}>Share</Text>
+          </Pressable>
+          <Pressable testID="highlight-close" hitSlop={6} onPress={() => setPressed(null)}>
+            <Text style={styles.selectionButton}>✕</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {/* selection actions */}
       {selection ? (
         <View style={[styles.selectionBar, { bottom: insets.bottom + 34 }]}>
@@ -326,7 +365,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             testID="selection-highlight"
             hitSlop={6}
             onPress={() => {
-              setMarks((m) => [...m, { cfiRange: selection.cfiRange, color: MARK_COLOR, id: `mark-${m.length}` }]);
+              setMarks((m) => [...m, { cfiRange: selection.cfiRange, color: MARK_COLOR, id: `mark-${Date.now()}` }]);
               reader.current?.clearSelection();
             }}
           >
@@ -647,6 +686,16 @@ const styles = StyleSheet.create({
   },
   selectionText: { flex: 1, color: '#ddd', fontSize: 13 },
   readAloudBar: { justifyContent: 'space-around' },
+  highlightMenu: {
+    position: 'absolute',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#222',
+  },
   readAloudButton: { color: '#fff', fontSize: 20, minWidth: 28, textAlign: 'center' },
   selectionButton: { color: '#fff', fontWeight: '700', fontSize: 15 },
   searchStatus: { fontSize: 13, color: '#777', paddingHorizontal: 16, paddingBottom: 6 },

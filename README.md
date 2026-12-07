@@ -141,6 +141,14 @@ reader.current?.display(hits[0].cfi); // opens the page with the hit
 - **Highlights:** drawn behind the text, in paged and scrolled flows. They follow font, theme and size changes.
 - **Colours:** any CSS colour; translucent ones work best on every theme. The default is `DEFAULT_HIGHLIGHT_COLOR`.
 - **Saving highlights:** the app owns them. Store the `cfiRange` strings and pass them back in.
+- **Tapping a highlight:** `onHighlightPress` gets your highlight object back, its text, and `rect`, the text's bounds relative to the reader, to place a menu (edit, note, delete). Links inside a highlight still work as links. Without the prop, a tap on a highlight turns the page or calls `onPress` as before.
+
+  ```tsx
+  <EpubReader
+    highlights={marks}
+    onHighlightPress={({ highlight, text, rect }) => openMenu(highlight.id, text, rect)}
+  />
+  ```
 - **Without a reader:** `searchContent`, `cfiForRange` and `locateRange` work on a chapter's content model (`htmlToBlocks`).
 
 ### Footnotes

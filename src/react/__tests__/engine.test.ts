@@ -260,6 +260,45 @@ async function longBook(): Promise<Book> {
     expect(b.y + b.height).toBeLessThanOrEqual(tileHeight + 1);
   });
 
+  it('finds the highlight under a tap on a page and in the scroll strip', async () => {
+    const e = make();
+    const layout = await e.layout(0);
+    const cfiBase = book.spine.get(0)!.cfiBase;
+    const page = 2;
+    const { start } = layout.pages[page];
+    // two highlights on the first line of page 2; the second overlaps the end of the first
+    const a = { cfiRange: cfiForRange(layout.content, { start, end: { block: start.block, index: start.index + 20 } }, cfiBase)!, id: 'a' };
+    const b = { cfiRange: cfiForRange(layout.content, { start: { block: start.block, index: start.index + 15 }, end: { block: start.block, index: start.index + 30 } }, cfiBase)!, id: 'b' };
+    e.setHighlights([a, b]);
+
+    const ra = layout.rangeRectsOnPage(page, start, { block: start.block, index: start.index + 5 })[0];
+    const hitA = e.highlightAtPage(0, page, ra.x + ra.width / 2, ra.y + ra.height / 2)!;
+    expect(hitA.highlight).toBe(a); // the app's own object comes back
+    expect(hitA.rects.length).toBeGreaterThan(0);
+    expect(hitA.text).toHaveLength(20);
+
+    // where they overlap, the later one wins, unless it can't be pressed
+    const rOver = layout.rangeRectsOnPage(page, { block: start.block, index: start.index + 16 }, { block: start.block, index: start.index + 19 })[0];
+    const cx = rOver.x + rOver.width / 2;
+    const cy = rOver.y + rOver.height / 2;
+    expect(e.highlightAtPage(0, page, cx, cy)!.highlight).toBe(b);
+    expect(e.highlightAtPage(0, page, cx, cy, (h) => h !== b)!.highlight).toBe(a);
+
+    // away from any highlight, other pages, no highlights
+    expect(e.highlightAtPage(0, page, ra.x, 470)).toBeUndefined();
+    expect(e.highlightAtPage(0, page + 1, cx, cy)).toBeUndefined();
+
+    // the scroll strip: the same text at its strip offset
+    const y = layout.offsetForPosition(start);
+    const stripHit = e.highlightAtStrip(0, ra.x + ra.width / 2, y + ra.height / 2)!;
+    expect(stripHit.highlight).toBe(a);
+    expect(Math.abs(stripHit.rects[0].y - y)).toBeLessThan(ra.height);
+    expect(e.highlightAtStrip(0, ra.x + ra.width / 2, y + 400)).toBeUndefined();
+
+    e.setHighlights([]);
+    expect(e.highlightAtPage(0, page, ra.x + ra.width / 2, ra.y + ra.height / 2)).toBeUndefined();
+  });
+
   it('selects the word under a point and places handles around it', async () => {
     const e = make();
     const hits: SearchHit[] = [];

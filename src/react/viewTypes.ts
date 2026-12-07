@@ -2,7 +2,7 @@
 import type { PagePosition } from '../layout/paginator';
 import type { ReaderTheme } from '../layout/theme';
 import type { MetricListener } from '../perf';
-import type { ReaderEngine, ReaderLocation, ResolvedTarget, TextSelection } from './engine';
+import type { Highlight, ReaderEngine, ReaderLocation, ResolvedTarget, TextSelection } from './engine';
 
 /**
  * A navigation request from the shell. `id` changes for every request; `anchored`
@@ -41,6 +41,8 @@ export interface ViewProps {
   /** Views set or clear the selection (long-press, handle drags, taps). */
   select: (selection: TextSelection | null) => void;
   selectionColor: string;
+  /** Pressable highlights (null: taps on highlights do nothing special). */
+  pressHighlight: HighlightPressHandler | null;
   /** When to add the screen-reader layer (see EpubReaderProps.accessibilityLayer). */
   accessibilityLayer: 'auto' | 'always' | 'off';
 }
@@ -57,4 +59,34 @@ export interface ViewHandle {
    * view scrolls. False when the view can't place the position yet.
    */
   reveal(section: number, pos: PagePosition): boolean;
+}
+
+/** A rectangle in the reader view's coordinates. */
+export interface ViewRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface HighlightPressHandler {
+  /** Whether a highlight can be pressed (the app's own highlights, not read-aloud marks). */
+  accept: (highlight: Highlight) => boolean;
+  /** A highlight was tapped; `rect` bounds its visible part in view coordinates. */
+  press: (highlight: Highlight, text: string, rect: ViewRect) => void;
+}
+
+/** Bounding box of rectangles (offset by dy), e.g. a highlight's lines. */
+export function boundsOf(rects: readonly { x: number; y: number; width: number; height: number }[], dy = 0): ViewRect {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const r of rects) {
+    x0 = Math.min(x0, r.x);
+    y0 = Math.min(y0, r.y);
+    x1 = Math.max(x1, r.x + r.width);
+    y1 = Math.max(y1, r.y + r.height);
+  }
+  return rects.length ? { x: x0, y: y0 + dy, width: x1 - x0, height: y1 - y0 } : { x: 0, y: dy, width: 0, height: 0 };
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Reading
+
+- **Tapping a highlight:** `onHighlightPress({ highlight, text, rect })` is called when one of your `highlights` is tapped, in both flows, with the bounds of its text to place a menu. Links inside a highlight still work as links, and read-aloud marks aren't pressable.
+- **Engine:** `highlightAtPage()` and `highlightAtStrip()` find the highlight under a point.
+
 ## 0.3.0 — 2026-12-06
 
 ### Reading
