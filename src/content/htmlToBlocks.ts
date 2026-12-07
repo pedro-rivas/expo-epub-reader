@@ -3,6 +3,8 @@
  * typesetter. Each text run remembers which DOM text node (and offsets) it came from
  * so page positions can be turned into CFIs and back.
  */
+import { XMLSerializer } from '@xmldom/xmldom';
+
 import { PathMemo, sameSteps } from './cfiPath';
 import { readerDeclarations, type StyleResolver } from './css';
 import {
@@ -89,6 +91,11 @@ export interface ImageBlock extends BlockBase {
   steps?: CfiStep[];
   /** Full-page images (cover pages, plates) get their own page. */
   fullPage: boolean;
+  /**
+   * Markup of an inline `<svg>` drawing (then `src` is the chapter's href, which its
+   * relative links resolve against).
+   */
+  svg?: string;
 }
 
 export interface RuleBlock extends BlockBase {
@@ -382,8 +389,10 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         continue;
       }
       if (tag === 'svg') {
-        // only images inside svg are supported
-        walkSvg(el, ctx);
+        // a drawing (paths, shapes, text) becomes an SVG image; a wrapper around <image>
+        // elements (cover pages) shows those images
+        if (svgHasDrawing(el)) addInlineSvg(el, ctx);
+        else walkSvg(el, ctx);
         continue;
       }
       if (tag === 'br') {
@@ -505,6 +514,28 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       }
       if (blockStyle.pageBreakAfter) pendingBreak = true;
     }
+  };
+
+  const addInlineSvg = (svg: Element, ctx: Ctx) => {
+    flush();
+    const title = svg.getElementsByTagName('title')[0]?.textContent?.trim() ?? '';
+    const img: ImageBlock = {
+      kind: 'image',
+      index: blocks.length,
+      src: href,
+      alt: svg.getAttribute('aria-label') || title,
+      node: svg,
+      steps: paths.path(svg),
+      marginTop: Math.max(ctx.block.marginTop, 0.4),
+      marginBottom: 0.4,
+      marginLeft: ctx.block.marginLeft,
+      anchors: [],
+      fullPage: false,
+      svg: new XMLSerializer().serializeToString(svg),
+    };
+    const id = svg.getAttribute('id');
+    if (id) pendingAnchors.push(id);
+    pushBlock(img);
   };
 
   const walkSvg = (svg: Element, ctx: Ctx) => {
@@ -747,3 +778,21 @@ function contains(ancestor: Node, node: Node): boolean {
 }
 
 export { NS };
+
+/** SVG elements that draw something themselves (an <svg> with only <image>s is a picture frame). */
+const SVG_DRAWING = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'use']);
+
+function svgHasDrawing(svg: Element): boolean {
+  const stack: Element[] = [svg];
+  while (stack.length) {
+    const el = stack.pop()!;
+    for (let i = 0; i < el.childNodes.length; i++) {
+      const c = el.childNodes[i];
+      if (c.nodeType !== ELEMENT_NODE) continue;
+      const ce = c as Element;
+      if (SVG_DRAWING.has(localName(ce))) return true;
+      stack.push(ce);
+    }
+  }
+  return false;
+}

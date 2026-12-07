@@ -354,8 +354,8 @@ Measurements and methodology: [`example/bench-results/README.md`](example/bench-
   - **Opting out:** set `publisherStyles={false}` to ignore book CSS.
 - Floats and drop caps (`float`, `::first-letter`) are not supported; floated content is laid out as a full-width block.
 - Embedded fonts in WOFF2 format can't be loaded by Skia; other `src` formats (TTF, OTF, WOFF) are tried instead.
-- Fixed-layout (pre-paginated) EPUBs, SVG images, MathML, audio/video and RTL page
-  progression are not rendered specially.
+- SVG images (files and inline `<svg>` drawings) are drawn with Skia's SVG renderer: shapes, paths, gradients, text and embedded pictures work; scripts, animation, CSS stylesheets inside the SVG and `<foreignObject>` don't.
+- Fixed-layout (pre-paginated) EPUBs, MathML, audio/video and RTL page progression are not rendered specially.
 
 ## License
 
