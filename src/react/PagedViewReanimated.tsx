@@ -11,10 +11,15 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayo
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 
+import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRef } from './a11y';
+import { comparePositions, unionRanges, type ContentRange } from '../content/ranges';
 import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
 import { boundsOf, type ViewHandle, type ViewProps } from './viewTypes';
+
+/** Hold this long (ms) to select a word, as in PagedView. */
+const LONG_PRESS_MS = 420;
 
 type ReanimatedModule = typeof import('react-native-reanimated', { with: { 'resolution-mode': 'import' } });
 type WorkletsModule = typeof import('react-native-worklets', { with: { 'resolution-mode': 'import' } });
@@ -214,6 +219,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       slotBase.current += dir; // the strip is already at the new rest position
       baseSV.value = slotBase.current;
       anchoredPos.current = null; // user navigation: the anchor follows the reader
+      cb.current.select(null);
       setPos(target);
     },
     [neighbour, translateX, animatingSV, baseSV, withSpring],
@@ -304,6 +310,61 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   const a11yNext = useCallback(() => a11yTurn(1), [a11yTurn]);
   const a11yPrev = useCallback(() => a11yTurn(-1), [a11yTurn]);
 
+  // ---- text selection -------------------------------------------------------------------
+  // As in PagedView: long-press selects the word under the finger, moving without lifting
+  // extends the selection, the handles adjust either end, and a tap or a page turn clears it.
+  /** Set while a long-press drag is extending the selection from this word. */
+  const selecting = useRef<ContentRange | null>(null);
+  const selectAt = useCallback(
+    (anchor: ContentRange | null, x: number, y: number) => {
+      const p = posRef.current;
+      if (!p || p.page < 0) return;
+      const caret = engine.caretOnPage(p.section, p.page, x, y);
+      if (!caret) return;
+      if (!anchor) {
+        const word = engine.wordAt(p.section, caret);
+        if (!word) return;
+        selecting.current = word;
+        cb.current.select({ section: p.section, range: word });
+        return;
+      }
+      cb.current.select({ section: p.section, range: unionRanges(anchor, { start: caret, end: caret }) });
+    },
+    [engine],
+  );
+  const selectAtRef = useRef(selectAt);
+  selectAtRef.current = selectAt;
+  // called from the UI thread
+  const selectStartFromUI = useCallback((x: number, y: number) => {
+    if (animating.current) return;
+    selecting.current = null;
+    selectAtRef.current(null, x, y);
+  }, []);
+  const selectMoveFromUI = useCallback((x: number, y: number) => {
+    if (selecting.current) selectAtRef.current(selecting.current, x, y);
+  }, []);
+  const selectEndFromUI = useCallback(() => {
+    selecting.current = null;
+  }, []);
+  const clearSelectionFromUI = useCallback(() => {
+    if (cb.current.selection) cb.current.select(null);
+  }, []);
+
+  const dragHandle = useCallback(
+    (side: HandleSide, x: number, y: number) => {
+      const p = posRef.current;
+      const sel = cb.current.selection;
+      if (!p || p.page < 0 || !sel || sel.section !== p.section) return;
+      const caret = engine.caretOnPage(p.section, p.page, x, y);
+      if (!caret) return;
+      const other: PagePosition = side === 'start' ? sel.range.end : sel.range.start;
+      const order = comparePositions(caret, other);
+      if (order === 0) return; // never collapse to nothing
+      cb.current.select({ section: p.section, range: order < 0 ? { start: caret, end: other } : { start: other, end: caret } });
+    },
+    [engine],
+  );
+
   // ---- gestures -----------------------------------------------------------------------
   const handleTap = useCallback(
     (x: number, y: number) => {
@@ -329,11 +390,21 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   );
   const handleTapRef = useRef(handleTap);
   handleTapRef.current = handleTap;
-  const tapFromUI = useCallback((x: number, y: number) => handleTapRef.current(x, y), []);
+  const tapFromUI = useCallback((x: number, y: number) => {
+    if (cb.current.selection) {
+      cb.current.select(null); // a tap dismisses the selection
+      return;
+    }
+    handleTapRef.current(x, y);
+  }, []);
 
   const pan = Gh.usePanGesture({
     activeOffsetX: [-8, 8],
     failOffsetY: [-14, 14],
+    onActivate: () => {
+      'worklet';
+      scheduleOnRN(clearSelectionFromUI); // a page swipe clears the selection
+    },
     onUpdate: (e) => {
       'worklet';
       if (!animatingSV.value) translateX.value = -baseSV.value * widthSV.value + e.translationX;
@@ -362,7 +433,23 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       scheduleOnRN(tapFromUI, e.x, e.y);
     },
   });
-  const gesture = Gh.useExclusiveGestures(pan, tap);
+  // A finger held still selects; it fails as soon as it moves first, so swipes still turn.
+  const selectPan = Gh.usePanGesture({
+    activateAfterLongPress: LONG_PRESS_MS,
+    onActivate: (e) => {
+      'worklet';
+      scheduleOnRN(selectStartFromUI, e.x, e.y);
+    },
+    onUpdate: (e) => {
+      'worklet';
+      scheduleOnRN(selectMoveFromUI, e.x, e.y);
+    },
+    onFinalize: () => {
+      'worklet';
+      scheduleOnRN(selectEndFromUI);
+    },
+  });
+  const gesture = Gh.useExclusiveGestures(selectPan, pan, tap);
   const animatedStyle = Rea.useAnimatedStyle(() => ({ transform: [{ translateX: translateX.value }] }));
 
   // Render + commit duration (works in production, unlike React.Profiler).
@@ -394,12 +481,16 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
     <>
       <Gh.GestureHandlerRootView style={StyleSheet.absoluteFill}>
       <Gh.GestureDetector gesture={gesture}>
+      {/* gestures report x/y relative to this untransformed view, i.e. in page coordinates */}
+      <View style={StyleSheet.absoluteFill} collapsable={false}>
       <Rea.default.View style={[StyleSheet.absoluteFill, animatedStyle]}>
         {slots.map((slot) => {
           const onPage = slot.pos && slot.pos.page >= 0 ? slot.pos : null;
           const drawable = onPage ? engine.page(onPage.section, onPage.page) : undefined;
           // highlights go under the text (the page picture has no background)
           const marks = onPage ? engine.pageHighlights(onPage.section, onPage.page) : [];
+          const sel = props.selection;
+          const selPath = onPage && sel && sel.section === onPage.section ? engine.rangePathOnPage(sel.section, onPage.page, sel.range) : null;
           return (
             <View
               key={slot.key}
@@ -409,6 +500,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
                 {marks.map((m) => (
                   <Path key={m.color} path={m.path} color={m.color} />
                 ))}
+                {selPath ? <Path path={selPath} color={props.selectionColor} /> : null}
                 {drawable?.picture ? <Picture picture={drawable.picture} /> : null}
                 {drawable?.image ? <SkiaImage image={drawable.image} x={0} y={0} width={width} height={height} fit="fill" /> : null}
               </Canvas>
@@ -426,8 +518,16 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
           );
         })}
       </Rea.default.View>
+      </View>
       </Gh.GestureDetector>
       </Gh.GestureHandlerRootView>
+      {props.selection && pos && pos.page >= 0 && props.selection.section === pos.section ? (
+        <SelectionHandles
+          {...engine.handlesOnPage(pos.section, pos.page, props.selection.range)}
+          color={solidColor(props.selectionColor)}
+          onDrag={dragHandle}
+        />
+      ) : null}
       {!currentReady ? (
         <View style={styles.loading} pointerEvents="none">
           <ActivityIndicator color={theme.mutedColor} />
