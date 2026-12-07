@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-07
 
 ### Reading
 
@@ -19,7 +19,13 @@
 
 ### Fixes
 
-- **Oversized headings:** a heading or other large text whose longest word is wider than the page (a title like "PUNISHMENT" at 2.5em on a phone) is set smaller until the word fits, instead of breaking mid-word. It never goes below the body text size, and text that already fits keeps its size.
+- **Oversized headings:** a heading or other large text whose longest word is wider than the page (a big title like "PUNISHMENT" on a phone) is set smaller until the word fits, instead of breaking mid-word. It never goes below the body text size, and text that already fits keeps its size.
+
+### Upgrading from 0.4.x
+
+- Nothing to change in your app. Two-page spreads are off unless you pass `spread="auto"` or `"always"`.
+- Books look different where they use these: tables are grids instead of one line per row, SVG images are drawn instead of left empty, and oversized heading words shrink to fit narrow screens.
+- Chapters cached by 0.4.x are parsed again once, on first open.
 
 ## 0.4.0 — 2026-12-06
 
