@@ -3,7 +3,7 @@
  * resolves navigation targets (CFI, href#fragment, spine index) to pages.
  */
 import { PixelRatio } from 'react-native';
-import { Skia, type SkImage, type SkPath, type SkPicture, type SkRect, type SkTypefaceFontProvider } from 'react-native-skia';
+import { Skia, type SkImage, type SkPath, type SkPicture, type SkRect, type SkTypeface, type SkTypefaceFontProvider } from 'react-native-skia';
 
 import { diskContentStore, type ContentStore } from './contentStore';
 import { parseRuntimeAvailable, runParseJob } from './parseRuntime';
@@ -20,6 +20,7 @@ import { EpubCFI } from '../core/epubcfi';
 import type { Section } from '../core/section';
 import { isAbsoluteUrl, resolveFrom, splitFragment } from '../core/utils/path';
 import type { Document } from '../core/utils/xml';
+import { sfntFromWebFont, webFontFormat } from '../core/woff';
 import { layoutExperimentKey, resolveExperiments, type ExperimentFlags } from '../experiments';
 import { disposeLater } from '../layout/dispose';
 import { ImageCache } from '../layout/images';
@@ -426,21 +427,36 @@ export class ReaderEngine {
       const cssPath = this.book.resolve(item.href);
       const sheet = await this.sheet(cssPath);
       for (const face of sheet?.fontFaces ?? []) {
+        // the face's sources in order; WOFF2 (a slow decode in JS) only when no other loads
+        const woff2: Uint8Array[] = [];
+        let typeface: SkTypeface | null = null;
         for (const url of face.urls) {
           if (isAbsoluteUrl(url) || url.startsWith('data:')) continue;
           const fontPath = resolveFrom(cssPath, url.split('#')[0]);
           if (!this.book.has(fontPath)) continue;
           try {
-            const typeface = Skia.Typeface.MakeFromData(Skia.Data.fromBytes(await this.book.fontBytes(fontPath)));
-            if (!typeface) continue; // unsupported format (e.g. WOFF2): try the next url
-            this.fontHost ??= this.opts.fontProvider ?? Skia.TypefaceFontProvider.Make();
-            this.fontHost.registerFont(typeface, face.family);
-            families.add(face.family.toLowerCase());
-            break;
+            const bytes = await this.book.fontBytes(fontPath);
+            const format = webFontFormat(bytes);
+            if (format === 'woff2') {
+              woff2.push(bytes);
+              continue;
+            }
+            const sfnt = format ? sfntFromWebFont(bytes) : bytes;
+            typeface = sfnt && Skia.Typeface.MakeFromData(Skia.Data.fromBytes(sfnt));
+            if (typeface) break; // else an unsupported format: try the next url
           } catch {
-            // a broken font file only loses that font
+            // a broken font file only loses that source
           }
         }
+        for (const bytes of typeface ? [] : woff2) {
+          const sfnt = sfntFromWebFont(bytes);
+          typeface = sfnt && Skia.Typeface.MakeFromData(Skia.Data.fromBytes(sfnt));
+          if (typeface) break;
+        }
+        if (!typeface) continue;
+        this.fontHost ??= this.opts.fontProvider ?? Skia.TypefaceFontProvider.Make();
+        this.fontHost.registerFont(typeface, face.family);
+        families.add(face.family.toLowerCase());
       }
     }
     this.emit({ name: 'fonts', section: -1, ms: now() - t0, detail: { families: families.size } });

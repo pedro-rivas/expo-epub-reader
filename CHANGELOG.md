@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Reading
+
+- **WOFF2 embedded fonts:** with `publisherFonts`, fonts embedded as WOFF2 (common in newer books) now load; they used to be skipped, so text set in them showed in the theme's font. They are decoded to TrueType/OpenType in JavaScript, which works on Hermes (no WebAssembly). WOFF fonts are unpacked the same way. When an `@font-face` lists another format too, that one is still used first (WOFF2 takes longer to decode: tens of milliseconds for a book font, a few seconds for a complete CJK font, once per book).
+- New dependency: `brotli` 1.3.3 (its pure-JS decoder, about 135KB in an app bundle).
+
+### Example app
+
+- A "Web Font Samples" book (`example/scripts/make-webfonts-sample.mjs`) with WOFF2-only fonts: Playfair Display and Caveat (SIL Open Font License).
+
 ## 0.8.0 — 2026-12-07
 
 ### Rendering
