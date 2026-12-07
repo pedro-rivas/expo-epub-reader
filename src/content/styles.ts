@@ -38,6 +38,8 @@ export interface BlockStyle {
   hidden: boolean;
   pageBreakBefore: boolean;
   pageBreakAfter: boolean;
+  /** CSS `clear`: the block starts below floated pictures on that side (or both). */
+  clear?: 'left' | 'right' | 'both' | null;
 }
 
 export const DEFAULT_RUN_STYLE: RunStyle = {
@@ -279,6 +281,10 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
       }
       case 'display':
         out.display = lower;
+        break;
+      case 'clear':
+        if (lower === 'left' || lower === 'right' || lower === 'both') out.block.clear = lower;
+        else if (lower === 'none') out.block.clear = null;
         break;
       case 'float':
         if (lower === 'left' || lower === 'right') out.float = lower;

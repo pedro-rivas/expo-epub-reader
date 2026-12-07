@@ -588,14 +588,13 @@ function scaledStyle(style: SkTextStyle, scale: number): SkTextStyle {
 }
 
 /**
- * Text wrapping beside a float: the block's lines whose top is above `until` (px from the
- * block's top) are shortened by `width` on `side`.
+ * Text wrapping beside floats: on each side, the block's lines whose top is above `until`
+ * (px from the block's top) are shortened by `width` (the float and its gap, from the
+ * content area's edge). A left and a right float can both be beside the same lines.
  */
 export interface Wrap {
-  side: 'left' | 'right';
-  /** Width taken from the lines, from the content area's edge (the float and its gap). */
-  width: number;
-  until: number;
+  left?: { width: number; until: number };
+  right?: { width: number; until: number };
 }
 
 const OBJECT = '\ufffc';
@@ -703,15 +702,19 @@ function composeParagraph(
   return { paragraph, paraText, runStyles, textOffset, inserted, hyphenated };
 }
 
-/** The paragraph's first `n` lines each end with a spacer (laid out already). */
-function spacersEndLines(c: Composed, n: number): boolean {
+/** The paragraph's lines beside floats start and end with their spacers (laid out already). */
+function spacersEndLines(c: Composed, lines: { left?: number; right?: number }[]): boolean {
   const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(c.paraText) : (i: number) => i;
   const metrics = c.paragraph.getLineMetrics();
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < lines.length; i++) {
     const m = metrics[i];
     if (!m) return false;
-    const end = fromSkia(m.endExcludingWhitespaces ?? m.endIndex);
-    if (c.paraText[end - 1] !== OBJECT) return false;
+    if (lines[i].right !== undefined && c.paraText[fromSkia(m.endExcludingWhitespaces ?? m.endIndex) - 1] !== OBJECT) return false;
+    if (lines[i].left !== undefined) {
+      let start = fromSkia(m.startIndex);
+      if (start < c.textOffset) start = c.textOffset; // (after a first-line indent)
+      if (c.paraText[start] !== OBJECT) return false;
+    }
   }
   return true;
 }
@@ -792,37 +795,67 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
       const y = first.baseline - CAP_HEIGHT * bodySize - (capLine.baseline - CAP_HEIGHT * cap.size);
       dropCap = { paragraph: cap.paragraph, y };
       // (a line is beside it if it starts above its baseline: capitals don't descend)
-      wrap = { side: 'left', width: cap.width + DROP_CAP_GAP * em, until: y + capLine.baseline };
+      wrap = { left: { width: cap.width + DROP_CAP_GAP * em, until: y + capLine.baseline } };
     } else cap.paragraph.dispose?.();
   }
 
-  // ---- wrap beside a float: find the lines beside it at the narrower width, then set the
-  // paragraph again at full width with a spacer starting (or ending) each of those lines
-  let spacerWidth = 0;
-  if (wrap && wrap.until > 0) {
+  // ---- wrap beside floats: find the lines beside them at the narrower width, then set the
+  // paragraph again at full width with a spacer starting (left) or ending (right) each line.
+  // Where one float ends before the other, the lines below it are measured again at their
+  // own width ("bands"), the lines above keeping their breaks with spacers for what ended.
+  const sides: { side: 'left' | 'right'; width: number; until: number }[] = [];
+  if (wrap?.left && wrap.left.until > 0) {
     // the float covers the content area's edge; a block indented past part of it needs less
-    spacerWidth = wrap.side === 'left' ? Math.max(0, wrap.width - x) : wrap.width;
+    const width = Math.max(0, wrap.left.width - x);
+    if (width > 0.5) sides.push({ side: 'left', width, until: wrap.left.until });
   }
-  let spacerWidths: number[] = [];
-  if (spacerWidth > 0.5 && w - spacerWidth > 2 * em) {
-    c.paragraph.layout(w - spacerWidth);
-    const lines = lineBreaks(c).filter((l) => l.top < wrap!.until - 0.5);
-    if (lines.length) {
-      const right = wrap!.side === 'right';
-      const at = lines.map((l) => (right ? l.end : l.start));
+  if (wrap?.right && wrap.right.until > 0 && wrap.right.width > 0.5) sides.push({ side: 'right', ...wrap.right });
+  /** Lines beside floats: where they start and end, and their spacers' widths. */
+  const besides: { start: number; end: number; left?: number; right?: number }[] = [];
+  const spacersFor = (lines: typeof besides, keep: (side: 'left' | 'right') => boolean) => {
+    const at: number[] = [];
+    const widths: number[] = [];
+    for (const l of lines) {
+      if (l.left !== undefined && keep('left')) {
+        at.push(l.start);
+        widths.push(l.left);
+      }
+      if (l.right !== undefined && keep('right')) {
+        at.push(l.end);
+        widths.push(l.right);
+      }
+    }
+    return { at, widths };
+  };
+  if (sides.length && w - sides.reduce((n, sd) => n + sd.width, 0) > 2 * em) {
+    for (const until of [...new Set(sides.map((sd) => sd.until))].sort((p, q) => p - q)) {
+      const active = sides.filter((sd) => sd.until >= until);
+      const left = active.find((sd) => sd.side === 'left');
+      const right = active.find((sd) => sd.side === 'right');
+      // the lines above keep their breaks: spacers for the floats they had that have ended
+      const { at, widths } = spacersFor(besides, (side) => !active.some((sd) => sd.side === side));
+      if (at.length) {
+        c.paragraph.dispose?.();
+        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength);
+      }
+      c.paragraph.layout(w - active.reduce((n, sd) => n + sd.width, 0));
+      const lines = lineBreaks(c);
       // (a line ending with a spacer is shaped apart from the word after it: a pixel more
       // keeps a word that only just missed the narrow line from fitting after the spacer)
-      spacerWidths = lines.map(() => spacerWidth + (right ? 1 : 0));
-      const textWidths = c.paragraph.getLineMetrics().map((m) => m.width);
-      c.paragraph.dispose?.();
-      c = composeParagraph(block, theme, ctx, scale, hyphenate, at, spacerWidths, capLength);
-      if (right) {
+      for (let i = besides.length; i < lines.length && lines[i].top < until - 0.5; i++) {
+        besides.push({ start: lines[i].start, end: lines[i].end, left: left?.width, right: right ? right.width + 1 : undefined });
+      }
+    }
+    if (besides.length) {
+      for (const extra of [0, 2, 5]) {
+        const lines = extra ? besides.map((l) => (l.right === undefined ? l : { ...l, right: l.right + extra })) : besides;
+        const { at, widths } = spacersFor(lines, () => true);
+        c.paragraph.dispose?.();
+        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength);
         c.paragraph.layout(w);
-        if (!spacersEndLines(c, lines.length)) {
-          // still off: each spacer fills the rest of its line (those lines aren't justified)
-          spacerWidths = lines.map((_, i) => Math.max(spacerWidth, w - (textWidths[i] ?? 0)));
-          c.paragraph.dispose?.();
-          c = composeParagraph(block, theme, ctx, scale, hyphenate, at, spacerWidths, capLength);
+        if (spacersEndLines(c, lines)) {
+          if (extra) besides.splice(0, besides.length, ...lines);
+          break;
         }
       }
     }
@@ -842,10 +875,11 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   const lineSpans = metrics.map((m, li) => {
     let left = m.left;
     let right = m.left + m.width;
-    if (li < spacerWidths.length) {
+    const beside = besides[li];
+    if (beside) {
       const end = m.endExcludingWhitespaces ?? m.endIndex;
-      if (wrap!.side === 'left' && (spacerAt(m.startIndex) || (m.startIndex === 0 && textOffset && spacerAt(1)))) left += spacerWidths[li];
-      if (wrap!.side === 'right' && end > 0 && spacerAt(end - 1)) right -= spacerWidths[li];
+      if (beside.left !== undefined && (spacerAt(m.startIndex) || (m.startIndex === 0 && textOffset && spacerAt(1)))) left += beside.left;
+      if (beside.right !== undefined && end > 0 && spacerAt(end - 1)) right -= beside.right;
     }
     return { top: m.baseline - m.ascent, bottom: m.baseline + m.descent, left, right };
   });
@@ -870,7 +904,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
     metrics.forEach((m, li) => {
       let end = fromSkia(m.endExcludingWhitespaces ?? m.endIndex);
       // (a line beside a right float ends with its spacer, after the hyphen)
-      if (li < spacerWidths.length && wrap!.side === 'right' && paraText[end - 1] === OBJECT) end--;
+      if (besides[li]?.right !== undefined && paraText[end - 1] === OBJECT) end--;
       if (paraText[end - 1] !== SHY && paraText[end] !== SHY) return;
       const runIndex = runAt(block, fromPara(end - 1));
       const mark = hyphenParagraph(runStyles[runIndex] ?? runStyles[0], ctx);
@@ -1623,9 +1657,23 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   let chars = 0;
   const tables = new Map<number, Map<TextBlock, LaidOutBlock>>();
   const em = theme.fontSize;
-  // the float the next blocks may sit beside: `offset` is where the next block's top would
-  // be, from the float's top (the float is aligned with the top of the block after it)
-  let float: { side: 'left' | 'right'; width: number; height: number; offset: number; prevMarginBottom?: number } | null = null;
+  // the floats the next blocks may sit beside (at most one on each side), in the group's own
+  // coordinates: `cursor` is where the last block beside them ended and `prevMarginBottom` its
+  // bottom margin (none yet: the next block is level with the group's first float)
+  type Group = { cursor: number; prevMarginBottom?: number; floats: { side: 'left' | 'right'; width: number; bottom: number }[] };
+  let group: Group | null = null;
+  /** Top of a block with this top margin, in the group's coordinates (as the paginator places it). */
+  const topIn = (g: Group, marginTop: number) => (g.prevMarginBottom === undefined ? g.cursor : g.cursor + Math.max(g.prevMarginBottom, marginTop * em));
+  /** The next block after `index` that is laid out in the flow (not a float or a caption). */
+  const nextFlowBlock = (index: number) => {
+    for (let i = index + 1; i < content.blocks.length; i++) {
+      const b = content.blocks[i];
+      if (b.kind === 'text' && b.floatCaption) continue;
+      if (b.kind === 'image' && b.float) continue;
+      return b;
+    }
+    return undefined;
+  };
   // captions of floated pictures, set with their picture (before their turn comes)
   const captions = new Map<ChapterContent['blocks'][number], LaidOutBlock>();
   const build = (block: ChapterContent['blocks'][number]): LaidOutBlock => {
@@ -1636,7 +1684,6 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
     }
     const lb = buildOne(block);
     if (lb.float) {
-      if (float) lb.clear = true;
       // its caption (the text after it from the same box): at its width, under it
       let height = lb.height;
       for (let i = block.index + 1; i < content.blocks.length; i++) {
@@ -1651,27 +1698,45 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
         captions.set(b, cap);
       }
       if (height > lb.height) lb.floatHeight = height;
-      float = { side: lb.float, width: lb.x * (lb.float === 'left' ? 1 : 0) + lb.width + FLOAT_GAP * em, height, offset: 0 };
-      if (lb.float === 'right') float.width = contentWidth - lb.x + FLOAT_GAP * em;
+      const width = lb.float === 'left' ? lb.x + lb.width + FLOAT_GAP * em : contentWidth - lb.x + FLOAT_GAP * em;
+      // level with the next block in the flow; beside a float on the other side if there's
+      // room for text between them, else below the floats there are
+      const top = group ? topIn(group, nextFlowBlock(block.index)?.marginTop ?? 0) : 0;
+      const active = group ? group.floats.filter((f) => f.bottom > top) : [];
+      // (CSS `clear` on a float puts it below the floats on that side too)
+      const clears = (f: { side: 'left' | 'right' }) => f.side === lb.float || (block.clearFloats && (block.clearFloats === 'both' || block.clearFloats === f.side));
+      const fits = !active.some(clears) && contentWidth - width - active.reduce((n, f) => n + f.width, 0) >= MIN_WRAP_EMS * em;
+      if (group && active.length && fits) {
+        group.floats = [...active, { side: lb.float, width, bottom: top + height }];
+      } else {
+        if (active.length) lb.clear = true;
+        group = { cursor: 0, floats: [{ side: lb.float, width, bottom: height }] };
+      }
     }
     return lb;
   };
   const buildOne = (block: ChapterContent['blocks'][number]): LaidOutBlock => {
-    // text beside the current float wraps around it; anything else starts below it
-    let wrap: Wrap | undefined;
-    if (float) {
-      const top = float.prevMarginBottom === undefined ? 0 : float.offset + Math.max(float.prevMarginBottom, block.marginTop * em);
-      if (block.kind !== 'text' || block.cell || block.pageBreakBefore || top >= float.height) {
-        const clear = top < float.height;
-        float = null;
+    // text beside the current floats wraps around them; anything else starts below them
+    if (group && !(block.kind === 'image' && block.float)) {
+      const top = topIn(group, block.marginTop);
+      const active = group.floats.filter((f) => f.bottom > top);
+      if (!active.length) {
+        group = null;
+        return buildText(block);
+      }
+      const cleared = block.clearFloats && active.some((f) => block.clearFloats === 'both' || f.side === block.clearFloats);
+      if (block.kind !== 'text' || block.cell || block.pageBreakBefore || cleared) {
+        group = null;
         const lb = buildOne(block);
-        if (clear) lb.clear = true;
+        lb.clear = true;
         return lb;
       }
-      wrap = { side: float.side, width: float.width, until: float.height - top };
+      const wrap: Wrap = {};
+      for (const f of active) wrap[f.side] = { width: f.width, until: f.bottom - top };
       const lb = buildText(block, wrap);
-      float.offset = top + lb.height;
-      float.prevMarginBottom = block.marginBottom * em;
+      group.floats = active;
+      group.cursor = top + lb.height;
+      group.prevMarginBottom = block.marginBottom * em;
       return lb;
     }
     return buildText(block);
