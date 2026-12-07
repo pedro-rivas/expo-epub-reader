@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-06
 
 ### Reading
 
@@ -11,6 +11,10 @@
 ### Fixes
 
 - **Reanimated pager:** touches are measured on a view that doesn't move with the page strip, so taps on links, footnotes and highlights use the position under the finger. Before, positions were taken on the moving strip and came out wrong; selection was off by a line or more in testing.
+
+### Upgrading from 0.3.x
+
+- Nothing changes unless you pass `onHighlightPress`. Without it, a tap on a highlight turns the page or calls `onPress` as before.
 
 ## 0.3.0 — 2026-12-06
 
