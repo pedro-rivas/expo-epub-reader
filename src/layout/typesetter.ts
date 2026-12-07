@@ -23,7 +23,7 @@ import { DEFAULT_EXPERIMENTS, type ExperimentFlags } from '../experiments';
 import { now } from '../perf';
 import { blocksInRange, flowLayout, positionAtY, yForPosition, type Flow } from './flow';
 import { drawPageImage, pageImageSize, type ImageCache, type PageImage } from './images';
-import { Paginator, paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition } from './paginator';
+import { Paginator, paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition, type PageSlice } from './paginator';
 import type { ReaderTheme } from './theme';
 import {
   blockText,
@@ -259,6 +259,17 @@ export interface TypesetOptions {
   hyphenate?: Hyphenator | null;
   images: ImageCache;
   experiments?: ExperimentFlags;
+  /**
+   * Columns per page (default 1). With 2 a page is a two-page spread: each half has the
+   * theme's margins and text runs from the left half to the right one.
+   */
+  columns?: number;
+}
+
+/** Width of one column of text: the page split into `columns` halves, each with the margins. */
+export function columnWidth(width: number, theme: ReaderTheme, columns = 1): number {
+  const n = Math.max(1, Math.floor(columns));
+  return (width - n * (theme.margins.left + theme.margins.right)) / n;
 }
 
 /** Per-chapter typesetting state used by the experiment variants. */
@@ -554,7 +565,23 @@ function skiaDrawsSoftHyphens(ctx: TypesetContext): boolean {
   return shyRendered;
 }
 
-function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext): LaidOutBlock {
+/** Passes for fitting large text whose longest word is wider than the column. */
+const FIT_PASSES = 3;
+const UNBOUNDED = 1e6;
+
+function scaledStyle(style: SkTextStyle, scale: number): SkTextStyle {
+  if (scale === 1) return style;
+  const out: SkTextStyle = { ...style, fontSize: (style.fontSize ?? 0) * scale };
+  if (style.shadows) out.shadows = style.shadows.map((sh) => ({ ...sh, offset: sh.offset && Skia.Point(sh.offset.x * scale, sh.offset.y * scale) }));
+  return out;
+}
+
+/**
+ * Lay out a text block. Text set larger than the body (headings, titles) whose longest word
+ * doesn't fit the column is set again smaller, never below the body size, so a word like
+ * "PUNISHMENT" in a 2.5em heading stays whole on a narrow screen instead of breaking mid-word.
+ */
+function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext, scale = 1, passes = FIT_PASSES): LaidOutBlock {
   const em = theme.fontSize;
   const x = block.marginLeft * em;
   // cells are laid out at their column width, however narrow; other blocks keep a floor
@@ -577,7 +604,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   let paraText = textOffset ? '￼' : '';
   let blockPos = 0;
   for (const run of block.runs) {
-    const style = textStyleFor(run, theme, heading, lineHeight, ctx);
+    const style = scaledStyle(textStyleFor(run, theme, heading, lineHeight, ctx), scale);
     runStyles.push(style);
     let text = run.text;
     if (hyphenate) {
@@ -603,6 +630,21 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   const paragraph = builder.build();
   if (ctx.reuseBuilders) builder.reset();
   ctx.paragraphs++;
+  if (passes > 0 && !block.cell && block.tag !== 'pre') {
+    const largest = Math.max(...runStyles.map((st) => st.fontSize ?? em));
+    const floor = em / largest; // the body size, as a factor of the current size
+    if (floor < 0.99) {
+      // the longest word, measured unbroken (once laid out at `w` Skia reports the pieces)
+      paragraph.layout(UNBOUNDED);
+      // (that width leaves out a first-line indent, which may share the word's line)
+      const room = w - (textOffset ? indentPx : 0);
+      const longest = paragraph.getMinIntrinsicWidth();
+      if (longest > room + 0.5 && room > 0) {
+        paragraph.dispose?.();
+        return buildTextBlock(block, theme, width, ctx, scale * Math.max(floor, (room / longest) * 0.98), passes - 1);
+      }
+    }
+  }
   paragraph.layout(w);
 
   const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(paraText) : (i: number) => i;
@@ -699,8 +741,11 @@ export class ChapterLayout {
   pages: Page[] = [];
   /** Timings/counters of the last layout pass. */
   stats?: LayoutStats;
+  /** Width of one column of text (the page's text width with one column). */
   readonly contentWidth: number;
   readonly contentHeight: number;
+  /** Columns per page (2: a two-page spread). */
+  readonly columns: number;
   /** All blocks are laid out and paginated. Always true for a non-progressive layout. */
   complete: boolean;
   /** Resolves when `complete` becomes true. */
@@ -723,19 +768,21 @@ export class ChapterLayout {
     readonly width: number,
     readonly height: number,
     progressive = false,
+    columns = 1,
   ) {
-    this.contentWidth = width - theme.margins.left - theme.margins.right;
+    this.columns = Math.max(1, Math.floor(columns));
+    this.contentWidth = columnWidth(width, theme, this.columns);
     this.contentHeight = height - theme.margins.top - theme.margins.bottom;
     this.whenComplete = new Promise((r) => (this.resolveComplete = r));
     this.measured = blocks.map((b) => this.measure(b));
     if (progressive) {
       this.complete = false;
-      this.paginator = new Paginator(this.contentHeight);
+      this.paginator = new Paginator(this.contentHeight, { columns: this.columns });
       this.pages = this.paginator.pages;
       this.paginator.push(this.measured);
     } else {
       this.complete = true;
-      this.pages = paginate(this.measured, this.contentHeight);
+      this.pages = paginate(this.measured, this.contentHeight, { columns: this.columns });
       this.resolveComplete();
     }
   }
@@ -840,8 +887,21 @@ export class ChapterLayout {
     if (!page) return;
     const { margins } = this.theme;
     for (const slice of page.slices) {
-      this.paintBlock(canvas, slice.block, margins.top + slice.y, slice.offsetY, slice.height);
+      this.paintBlock(canvas, slice.block, margins.top + slice.y, slice.offsetY, slice.height, this.columnX(slice));
     }
+  }
+
+  /** Horizontal offset of a slice's column on the page (0 for the first column). */
+  private columnX(slice: PageSlice): number {
+    const column = slice.column ?? 0;
+    return column ? column * (this.contentWidth + this.theme.margins.left + this.theme.margins.right) : 0;
+  }
+
+  /** The slice's column spans x (page coordinates, margins included). */
+  private columnDistanceX(slice: PageSlice, x: number): number {
+    const left = this.columnX(slice);
+    const right = left + this.contentWidth + this.theme.margins.left + this.theme.margins.right;
+    return this.columns === 1 ? 0 : x < left ? left - x : x >= right ? x - right + 1 : 0;
   }
 
   /**
@@ -849,12 +909,12 @@ export class ChapterLayout {
    * `height` px tall and is placed at `top` on the canvas. Shared by paged and scrolled
    * rendering so both draw identically.
    */
-  private paintBlock(canvas: SkCanvas, index: number, top: number, offsetY: number, height: number): void {
+  private paintBlock(canvas: SkCanvas, index: number, top: number, offsetY: number, height: number, dx = 0): void {
     const { margins } = this.theme;
     const lb = this.blocks[index];
-    const left = margins.left + lb.x;
+    const left = margins.left + dx + lb.x;
     if (lb.cell) {
-      this.paintCell(canvas, lb, lb.cell, top, offsetY, height);
+      this.paintCell(canvas, lb, lb.cell, top, offsetY, height, dx);
       return;
     }
     if (lb.paragraph) {
@@ -877,22 +937,22 @@ export class ChapterLayout {
       const paint = Skia.Paint();
       paint.setColor(Skia.Color(this.theme.mutedColor));
       paint.setStrokeWidth(1);
-      const cx = margins.left + this.contentWidth / 2;
+      const cx = margins.left + dx + this.contentWidth / 2;
       const half = this.contentWidth * 0.2;
       canvas.drawLine(cx - half, top + height / 2, cx + half, top + height / 2, paint);
     }
   }
 
   /** A table cell: its text clipped to the cell box, and the cell's rules. */
-  private paintCell(canvas: SkCanvas, lb: LaidOutBlock, cell: CellBox, top: number, offsetY: number, height: number): void {
+  private paintCell(canvas: SkCanvas, lb: LaidOutBlock, cell: CellBox, top: number, offsetY: number, height: number, dx: number): void {
     const { margins } = this.theme;
-    const boxLeft = margins.left + cell.x;
+    const boxLeft = margins.left + dx + cell.x;
     if (lb.paragraph) {
       canvas.save();
       canvas.clipRect(Skia.XYWHRect(boxLeft, top - 0.5, cell.width, height + 1), 1, true);
       const ty = top - offsetY + cell.padTop;
-      lb.paragraph.paint(canvas, margins.left + lb.x, ty);
-      for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, margins.left + lb.x + m.x, ty + m.y);
+      lb.paragraph.paint(canvas, margins.left + dx + lb.x, ty);
+      for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, margins.left + dx + lb.x + m.x, ty + m.y);
       canvas.restore();
     }
     const paint = Skia.Paint();
@@ -934,8 +994,10 @@ export class ChapterLayout {
     for (const slice of page.slices) {
       const top = margins.top + slice.y;
       if (y < top || y > top + slice.height) continue;
-      if (!this.inCellX(slice.block, x)) continue; // another cell of the row
-      return this.hitBlock(slice.block, x, y - top + slice.offsetY);
+      if (this.columnDistanceX(slice, x) > 0) continue; // the other column
+      const cx = x - this.columnX(slice);
+      if (!this.inCellX(slice.block, cx)) continue; // another cell of the row
+      return this.hitBlock(slice.block, cx, y - top + slice.offsetY);
     }
     return undefined;
   }
@@ -975,12 +1037,13 @@ export class ChapterLayout {
     for (const slice of page.slices) {
       if (slice.block < start.block || slice.block > end.block) continue;
       const top = this.theme.margins.top + slice.y;
+      const dx = this.columnX(slice);
       for (const r of this.blockRangeRects(slice.block, start, end)) {
         // keep the part inside this slice (a paragraph can continue on the next page)
         const y0 = Math.max(r.y, slice.offsetY);
         const y1 = Math.min(r.y + r.height, slice.offsetY + slice.height);
         if (y1 - y0 < 1) continue;
-        out.push(Skia.XYWHRect(r.x, top + y0 - slice.offsetY, r.width, y1 - y0));
+        out.push(Skia.XYWHRect(r.x + dx, top + y0 - slice.offsetY, r.width, y1 - y0));
       }
     }
     return out;
@@ -1002,7 +1065,10 @@ export class ChapterLayout {
     let bestDist = Infinity;
     for (const s of texts) {
       const y0 = top + s.y;
-      const d = (y < y0 ? y0 - y : y > y0 + s.height ? y - (y0 + s.height) : 0) + this.cellDistanceX(s.block, x);
+      const d =
+        (y < y0 ? y0 - y : y > y0 + s.height ? y - (y0 + s.height) : 0) +
+        this.columnDistanceX(s, x) * 4 + // the column under the point first
+        this.cellDistanceX(s.block, x - this.columnX(s));
       if (d < bestDist) {
         bestDist = d;
         best = s;
@@ -1010,7 +1076,7 @@ export class ChapterLayout {
     }
     const y0 = top + best.y;
     const py = Math.min(Math.max(y, y0 + 1), y0 + best.height - 1) - y0 + best.offsetY;
-    const hit = this.hitBlock(best.block, x, py, false);
+    const hit = this.hitBlock(best.block, x - this.columnX(best), py, false);
     return { block: hit.block, index: hit.charIndex };
   }
 
@@ -1020,7 +1086,7 @@ export class ChapterLayout {
     if (!page) return [];
     const out: AccessibilityItem[] = [];
     for (const slice of page.slices) {
-      const rect = { x: this.theme.margins.left + this.blocks[slice.block].x, y: this.theme.margins.top + slice.y, height: slice.height };
+      const rect = { x: this.theme.margins.left + this.columnX(slice) + this.blocks[slice.block].x, y: this.theme.margins.top + slice.y, height: slice.height };
       this.accessibilityItems(slice.block, slice.startChar, slice.endChar, rect, (a, b) =>
         this.rangeRectsOnPage(pageIndex, a, b),
       ).forEach((i) => out.push(i));
@@ -1289,7 +1355,8 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
     styles: new WeakMap(),
     paragraphs: 0,
   };
-  const contentWidth = width - theme.margins.left - theme.margins.right;
+  const columns = opts.columns ?? 1;
+  const contentWidth = columnWidth(width, theme, columns);
   const contentHeight = height - theme.margins.top - theme.margins.bottom;
 
   const t0 = now();
@@ -1324,7 +1391,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   if (flags.layoutMode !== 'sliced') {
     const blocks: LaidOutBlock[] = content.blocks.map(build);
     const t2 = now();
-    const layout = new ChapterLayout(section, content, blocks, theme, width, height);
+    const layout = new ChapterLayout(section, content, blocks, theme, width, height, false, columns);
     const t3 = now();
     layout.stats = {
       imagesMs: t1 - t0,
@@ -1339,7 +1406,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   }
 
   // ---- time-sliced ----------------------------------------------------------------
-  const layout = new ChapterLayout(section, content, [], theme, width, height, true);
+  const layout = new ChapterLayout(section, content, [], theme, width, height, true, columns);
   hooks.onStart?.(layout);
   const budget = Math.max(1, flags.sliceMs);
   let typesetMs = 0;

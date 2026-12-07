@@ -115,6 +115,40 @@ async function longBook(): Promise<Book> {
     expect(e.location(0, layout.pageCount - 1)!.atEnd).toBe(false); // more chapters follow
   });
 
+  it('lays out two-page spreads: each half like a single page, the right one shifted', async () => {
+    // a 400px page and an 800px spread have the same text width: the spread's halves are pages 2k and 2k+1
+    const single = await make({ width: 400 }).layout(0);
+    const spreadEngine = make({ width: 800, columns: 2 });
+    const spread = await spreadEngine.layout(0);
+    expect(spread.contentWidth).toBe(single.contentWidth);
+    expect(spread.pageCount).toBe(Math.ceil(single.pageCount / 2));
+    for (let k = 0; k < spread.pageCount; k++) {
+      expect(spread.pages[k].start).toEqual(single.pages[2 * k].start);
+      expect(spread.pages[k].end).toEqual(single.pages[Math.min(single.pageCount - 1, 2 * k + 1)].end);
+    }
+    // the right half: hit testing, carets, text rectangles and screen-reader items are shifted by 400px
+    const k = 1;
+    const right = single.pages[2 * k + 1];
+    const xs = [60, 200, 330];
+    const ys = [60, 200, 400];
+    for (const x of xs)
+      for (const y of ys) {
+        expect(spread.hitTest(k, x + 400, y)).toEqual(single.hitTest(2 * k + 1, x, y));
+        expect(spread.hitTest(k, x, y)).toEqual(single.hitTest(2 * k, x, y));
+        expect(spread.caretAt(k, x + 400, y)).toEqual(single.caretAt(2 * k + 1, x, y));
+      }
+    const rects = single.rangeRectsOnPage(2 * k + 1, right.start, right.end);
+    expect(rects.length).toBeGreaterThan(0);
+    const round = (r: { x: number; y: number; width: number }, dx = 0) => [r.x - dx, r.y, r.width].map((v) => Math.round(v * 100) / 100);
+    expect(spread.rangeRectsOnPage(k, right.start, right.end).map((r) => round(r, 400))).toEqual(rects.map((r) => round(r)));
+    const a11y = single.accessibilityOnPage(2 * k + 1);
+    const both = spread.accessibilityOnPage(k);
+    const item = (i: (typeof a11y)[0], dx = 0) => ({ ...i, x: Math.round((i.x - dx) * 100) / 100, width: Math.round(i.width * 100) / 100 });
+    expect(both.slice(-a11y.length).map((i) => item(i, 400))).toEqual(a11y.map((i) => item(i)));
+    // a position resolves to its spread, and every spread's CFI back to it
+    for (let p = 0; p < spread.pageCount; p++) expect(await spreadEngine.resolve(spreadEngine.location(0, p)!.cfi)).toMatchObject({ section: 0, page: p });
+  });
+
   it('resolves fragment hrefs to the page holding the anchor', async () => {
     const e = make();
     const target = await e.resolve('OEBPS/Text/ch1.xhtml#target');
@@ -418,6 +452,40 @@ async function longBook(): Promise<Book> {
     const top = (b: (typeof layout.blocks)[0]) => slices.find((sl) => sl.block === layout.blocks.indexOf(b))!.y;
     const lastOfFirst = layout.blocks.filter((b) => b.cell?.table === 0).pop()!;
     expect(top(caption)).toBeGreaterThanOrEqual(top(lastOfFirst) + lastOfFirst.height);
+  });
+
+  it('shrinks a heading whose longest word is wider than the column, but not below the body size', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(
+      chapterXhtml(
+        'Fit',
+        '<h1>Short</h1><h1>CRIME AND PUNISHMENT</h1><p style="font-size: 3em">Wonderland</p><p>Pneumonoultramicroscopicsilicovolcanoconiosis</p>',
+      ),
+    );
+    const fit = await Book.open(zipSync(files));
+    const layoutAt = async (width: number) => {
+      const e = new ReaderEngine(fit, { theme: lightTheme, width, height: 1000, fontProvider: provider, experiments: { layoutMode: 'sync' } });
+      e.store = memoryContentStore();
+      engines.push(e);
+      return (await e.layout(0)).blocks.filter((b) => b.block.kind === 'text' && b.paragraph);
+    };
+    const findIn = (texts: Awaited<ReturnType<typeof layoutAt>>, t: string) => texts.find((b) => blockText(b.block as TextBlock).includes(t))!;
+    // a column 80% as wide as "PUNISHMENT" at the heading size, whatever the font: the
+    // heading has to shrink, and fits well before reaching the body size (h1 is 1.6em)
+    const word = findIn(await layoutAt(2000), 'PUNISHMENT').paragraph!.getMinIntrinsicWidth();
+    const texts = await layoutAt(word * 0.8 + lightTheme.margins.left + lightTheme.margins.right);
+    const find = (t: string) => findIn(texts, t);
+    const lineText = (b: (typeof texts)[0]) => b.lines.map((l) => blockText(b.block as TextBlock).slice(l.start, l.end).trim());
+    // a heading that fits keeps its size; one that doesn't is set smaller, with whole words
+    const short = find('Short');
+    const big = find('PUNISHMENT');
+    expect(lineText(big)).toContain('PUNISHMENT');
+    expect(big.lines[0].bottom).toBeLessThan(short.lines[0].bottom);
+    // large text that isn't a heading too
+    expect(lineText(find('Wonderland'))).toEqual(['Wonderland']);
+    // body text is never shrunk: a word longer than the column still breaks
+    const body = find('Pneumono');
+    expect(body.lines.length).toBeGreaterThan(1);
   });
 
   it('selects the word under a point and places handles around it', async () => {

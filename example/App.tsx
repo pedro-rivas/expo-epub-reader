@@ -29,6 +29,7 @@ import {
   lightTheme,
   readFileBytes,
   sepiaTheme,
+  spreadColumns,
   useEpub,
   type EpubReaderRef,
   type EpubSource,
@@ -229,6 +230,11 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   const [themeIndex, setThemeIndex] = useState(0);
   const [fontSize, setFontSize] = useState(18);
   const [flow, setFlow] = useState<'paginated' | 'scrolled'>('paginated');
+  /** Two pages side by side where there's room (tablets in landscape, an unfolded phone); the toggle shows only there. */
+  const [twoPages, setTwoPages] = useState(true);
+  /** The reader's own size (what `spread="auto"` looks at), for showing the toggle only where it applies. */
+  const [readerSize, setReaderSize] = useState({ width: 0, height: 0 });
+  const canSpread = flow === 'paginated' && spreadColumns('auto', flow, readerSize.width, readerSize.height) === 2;
   const [location, setLocation] = useState<ReaderLocation | null>(null);
   const [readerError, setReaderError] = useState<string | null>(null);
   const search = useBookSearch(reader);
@@ -266,15 +272,24 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   return (
     <View style={[styles.flex, { backgroundColor: bg }]}>
       <StatusBar style={themeIndex === 2 ? 'light' : 'dark'} hidden={!chrome} />
-      <View style={[styles.flex, { paddingTop: readerTop, paddingBottom: insets.bottom + 28 }]}>
+      {/* the reader keeps out of the safe-area insets on every side (the Duo's camera sits in a corner) */}
+      <View style={[styles.flex, { paddingTop: readerTop, paddingBottom: insets.bottom + 28, paddingLeft: insets.left, paddingRight: insets.right }]}>
         {loading ? <ActivityIndicator style={{ marginTop: 40 }} /> : null}
         {error ? <Text style={styles.error}>{error.message}</Text> : null}
         {readerError ? <Text style={styles.error}>{readerError}</Text> : null}
         {book ? (
+          <View
+            style={styles.flex}
+            onLayout={(e) => {
+              const { width, height } = e.nativeEvent.layout;
+              setReaderSize((s) => (s.width === width && s.height === height ? s : { width, height }));
+            }}
+          >
           <EpubReader
             ref={reader}
             book={book}
             flow={flow}
+            spread={twoPages ? 'auto' : 'none'}
             theme={theme}
             highlights={highlights}
             onSelectionChange={setSelection}
@@ -290,11 +305,15 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             }}
             onError={(e) => setReaderError(e.message)}
           />
+          </View>
         ) : null}
       </View>
 
       {/* header */}
-      <View style={[styles.header, { top: insets.top, opacity: chrome ? 1 : 0 }]} pointerEvents={chrome ? 'auto' : 'none'}>
+      <View
+        style={[styles.header, { top: insets.top, left: insets.left, right: insets.right, opacity: chrome ? 1 : 0 }]}
+        pointerEvents={chrome ? 'auto' : 'none'}
+      >
         <Pressable testID="close" onPress={onClose} hitSlop={10}>
           <Text style={[styles.headerButton, { color: fg }]}>‹ Library</Text>
         </Pressable>
@@ -315,6 +334,11 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           >
             <Text style={[styles.headerButton, { color: fg }]}>{flow === 'paginated' ? '⇅' : '⇆'}</Text>
           </Pressable>
+          {canSpread ? (
+            <Pressable testID="spread" onPress={() => setTwoPages((t) => !t)} hitSlop={6} accessibilityLabel={twoPages ? 'One page' : 'Two pages'}>
+              <Text style={[styles.headerButton, { color: fg }]}>{twoPages ? '▯' : '▯▯'}</Text>
+            </Pressable>
+          ) : null}
           <Pressable testID="theme" onPress={() => setThemeIndex((i) => (i + 1) % THEMES.length)} hitSlop={6}>
             <Text style={[styles.headerButton, { color: fg }]}>◐</Text>
           </Pressable>
@@ -418,7 +442,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
       ) : null}
 
       {/* footer */}
-      <View style={[styles.footer, { bottom: insets.bottom + 4 }]} pointerEvents="none">
+      <View style={[styles.footer, { bottom: insets.bottom + 4, left: insets.left, right: insets.right }]} pointerEvents="none">
         <Text style={[styles.footerText, { color: base.mutedColor }]}>
           {location ? footerText(location) : ''}
         </Text>

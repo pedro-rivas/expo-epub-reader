@@ -54,6 +54,8 @@ export interface PageSlice {
   endChar: number;
   /** A table header row repeated on this page (not part of the page's own text range). */
   repeated?: boolean;
+  /** Column of the page the slice is in (two-column spreads); 0 when absent. */
+  column?: number;
 }
 
 export interface PagePosition {
@@ -74,6 +76,11 @@ export interface PaginateOptions {
   orphans?: number;
   /** Minimum lines of a paragraph carried to the top of the next page. */
   widows?: number;
+  /**
+   * Columns per page (default 1). Text fills a column, then the next one, then the next
+   * page: with 2, a page is a two-page spread.
+   */
+  columns?: number;
 }
 
 export function paginate(blocks: MeasuredBlock[], pageHeight: number, options: PaginateOptions = {}): Page[] {
@@ -96,6 +103,9 @@ export class Paginator {
   done = false;
   private readonly orphans: number;
   private readonly widows: number;
+  private readonly columns: number;
+  /** Column being filled on the current page. */
+  private column = 0;
   private slices: PageSlice[] = [];
   private y = 0;
   private prevMarginBottom = 0;
@@ -111,6 +121,7 @@ export class Paginator {
   ) {
     this.orphans = options.orphans ?? 2;
     this.widows = options.widows ?? 2;
+    this.columns = Math.max(1, Math.floor(options.columns ?? 1));
   }
 
   push(blocks: MeasuredBlock[]): void {
@@ -123,20 +134,39 @@ export class Paginator {
   finish(): Page[] {
     if (!this.done) {
       while (this.next < this.blocks.length) this.place(this.next++);
-      this.newPage();
+      this.endPage();
       if (!this.pages.length) this.pages.push({ index: 0, slices: [], start: { block: 0, index: 0 }, end: { block: 0, index: 0 } });
       this.done = true;
     }
     return this.pages;
   }
 
+  /** Start a new column: the next one on this page, or the first of a new page. */
   private newPage(): void {
+    if (this.column + 1 < this.columns && this.slices.some((s) => (s.column ?? 0) === this.column)) {
+      this.column++;
+      this.y = 0;
+      this.prevMarginBottom = 0;
+      return;
+    }
+    this.endPage();
+  }
+
+  /** Close the current page (whatever columns it has filled). */
+  private endPage(): void {
     if (this.slices.length) {
       this.pages.push(makePage(this.pages.length, this.slices));
       this.slices = [];
     }
+    this.column = 0;
     this.y = 0;
     this.prevMarginBottom = 0;
+  }
+
+  /** Add a slice to the column being filled. */
+  private addSlice(slice: PageSlice): void {
+    if (this.column) slice.column = this.column;
+    this.slices.push(slice);
   }
 
   /** Height the first lines of block i need, used for keep-with-next. */
@@ -170,7 +200,7 @@ export class Paginator {
       }
       const top = this.y === 0 ? 0 : this.y + gap;
       if (b.fullPage) h = Math.min(b.height, pageHeight);
-      this.slices.push({ block: i, y: top, offsetY: 0, height: h, startChar: 0, endChar: 0 });
+      this.addSlice({ block: i, y: top, offsetY: 0, height: h, startChar: 0, endChar: 0 });
       this.y = top + h;
       this.prevMarginBottom = b.marginBottom;
       if (b.fullPage) this.newPage();
@@ -219,7 +249,7 @@ export class Paginator {
 
       const top = this.y + g;
       const height = lines[e].bottom - startTop;
-      this.slices.push({
+      this.addSlice({
         block: i,
         y: top,
         offsetY: startTop,
@@ -259,7 +289,7 @@ export class Paginator {
         // continue the table under its header (unless this row is part of the header)
         if (this.header && !row.repeat && this.header.height + h <= this.pageHeight) {
           const top = this.y;
-          for (const c of this.header.cells) this.slices.push(slice(c, top, Math.min(this.blocks[c].height, this.pageHeight), true));
+          for (const c of this.header.cells) this.addSlice(slice(c, top, Math.min(this.blocks[c].height, this.pageHeight), true));
           this.y = top + this.header.height;
         }
       }
@@ -270,7 +300,7 @@ export class Paginator {
         this.header.height += h;
       }
     }
-    this.slices.push(slice(i, this.rowTop, h));
+    this.addSlice(slice(i, this.rowTop, h));
     if (row.repeat && this.header) this.header.cells.push(i);
     this.prevMarginBottom = b.marginBottom;
   }

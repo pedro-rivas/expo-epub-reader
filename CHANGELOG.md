@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-07
+
+### Reading
+
+- **Two-page spreads:** `spread="auto"` shows two pages side by side, like an open book, when the reader is landscape and at least 800×500 (tablets, an unfolded iPhone Duo; not a phone turned sideways); `spread="always"` always does, and `spread="none"` (the default) keeps one page. Text runs from the left page to the right one, each with the theme's margins, and a page turn moves a whole spread. Rotating or folding re-lays out and keeps the reading position. Selection, highlights, links, search, read aloud and screen readers work on both pages. The scrolled flow stays one column. `spreadColumns()` tells an app what the reader will do for a size (e.g. to show a one/two-page toggle only where it applies).
 
 ### Rendering
 
@@ -12,6 +16,16 @@
   - Tables used for page layout are read in order as ordinary paragraphs and pictures, as reading systems do: tables with a picture beside text in one or two columns (Gutenberg's illustration plates), nested tables, cells of prose, a single cell, or `role="presentation"`. A data table nested in one (Alice's contents beside the book's spine) is still a grid.
   - Cells work like other text: search, selection, highlights, links, footnotes, read aloud and screen readers, in both flows.
 - Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
+
+### Fixes
+
+- **Oversized headings:** a heading or other large text whose longest word is wider than the page (a big title like "PUNISHMENT" on a phone) is set smaller until the word fits, instead of breaking mid-word. It never goes below the body text size, and text that already fits keeps its size.
+
+### Upgrading from 0.4.x
+
+- Nothing to change in your app. Two-page spreads are off unless you pass `spread="auto"` or `"always"`.
+- Books look different where they use these: tables are grids instead of one line per row, SVG images are drawn instead of left empty, and oversized heading words shrink to fit narrow screens.
+- Chapters cached by 0.4.x are parsed again once, on first open.
 
 ## 0.4.0 — 2026-12-06
 

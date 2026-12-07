@@ -76,6 +76,41 @@ describe('paginate', () => {
     expect(pages[1].slices[0].block).toBe(1);
   });
 
+  it('fills two columns per page for spreads', () => {
+    const one = paginate([text(12), text(3)], 100); // 5 lines per column
+    const two = paginate([text(12), text(3)], 100, { columns: 2 });
+    expect(two).toHaveLength(Math.ceil(one.length / 2));
+    // the first page holds the first two single-column pages, side by side
+    expect(two[0].slices.map((s) => [s.block, s.column ?? 0, s.y, s.startChar])).toEqual([
+      ...one[0].slices.map((s) => [s.block, 0, s.y, s.startChar]),
+      ...one[1].slices.map((s) => [s.block, 1, s.y, s.startChar]),
+    ]);
+    expect(two[0].start).toEqual(one[0].start);
+    expect(two[0].end).toEqual(one[1].end);
+    expect(two.map((p) => p.index)).toEqual(two.map((_, i) => i));
+    // the same text, in the same order
+    const flat = (pages: typeof one) => pages.flatMap((p) => p.slices.map((s) => [s.block, s.startChar, s.endChar]));
+    expect(flat(two)).toEqual(flat(one));
+  });
+
+  it('starts a page break in the next column, and ends a spread with its left page', () => {
+    const pages = paginate([text(2), text(2, 20, { pageBreakBefore: true }), text(2, 20, { pageBreakBefore: true })], 100, { columns: 2 });
+    expect(pages.map((p) => p.slices.map((s) => [s.block, s.column ?? 0]))).toEqual([
+      [
+        [0, 0],
+        [1, 1],
+      ],
+      [[2, 0]],
+    ]);
+  });
+
+  it('incremental pagination gives the same spreads', () => {
+    const blocks = [text(7), text(1, 20, { keepWithNext: true }), text(9), text(4, 20, { pageBreakBefore: true }), text(11)];
+    const p = new Paginator(100, { columns: 2 });
+    for (const b of blocks) p.push([b]);
+    expect(p.finish()).toEqual(paginate(blocks, 100, { columns: 2 }));
+  });
+
   it('honours page-break-before', () => {
     const pages = paginate([text(1), text(1, 20, { pageBreakBefore: true })], 500);
     expect(pages).toHaveLength(2);
