@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-07
 
 ### Rendering
 
@@ -9,6 +9,12 @@
 - **Drop caps:** a floated first letter, from `::first-letter { float: left; font-size: … }` or a floated `<span>` at the start of a paragraph, is set large at the left with its top level with the first line's capitals, and the lines beside it wrap around it. An opening quote goes with the letter. The letter stays part of the text for search, selection, read aloud and screen readers.
 - **CSS:** `::first-letter` (and the old `:first-letter`) rules are read; `float` is read for pictures and first letters.
 - Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
+
+### Upgrading from 0.5.x
+
+- Nothing to change in your app. Books that float pictures or set drop caps now show them as designed: pictures at the side with text beside them (and their captions under them), large first letters beside the opening lines. Pictures too wide for text beside them look as before.
+- The content types gain optional fields (`ImageBlock.float`, `TextBlock.dropCap`, `TextBlock.floatCaption`) for apps that read blocks directly.
+- Chapters cached by 0.5.x are parsed again once, on first open.
 
 ## 0.5.0 — 2026-12-07
 
