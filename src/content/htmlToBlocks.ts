@@ -82,6 +82,8 @@ export interface TextBlock extends BlockBase {
   cell?: TableCell;
   /** A floated picture's caption: set under the picture, at its width (after its block). */
   floatCaption?: boolean;
+  /** CSS `word-break: keep-all`: CJK and Hangul words aren't broken across lines. */
+  keepAll?: boolean;
   /**
    * A drop cap: the block's first `dropCap` characters (a floated first letter, from
    * `::first-letter { float: left }` or a floated `<span>`) are set large beside the lines.
@@ -344,6 +346,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       keepWithNext: level !== undefined,
     };
     if (ctx.floatCaption) cur.floatCaption = true;
+    if (ctx.block.keepAll) cur.keepAll = true;
     curLen = 0;
     lastWasSpace = true;
     pushBlock(cur);
@@ -618,6 +621,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         if (b.marginBottom !== undefined) blockStyle.marginBottom = b.marginBottom;
         if (b.marginLeft !== undefined) blockStyle.marginLeft = ctx.block.marginLeft + b.marginLeft;
         if (b.lineHeight !== undefined) blockStyle.lineHeight = b.lineHeight;
+        if (b.keepAll !== undefined) blockStyle.keepAll = b.keepAll;
         if (b.pageBreakBefore) blockStyle.pageBreakBefore = true;
         if (b.pageBreakAfter) blockStyle.pageBreakAfter = true;
       }

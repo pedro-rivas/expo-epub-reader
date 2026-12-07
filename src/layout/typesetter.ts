@@ -23,6 +23,7 @@ import { DEFAULT_EXPERIMENTS, type ExperimentFlags } from '../experiments';
 import { now } from '../perf';
 import { blocksInRange, flowLayout, positionAtY, yForPosition, type Flow } from './flow';
 import { drawPageImage, pageImageSize, type ImageCache, type PageImage } from './images';
+import { cjkJoins, WORD_JOINER } from './linebreak';
 import { Paginator, paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition, type PageSlice } from './paginator';
 import type { ReaderTheme } from './theme';
 import {
@@ -624,6 +625,7 @@ function composeParagraph(
   spacers: number[] = [],
   spacerWidth: number | number[] = 0,
   hidden = 0,
+  joins: number[] = [],
 ): Composed {
   const em = theme.fontSize;
   const heading = block.headingLevel !== undefined;
@@ -643,6 +645,7 @@ function composeParagraph(
   let paraText = textOffset ? OBJECT : '';
   let blockPos = 0;
   let nextSpacer = 0;
+  let nextJoin = 0;
   const addSpacer = () => {
     const width = typeof spacerWidth === 'number' ? spacerWidth : spacerWidth[nextSpacer];
     builder.addPlaceholder(width, 1, PlaceholderAlignment.Baseline, TextBaseline.Alphabetic, 0);
@@ -688,6 +691,13 @@ function composeParagraph(
       if (blockPos + k < hidden !== pieceHidden) {
         flush();
         pieceHidden = !pieceHidden;
+      }
+      // CJK line-breaking rules: an invisible joiner where the line must not break
+      while (nextJoin < joins.length && joins[nextJoin] < blockPos + k) nextJoin++;
+      if (nextJoin < joins.length && joins[nextJoin] === blockPos + k) {
+        inserted.push(blockPos + k);
+        piece += WORD_JOINER;
+        nextJoin++;
       }
       piece += text[i];
       k++;
@@ -765,7 +775,8 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
 
   const length = block.runs.reduce((n, r) => n + r.text.length, 0);
   const capLength = block.dropCap && !block.cell && !wrap && block.dropCap < length ? block.dropCap : 0;
-  let c = composeParagraph(block, theme, ctx, scale, hyphenate, [], 0, capLength);
+  const joins = cjkJoins(blockText(block), block.keepAll);
+  let c = composeParagraph(block, theme, ctx, scale, hyphenate, [], 0, capLength, joins);
   if (passes > 0 && !block.cell && block.tag !== 'pre') {
     const largest = Math.max(...c.runStyles.map((st) => st.fontSize ?? em));
     const floor = em / largest; // the body size, as a factor of the current size
@@ -836,7 +847,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
       const { at, widths } = spacersFor(besides, (side) => !active.some((sd) => sd.side === side));
       if (at.length) {
         c.paragraph.dispose?.();
-        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength);
+        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength, joins);
       }
       c.paragraph.layout(w - active.reduce((n, sd) => n + sd.width, 0));
       const lines = lineBreaks(c);
@@ -851,7 +862,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
         const lines = extra ? besides.map((l) => (l.right === undefined ? l : { ...l, right: l.right + extra })) : besides;
         const { at, widths } = spacersFor(lines, () => true);
         c.paragraph.dispose?.();
-        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength);
+        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength, joins);
         c.paragraph.layout(w);
         if (spacersEndLines(c, lines)) {
           if (extra) besides.splice(0, besides.length, ...lines);
