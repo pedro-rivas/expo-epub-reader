@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 — 2026-12-06
 
 ### Fixes
 
 - A chapter without text, such as a cover image, reports its start (`progress` and `chapterProgress` 0) instead of its end. Before the text index was built, a book's cover showed 7% (1 of 14 chapters) and the next page 0%.
+
+### Docs
+
+- The README explains how to bundle `.epub` files with an app: the Metro `assetExts` entry, a TypeScript module declaration, and opening the file with `expo-asset`.
 
 ## 0.2.0 — 2026-12-06
 

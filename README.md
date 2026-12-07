@@ -60,6 +60,42 @@ reader.current?.next();
 reader.current?.display(book.navigation.toc[3].href);
 ```
 
+### Bundling a book with your app
+
+Metro doesn't bundle `.epub` files by default. Add the extension in `metro.config.js`:
+
+```js
+const { getDefaultConfig } = require('expo/metro-config');
+
+const config = getDefaultConfig(__dirname);
+config.resolver.assetExts.push('epub');
+module.exports = config;
+```
+
+Declare the module for TypeScript, for example in `declarations.d.ts`:
+
+```ts
+declare module '*.epub' {
+  const asset: number;
+  export default asset;
+}
+```
+
+Then copy the asset to a local file with `expo-asset` (`npx expo install expo-asset`) and open that:
+
+```tsx
+import { Asset } from 'expo-asset';
+
+const [uri, setUri] = useState<string | null>(null);
+useEffect(() => {
+  Asset.fromModule(require('./assets/book.epub'))
+    .downloadAsync()
+    .then((asset) => setUri(asset.localUri));
+}, []);
+const source = useMemo(() => (uri ? { uri } : null), [uri]);
+const { book } = useEpub(source);
+```
+
 ### Reading progress
 
 `onLocationChange` reports progress by the book's text, so it stays the same when the font size, theme, screen or flow changes:

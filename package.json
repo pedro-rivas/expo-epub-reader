@@ -1,6 +1,6 @@
 {
   "name": "expo-epub-reader",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "EPUB parser (TypeScript port of epub.js) and Skia-based paginated reader for Expo / React Native",
   "main": "build/index.js",
   "types": "build/index.d.ts",
