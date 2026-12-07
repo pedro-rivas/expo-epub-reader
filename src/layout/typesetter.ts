@@ -67,6 +67,10 @@ export interface LaidOutBlock {
   cell?: CellBox;
   /** A floated picture: the text after it wraps beside it (it doesn't push the text down). */
   float?: 'left' | 'right';
+  /** A float with a caption: the height of the picture and its caption together. */
+  floatHeight?: number;
+  /** A floated picture's caption: set under it, `top` below the float's top. */
+  floatPart?: { top: number };
   /** The block starts below a float it would otherwise sit beside. */
   clear?: boolean;
   /** A drop cap: its letters' own paragraph, drawn at the block's left, `y` below its top. */
@@ -909,6 +913,8 @@ const MAX_FLOAT_SHARE = 0.6;
 const MIN_WRAP_EMS = 8;
 /** Space between a float and the text beside it (em). */
 const FLOAT_GAP = 0.6;
+/** Space between a floated picture and its caption (em). */
+const CAPTION_GAP = 0.3;
 
 function buildImageBlock(block: ImageBlock, image: PageImage | null, width: number, pageHeight: number, theme: ReaderTheme): LaidOutBlock {
   const x = block.marginLeft * theme.fontSize;
@@ -1040,6 +1046,8 @@ export class ChapterLayout {
       pageBreakBefore: b.block.pageBreakBefore,
       fullPage: b.block.kind === 'image' ? b.block.fullPage : false,
       float: b.float ? true : undefined,
+      floatHeight: b.floatHeight,
+      floatTop: b.floatPart?.top,
       clear: b.clear,
     };
   }
@@ -1211,7 +1219,7 @@ export class ChapterLayout {
    */
   private inCellX(index: number, x: number): boolean {
     const lb = this.blocks[index];
-    if (lb?.float) return x >= this.theme.margins.left + lb.x && x < this.theme.margins.left + lb.x + lb.width;
+    if (lb?.float || lb?.floatPart) return x >= this.theme.margins.left + lb.x && x < this.theme.margins.left + lb.x + lb.width;
     const cell = lb?.cell;
     if (!cell) return true;
     const left = this.theme.margins.left + cell.x;
@@ -1220,7 +1228,12 @@ export class ChapterLayout {
 
   /** Horizontal distance from x to a cell box (0 inside it, and for blocks that aren't cells). */
   private cellDistanceX(index: number, x: number): number {
-    const cell = this.blocks[index]?.cell;
+    const lb = this.blocks[index];
+    if (lb?.floatPart) {
+      const left = this.theme.margins.left + lb.x;
+      return x < left ? left - x : x > left + lb.width ? x - (left + lb.width) : 0;
+    }
+    const cell = lb?.cell;
     if (!cell) return 0;
     const left = this.theme.margins.left + cell.x;
     return x < left ? left - x : x > left + cell.width ? x - (left + cell.width) : 0;
@@ -1613,11 +1626,32 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   // the float the next blocks may sit beside: `offset` is where the next block's top would
   // be, from the float's top (the float is aligned with the top of the block after it)
   let float: { side: 'left' | 'right'; width: number; height: number; offset: number; prevMarginBottom?: number } | null = null;
+  // captions of floated pictures, set with their picture (before their turn comes)
+  const captions = new Map<ChapterContent['blocks'][number], LaidOutBlock>();
   const build = (block: ChapterContent['blocks'][number]): LaidOutBlock => {
+    const caption = captions.get(block);
+    if (caption) {
+      captions.delete(block);
+      return caption;
+    }
     const lb = buildOne(block);
     if (lb.float) {
       if (float) lb.clear = true;
-      float = { side: lb.float, width: lb.x * (lb.float === 'left' ? 1 : 0) + lb.width + FLOAT_GAP * em, height: lb.height, offset: 0 };
+      // its caption (the text after it from the same box): at its width, under it
+      let height = lb.height;
+      for (let i = block.index + 1; i < content.blocks.length; i++) {
+        const b = content.blocks[i];
+        if (b.kind !== 'text' || !b.floatCaption || b.cell) break;
+        for (const r of b.runs) chars += r.text.length;
+        const cap = buildTextBlock(b, theme, lb.width, ctx);
+        const top = height + CAPTION_GAP * em;
+        cap.x += lb.x;
+        cap.floatPart = { top };
+        height = top + cap.height;
+        captions.set(b, cap);
+      }
+      if (height > lb.height) lb.floatHeight = height;
+      float = { side: lb.float, width: lb.x * (lb.float === 'left' ? 1 : 0) + lb.width + FLOAT_GAP * em, height, offset: 0 };
       if (lb.float === 'right') float.width = contentWidth - lb.x + FLOAT_GAP * em;
     }
     return lb;

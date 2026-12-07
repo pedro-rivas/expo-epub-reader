@@ -39,6 +39,10 @@ export interface MeasuredBlock {
   float?: boolean;
   /** Start below the float placed before (the block was not laid out beside it). */
   clear?: boolean;
+  /** A float with a caption: the picture and caption's height (`height` is the picture's). */
+  floatHeight?: number;
+  /** A floated picture's caption: placed `floatTop` below the float's top, beside the flow. */
+  floatTop?: number;
 }
 
 export interface MeasuredRow {
@@ -124,6 +128,8 @@ export class Paginator {
   /** Bottom of the last float in this column, and its bottom margin. */
   private floatBottom = 0;
   private floatMarginBottom = 0;
+  /** Top of the last float (its caption goes under it). */
+  private floatTop = 0;
 
   constructor(
     private readonly pageHeight: number,
@@ -200,6 +206,10 @@ export class Paginator {
       return;
     }
     this.header = null;
+    if (b.floatTop !== undefined) {
+      this.placeCaption(i, b, b.floatTop);
+      return;
+    }
     // (a float after another one that is still beside the text starts below it too)
     if (b.clear && this.floatBottom > this.y) {
       this.y = this.floatBottom;
@@ -290,8 +300,11 @@ export class Paginator {
    * new page if it doesn't fit. The column's `y` doesn't move.
    */
   private placeFloat(i: number, b: MeasuredBlock): void {
-    const next = this.blocks[i + 1];
-    const h = Math.min(b.height, this.pageHeight);
+    // (the block after a float and its caption is the first one beside it)
+    let n = i + 1;
+    while (this.blocks[n]?.floatTop !== undefined) n++;
+    const next = this.blocks[n];
+    const h = Math.min(b.floatHeight ?? b.height, this.pageHeight);
     const marginTop = next && !next.clear && !next.float ? next.marginTop : b.marginTop;
     let gap = this.y === 0 ? 0 : Math.max(this.prevMarginBottom, marginTop);
     if (this.y > 0 && this.y + gap + h > this.pageHeight) {
@@ -299,9 +312,19 @@ export class Paginator {
       gap = 0;
     }
     const top = this.y === 0 ? 0 : this.y + gap;
-    this.addSlice({ block: i, y: top, offsetY: 0, height: h, startChar: 0, endChar: 0 });
+    this.addSlice({ block: i, y: top, offsetY: 0, height: Math.min(b.height, this.pageHeight), startChar: 0, endChar: 0 });
+    this.floatTop = top;
     this.floatBottom = top + h;
     this.floatMarginBottom = b.marginBottom;
+  }
+
+  /** A floated picture's caption, under the picture (whole; cut at the page bottom). */
+  private placeCaption(i: number, b: MeasuredBlock, offset: number): void {
+    const lines = b.lines ?? [];
+    const top = this.floatTop + offset;
+    const height = Math.max(0, Math.min(b.height, this.pageHeight - top));
+    this.addSlice({ block: i, y: top, offsetY: 0, height, startChar: lines[0]?.start ?? 0, endChar: lines[lines.length - 1]?.end ?? 0 });
+    this.floatBottom = Math.max(this.floatBottom, top + height);
   }
 
   /**

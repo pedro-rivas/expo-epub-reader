@@ -1,4 +1,4 @@
-import { flowLayout } from '../flow';
+import { blocksInRange, flowLayout } from '../flow';
 import { paginate, pageForPosition, type MeasuredBlock, Paginator } from '../paginator';
 
 /** A text block of `n` lines, each `lh` px tall and 10 chars wide. */
@@ -141,6 +141,31 @@ describe('floats', () => {
       [2, 50],
       [3, 158], // below the float (50 + 100), after the float's bottom margin
     ]);
+  });
+
+  it('places a caption under its float, and moves both to a new page when they do not fit', () => {
+    const caption = (h: number, top: number): MeasuredBlock => ({ ...text(h / 20), floatTop: top });
+    const group = [float(100, { floatHeight: 150 }), caption(40, 110), text(3)];
+    const [page] = paginate([text(2), ...group], 500);
+    expect(page.slices.map((s) => [s.block, s.y, s.height])).toEqual([
+      [0, 0, 40],
+      [1, 40, 100], // the picture alone
+      [2, 150, 40], // its caption, under it
+      [3, 40, 60], // the text beside both, level with the picture
+    ]);
+    // 140 of 200 used: picture and caption (150) go to the next page together
+    const pages = paginate([text(7), ...group], 200);
+    expect(pages[1].slices.map((s) => [s.block, s.y])).toEqual([
+      [1, 0],
+      [2, 110],
+      [3, 0],
+    ]);
+    const f = flowLayout([text(2), ...group]);
+    expect(f.tops).toEqual([0, 40, 150, 40]);
+    expect(f.height).toBe(190);
+    // the caption is found in its range, though it comes before the paragraph in order
+    expect(blocksInRange(f, [text(2), ...group], 160, 170)).toEqual([2]);
+    expect(blocksInRange(f, [text(2), ...group], 50, 60)).toEqual([1, 3]);
   });
 
   it('starts a float that comes while another is beside the text below that one', () => {

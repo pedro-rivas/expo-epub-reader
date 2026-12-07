@@ -242,20 +242,33 @@ describe('book stylesheets', () => {
   const styles = new StyleResolver([parseStyleSheet(GUTENBERG)]);
   const convert = (body: string) => htmlToBlocks(wrap(body), { href: HREF, styles }).blocks as TextBlock[];
 
-  it('floats a picture, or a box holding just a picture, and not a box with text', () => {
+  it('floats a picture, a box holding just a picture, or one with a short caption after it', () => {
     const sheet = new StyleResolver([parseStyleSheet('.figleft { float: left } .figright { float: right; width: 30% } .box { float: left }')]);
+    const long = 'A long caption. '.repeat(30);
     const { blocks } = htmlToBlocks(
       wrap(
         `<div class="figleft" style="width: 75px;"><img alt="A" src="a.png"/></div><div>LICE was beginning</div>` +
           `<img class="figright" src="b.png" alt=""/><p>Text.</p>` +
-          `<div class="box"><img src="c.png" alt=""/><span>A caption</span></div>`,
+          `<div class="box"><img src="c.png" alt=""/><span class="caption">A caption</span></div><p>Beside it.</p>` +
+          `<div class="box"><span>Above</span><img src="d.png" alt=""/></div>` +
+          `<div class="box"><img src="e.png" alt=""/><p>${long}</p></div>`,
       ),
       { href: HREF, styles: sheet },
     );
     const images = blocks.filter((b): b is ImageBlock => b.kind === 'image');
     expect(images[0].float).toEqual({ side: 'left', width: { em: 75 / 16 } });
     expect(images[1].float).toEqual({ side: 'right', width: { pct: 30 } });
-    expect(images[2].float).toBeUndefined();
+    // a short caption after the picture goes with it
+    expect(images[2].float).toEqual({ side: 'left' });
+    const texts = blocks.filter((b): b is TextBlock => b.kind === 'text');
+    const caption = texts.find((t) => blockText(t) === 'A caption')!;
+    expect(caption.floatCaption).toBe(true);
+    expect(caption.index).toBe(images[2].index + 1);
+    expect(texts.find((t) => blockText(t) === 'Beside it.')!.floatCaption).toBeUndefined();
+    // text before the picture, or a long text, keeps the box in the flow
+    expect(images[3].float).toBeUndefined();
+    expect(images[4].float).toBeUndefined();
+    expect(texts.some((t) => t.floatCaption && blockText(t) !== 'A caption')).toBe(false);
   });
 
   it('makes a floated first letter a drop cap, from ::first-letter or a floated span', () => {

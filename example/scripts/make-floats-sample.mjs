@@ -5,7 +5,7 @@
  *   1. a drop cap from `::first-letter { float: left }` (the usual publisher CSS)
  *   2. a drop cap from a floated <span>, with an opening quote
  *   3. a picture floated right and one floated left, with text wrapping beside them
- *   4. a floated box with a caption, which stays an ordinary picture
+ *   4. a floated picture with a caption under it
  *
  * Run from the repo root: node example/scripts/make-floats-sample.mjs
  */
@@ -35,7 +35,8 @@ p.first::first-letter { float: left; font-size: 3.6em; line-height: 0.8; margin-
 span.dropcap { float: left; font-size: 3em; line-height: 0.85; }
 .right { float: right; width: 35%; margin-left: 1em; }
 .left { float: left; width: 30%; margin-right: 1em; }
-.figure { float: left; width: 40%; }
+.figure { float: left; width: 40%; margin-right: 1em; }
+p.caption { text-indent: 0; text-align: center; font-size: 85%; font-style: italic; }
 `;
 
 const lighthouse = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" width="120" height="200">
@@ -79,8 +80,8 @@ const ch2 = xhtml(
 <div class="left"><img src="boat.svg" alt="A sailing boat"/></div>
 <p>${prose[3]} ${prose[0]}</p>
 <p>${prose[1]}</p>
-<div class="figure"><img src="boat.svg" alt="The ferry"/><p>The ferry at its mooring (a captioned box is not floated)</p></div>
-<p>${prose[2]}</p>`,
+<div class="figure"><img src="boat.svg" alt="The ferry"/><p class="caption">The ferry at its mooring, with a caption under it</p></div>
+<p>${prose[2]} ${prose[3]}</p>`,
 );
 
 const nav = xhtml(

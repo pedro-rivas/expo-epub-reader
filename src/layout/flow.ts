@@ -10,14 +10,21 @@ export interface Flow {
   tops: number[];
   /** Total strip height. */
   height: number;
-  /** Floated blocks (they reach below the blocks after them). */
+  /** Floated blocks and their captions (they reach below the blocks after them). */
   floats?: number[];
+  /**
+   * Tops in block order for searching (floats and captions take the top of their group, so
+   * the list stays sorted); absent when there are no floats.
+   */
+  keys?: number[];
 }
 
 /** Stack blocks with the same collapsed-margin rule as the paginator. */
 export function flowLayout(blocks: MeasuredBlock[]): Flow {
   const tops: number[] = [];
+  const keys: number[] = [];
   const floats: number[] = [];
+  let groupTop = 0;
   let y = 0;
   let placed = false;
   let prevMarginBottom = 0;
@@ -28,7 +35,16 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
     if (b.row && !b.row.start) {
       // a table cell beside the first cell of its row
       tops.push(rowTop);
+      keys.push(rowTop);
       prevMarginBottom = b.marginBottom;
+      return;
+    }
+    if (b.floatTop !== undefined) {
+      // a floated picture's caption, under it
+      tops.push(groupTop + b.floatTop);
+      keys.push(groupTop);
+      floats.push(i);
+      floatBottom = Math.max(floatBottom, groupTop + b.floatTop + b.height);
       return;
     }
     if (b.clear && floatBottom > y) {
@@ -38,40 +54,49 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
     }
     if (b.float && !b.fullPage) {
       // level with the next block's top; the blocks after it don't move down
-      const next = blocks[i + 1];
+      let n = i + 1;
+      while (blocks[n]?.floatTop !== undefined) n++;
+      const next = blocks[n];
       const marginTop = next && !next.clear && !next.float ? next.marginTop : b.marginTop;
       const top = placed ? y + Math.max(prevMarginBottom, marginTop) : 0;
       tops.push(top);
+      keys.push(top);
       floats.push(i);
-      floatBottom = top + b.height;
+      groupTop = top;
+      floatBottom = top + (b.floatHeight ?? b.height);
       floatMarginBottom = b.marginBottom;
       return;
     }
     const gap = placed ? Math.max(prevMarginBottom, b.marginTop) : 0;
     const top = y + gap;
     tops.push(top);
+    keys.push(top);
     rowTop = top;
     y = top + b.height;
     prevMarginBottom = b.marginBottom;
     placed = true;
   });
   const flow: Flow = { tops, height: Math.max(y, floatBottom) };
-  if (floats.length) flow.floats = floats;
+  if (floats.length) {
+    flow.floats = floats;
+    flow.keys = keys;
+  }
   return flow;
 }
 
 /** Index of the last block whose top is <= y (binary search). */
 function blockAtY(flow: Flow, y: number): number {
+  const tops = flow.keys ?? flow.tops;
   let lo = 0;
-  let hi = flow.tops.length - 1;
+  let hi = tops.length - 1;
   if (hi < 0) return -1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (flow.tops[mid] <= y) lo = mid;
+    if (tops[mid] <= y) lo = mid;
     else hi = mid - 1;
   }
-  // table cells of a row share their top: start from the row's first cell
-  while (lo > 0 && flow.tops[lo - 1] === flow.tops[lo]) lo--;
+  // table cells of a row (and a float with what follows it) share their top: start from the first
+  while (lo > 0 && tops[lo - 1] === tops[lo]) lo--;
   return lo;
 }
 
@@ -88,6 +113,7 @@ export function positionAtY(flow: Flow, blocks: MeasuredBlock[], y: number): Pag
   for (; b < blocks.length; b++) {
     const block = blocks[b];
     const top = flow.tops[b];
+    if (block.floatTop !== undefined) continue; // a caption is no reading anchor
     if (block.lines && block.lines.length) {
       for (const line of block.lines) {
         if (top + line.top >= y - EPS) return { block: b, index: line.start };
@@ -126,7 +152,9 @@ export function tileCount(height: number, tileHeight: number): number {
 export function blocksInRange(flow: Flow, blocks: MeasuredBlock[], y0: number, y1: number): number[] {
   const out: number[] = [];
   let b = Math.max(0, blockAtY(flow, y0));
+  const floats = flow.floats ? new Set(flow.floats) : null;
   for (; b < blocks.length; b++) {
+    if (floats?.has(b)) continue; // (below)
     const top = flow.tops[b];
     if (top >= y1) break;
     if (top + blocks[b].height > y0) out.push(b);
