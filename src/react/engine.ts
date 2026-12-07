@@ -57,6 +57,11 @@ export interface EngineOptions {
    * text (they'd otherwise appear inline after their paragraph).
    */
   footnotePopups?: boolean;
+  /**
+   * Columns per page (default 1). With 2 each page is a two-page spread: the left and
+   * right halves each have the theme's margins. For the paginated flow only.
+   */
+  columns?: number;
 }
 
 /** What the pager draws for one page. */
@@ -245,7 +250,7 @@ export class ReaderEngine {
   }
 
   private computeKey(opts: EngineOptions): string {
-    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}|fn:${!!opts.footnotePopups}|pf:${!!opts.publisherFonts}`;
+    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}|fn:${!!opts.footnotePopups}|pf:${!!opts.publisherFonts}|cols:${opts.columns ?? 1}`;
   }
 
   get experiments(): ExperimentFlags {
@@ -583,6 +588,7 @@ export class ReaderEngine {
             hyphenate,
             images: this.images,
             experiments: this.flags,
+            columns: this.opts.columns,
           },
           {
             onStart: (l) => {

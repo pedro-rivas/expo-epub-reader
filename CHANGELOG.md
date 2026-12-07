@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Reading
+
+- **Two-page spreads:** `spread="auto"` shows two pages side by side, like an open book, when the reader is landscape and at least 800×500 (tablets, an unfolded iPhone Duo; not a phone turned sideways); `spread="always"` always does, and `spread="none"` (the default) keeps one page. Text runs from the left page to the right one, each with the theme's margins, and a page turn moves a whole spread. Rotating or folding re-lays out and keeps the reading position. Selection, highlights, links, search, read aloud and screen readers work on both pages. The scrolled flow stays one column. `spreadColumns()` tells an app what the reader will do for a size (e.g. to show a one/two-page toggle only where it applies).
+
 ### Rendering
 
 - **SVG images:** `<img src="….svg">` and inline `<svg>` drawings are drawn as vector images instead of an empty box. Pictures an SVG references are loaded from the book, and SVG text uses the system fonts. An `<svg>` that only frames an `<image>` (the usual cover page) still shows that image.

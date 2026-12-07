@@ -24,6 +24,7 @@ import {
   type TextSelection,
 } from './engine';
 import { ReadAloud, loadSpeech, type ReadAloudMark, type ReadAloudOptions, type ReadAloudState, type SpeechSynthesizer } from './readAloud';
+import { spreadColumns, type ReaderFlow, type ReaderSpread } from './spread';
 import type { HighlightPressHandler, Jump, ViewHandle, ViewProps, ViewRect } from './viewTypes';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
@@ -33,12 +34,21 @@ import { mergeTheme, type ReaderTheme } from '../layout/theme';
 import type { Hyphenator } from '../layout/typesetter';
 import { now, type MetricListener } from '../perf';
 
-export type ReaderFlow = 'paginated' | 'scrolled';
+export type { ReaderFlow, ReaderSpread } from './spread';
+export { AUTO_SPREAD_MIN, spreadColumns } from './spread';
 
 export interface EpubReaderProps {
   book: Book;
   /** 'paginated' (default): pages you swipe/tap through; 'scrolled': one continuous vertical column. */
   flow?: ReaderFlow;
+  /**
+   * Two-page spreads in the paginated flow: each page turn shows two pages side by side,
+   * like an open book (text runs from the left page to the right one; each has the
+   * theme's margins). 'none' (default): one page; 'auto': two pages when the reader is
+   * landscape and at least 800×500 (tablets, an unfolded phone; not a phone on its side);
+   * 'always': two pages. The scrolled flow always shows one column.
+   */
+  spread?: ReaderSpread;
   theme?: Partial<ReaderTheme>;
   /**
    * Apply the book's own stylesheets (default true): heading alignment, indents,
@@ -206,6 +216,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const publisherFonts = !!props.publisherFonts;
   const wordsPerMinute = props.wordsPerMinute;
   const flow: ReaderFlow = props.flow ?? 'paginated';
+  const spread: ReaderSpread = props.spread ?? 'none';
   const { fontScale } = useWindowDimensions();
   const scale = props.respectSystemFontScale ? fontScale || 1 : 1;
   const theme = useMemo(() => {
@@ -248,11 +259,15 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       wordsPerMinute,
       hyphenate,
       publisherFonts,
+      columns: spreadColumns(spread, flow, size.width, size.height),
     });
     engineBook.current = book;
   }
   const engine = engineRef.current;
   useEffect(() => () => engineRef.current?.dispose(), []);
+  // two-page spreads follow the requested flow (not the view still showing), so a flow
+  // switch re-lays out once and the switch below lands on the new layout
+  const columns = size ? spreadColumns(spread, flow, size.width, size.height) : 1;
 
   // ---- highlights (the app's, plus the sentence and word being read aloud) -----------
   const highlights = props.highlights;
@@ -324,6 +339,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       wordsPerMinute,
       hyphenate,
       publisherFonts,
+      columns,
     });
     if (!changed) {
       viewRef.current?.refresh(); // e.g. a new reading speed changes the time estimates
@@ -343,7 +359,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         if (t && token === restoreToken.current) go(t, true);
       })
       .catch(reportError);
-  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, wordsPerMinute, hyphenate, publisherFonts, go, reportError, select]);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, wordsPerMinute, hyphenate, publisherFonts, columns, go, reportError, select]);
 
   // ---- book-wide progress: count the book's text in the background ------------------
   useEffect(() => {

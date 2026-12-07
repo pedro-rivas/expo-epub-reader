@@ -14,8 +14,9 @@ EPUB parsing and a paginated reader for Expo / React Native, rendered with
   (line-level page splits, widows/orphans, keep-headings-with-next, full-page images).
 - **`react/`** – `<EpubReader>` with two reading modes: paginated (swipe / tap to
   turn pages) and continuous vertical scrolling across chapters (`flow="scrolled"`).
-  Switching modes keeps the exact reading position. Plus internal links, themes, CFI
-  locations, and `useEpub()`.
+  Switching modes keeps the exact reading position. On tablets (and an unfolded
+  iPhone Duo) the paginated mode can show two pages side by side (`spread`). Plus
+  internal links, themes, CFI locations, and `useEpub()`.
 
 ## Install
 
@@ -45,6 +46,7 @@ export function Reader({ uri }: { uri: string }) {
       ref={reader}
       book={book}
       flow={scrolled ? 'scrolled' : 'paginated'}       // switch any time; position is kept
+      spread="auto"                                    // two pages side by side on tablets in landscape
       theme={{ ...sepiaTheme, fontSize: 20 }}
       publisherStyles                                 // book CSS on (default); false = reader styles only
       initialLocation={savedCfi}                       // CFI, href#fragment or spine index
@@ -173,6 +175,23 @@ const [note, setNote] = useState<Footnote | null>(null); // { text, label, href,
 - **Hidden asides:** with `onFootnote`, `<aside epub:type="footnote">` notes (also endnote, rearnote and `role="doc-footnote"`) are left out of the text, as most reading apps do.
 - **Without `onFootnote`:** nothing changes, and note references are followed like any other link.
 - **Sample book:** the example app includes one with three note styles, `example/assets/samples/footnotes.epub`, built by `example/scripts/make-footnotes-sample.mjs`.
+
+### Two-page spreads
+
+In the paginated flow the reader can show two pages side by side, like an open book:
+
+```tsx
+<EpubReader book={book} spread="auto" />   // 'none' (default) · 'auto' · 'always'
+```
+
+- **`auto`:** two pages when the reader is landscape and at least 800×500 (`AUTO_SPREAD_MIN`). That covers tablets and an unfolded iPhone Duo, but not a phone turned sideways.
+- **Layout:** each page has the theme's margins, and text runs from the left page to the right one.
+- **Page turns:** a turn moves a whole spread, and `page` / `totalPagesInSection` count spreads.
+- **Chapter starts:** a chapter starts on a left page, and a chapter that ends on a left page leaves the right one blank.
+- **Size changes:** rotating, folding or resizing re-lays out the book and keeps the reading position.
+- **Scrolled flow:** always one column.
+
+To offer a one/two-page toggle only where it does something, ask `spreadColumns('auto', flow, width, height)` with the reader's size (from `onLayout`). Keep the reader inside the safe area on all sides. On the iPhone Duo the camera sits in a corner and iOS reports it as a side inset.
 
 ### Typography
 
