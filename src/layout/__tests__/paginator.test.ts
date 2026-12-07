@@ -1,3 +1,4 @@
+import { flowLayout } from '../flow';
 import { paginate, pageForPosition, type MeasuredBlock, Paginator } from '../paginator';
 
 /** A text block of `n` lines, each `lh` px tall and 10 chars wide. */
@@ -125,6 +126,51 @@ describe('paginate', () => {
 
   it('returns one empty page for an empty chapter', () => {
     expect(paginate([], 100)).toHaveLength(1);
+  });
+});
+
+describe('floats', () => {
+  const float = (h: number, extra: Partial<MeasuredBlock> = {}): MeasuredBlock => ({ kind: 'image', height: h, marginTop: 5, marginBottom: 8, float: true, ...extra });
+
+  it('places a float level with the next block without moving it down, and clears a picture below it', () => {
+    const blocks = [text(2, 20, { marginBottom: 10 }), float(100), text(2, 20, { marginTop: 4 }), { kind: 'image' as const, height: 50, marginTop: 6, marginBottom: 0, clear: true }];
+    const [page] = paginate(blocks, 500);
+    expect(page.slices.map((s) => [s.block, s.y])).toEqual([
+      [0, 0],
+      [1, 50], // level with the paragraph after it (40 + its collapsed gap of 10)
+      [2, 50],
+      [3, 158], // below the float (50 + 100), after the float's bottom margin
+    ]);
+  });
+
+  it('starts a float that comes while another is beside the text below that one', () => {
+    const blocks = [float(100), text(1), float(50, { clear: true }), text(1)];
+    const [page] = paginate(blocks, 500);
+    expect(page.slices.map((s) => [s.block, s.y])).toEqual([
+      [0, 0],
+      [1, 0],
+      [2, 108], // below the first float and its bottom margin
+      [3, 108],
+    ]);
+    expect(flowLayout(blocks).tops).toEqual([0, 0, 108, 108]);
+  });
+
+  it('moves a float that does not fit to a new page, with the text after it', () => {
+    const pages = paginate([text(8), float(100), text(2)], 200);
+    expect(pages).toHaveLength(2);
+    expect(pages[1].slices.map((s) => [s.block, s.y])).toEqual([
+      [1, 0],
+      [2, 0],
+    ]);
+  });
+
+  it('places floats the same way in the scrolled flow', () => {
+    const blocks = [text(2, 20, { marginBottom: 10 }), float(100), text(2, 20, { marginTop: 4 }), { kind: 'image' as const, height: 50, marginTop: 6, marginBottom: 0, clear: true }];
+    const f = flowLayout(blocks);
+    expect(f.tops).toEqual([0, 50, 50, 158]);
+    expect(f.floats).toEqual([1]);
+    // a float taller than what follows still ends the strip
+    expect(flowLayout([float(100), text(1)]).height).toBe(100);
   });
 });
 

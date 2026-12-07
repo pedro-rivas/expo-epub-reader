@@ -78,6 +78,11 @@ export interface TextBlock extends BlockBase {
   keepWithNext: boolean;
   /** The block is a table cell (laid out in a grid with the other cells of its table). */
   cell?: TableCell;
+  /**
+   * A drop cap: the block's first `dropCap` characters (a floated first letter, from
+   * `::first-letter { float: left }` or a floated `<span>`) are set large beside the lines.
+   */
+  dropCap?: number;
 }
 
 /** Where a table cell sits. Each cell is one text block; its table's cells are consecutive. */
@@ -123,6 +128,11 @@ export interface ImageBlock extends BlockBase {
    * relative links resolve against).
    */
   svg?: string;
+  /**
+   * A floated picture (CSS `float`): it sits at the left or right edge and the text that
+   * follows wraps beside it. `width` is the floated box's CSS width, if it has one.
+   */
+  float?: { side: 'left' | 'right'; width?: { pct: number } | { em: number } };
 }
 
 export interface RuleBlock extends BlockBase {
@@ -161,6 +171,33 @@ interface Ctx {
   inCell?: boolean;
   /** Inside a layout table read in order: its cells are plain blocks. */
   linear?: boolean;
+  /** Inside a floated box that holds just a picture: the picture floats. */
+  float?: ImageBlock['float'];
+  /** The block's `::first-letter` floats (a drop cap) until its first letter is added. */
+  firstLetter?: { style: Partial<RunStyle>; pending: boolean };
+}
+
+/** Tags that draw a picture. */
+const PICTURE_TAGS = new Set(['img', 'svg', 'image']);
+
+/** An `<img>`, or an element whose only content is one picture (no text). */
+function isPictureBox(el: Element, tag: string): boolean {
+  if (tag === 'img' || tag === 'image') return true;
+  if (el.textContent?.trim()) return false;
+  if (tag === 'svg') return true;
+  let pictures = 0;
+  const visit = (node: Element): void => {
+    const kids = node.childNodes;
+    for (let i = 0; i < kids.length && pictures < 2; i++) {
+      const k = kids[i];
+      if (k.nodeType !== ELEMENT_NODE) continue;
+      const name = localName(k as Element);
+      if (PICTURE_TAGS.has(name)) pictures++;
+      else visit(k as Element);
+    }
+  };
+  visit(el);
+  return pictures === 1;
 }
 
 export interface HtmlToBlocksOptions {
@@ -357,6 +394,20 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     }
     if (transform === 'capitalize') text = text.replace(/(^|\s)(\p{L})/gu, (_m, s: string, c: string) => s + c.toUpperCase());
     if (!text) return;
+    const letter = ctx.firstLetter;
+    if (letter?.pending && /\S/.test(text)) {
+      letter.pending = false;
+      // the first letter, with punctuation before it (an opening quote), is the drop cap
+      const m = curLen === 0 ? /^\s*[\p{P}\p{S}]*[\p{L}\p{N}]/u.exec(text) : null;
+      if (m) {
+        const n = m[0].length;
+        appendRun(block, { text: text.slice(0, n), style: mergeRun(ctx.run, letter.style), href: ctx.href, noteref: ctx.noteref, node, steps: paths.path(node), offsets: offsets.slice(0, n) });
+        block.dropCap = curLen;
+        if (n === text.length) return;
+        appendRun(block, { text: text.slice(n), style: ctx.run, href: ctx.href, noteref: ctx.noteref, node, steps: paths.path(node), offsets: offsets.slice(n) });
+        return;
+      }
+    }
     appendRun(block, { text, style: ctx.run, href: ctx.href, noteref: ctx.noteref, node, steps: paths.path(node), offsets });
   };
 
@@ -388,6 +439,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       anchors: [],
       fullPage: false,
     };
+    if (ctx.float) img.float = ctx.float;
     const id = el.getAttribute('id');
     if (id) pendingAnchors.push(id);
     pushBlock(img);
@@ -414,22 +466,26 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       if (css?.display === 'none') continue;
 
       // ---- images ------------------------------------------------------
+      // a floated picture, or a floated box holding just one (Gutenberg's `figleft`
+      // illustrations and pictured initials): the text after it wraps beside it
+      const floated = css?.float && !ctx.inCell && isPictureBox(el, tag) ? { side: css.float, ...(css.width ? { width: css.width } : {}) } : undefined;
       if (tag === 'img') {
         const src = el.getAttribute('src');
-        if (src) addImage(el, src, ctx);
+        if (src) addImage(el, src, floated ? { ...ctx, float: floated } : ctx);
         continue;
       }
       if (tag === 'image') {
         // SVG <image xlink:href="..."> (common for cover pages)
         const src = el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || el.getAttribute('xlink:href') || el.getAttribute('href');
-        if (src) addImage(el, src, ctx);
+        if (src) addImage(el, src, floated ? { ...ctx, float: floated } : ctx);
         continue;
       }
       if (tag === 'svg') {
         // a drawing (paths, shapes, text) becomes an SVG image; a wrapper around <image>
         // elements (cover pages) shows those images
-        if (svgHasDrawing(el)) addInlineSvg(el, ctx);
-        else walkSvg(el, ctx);
+        const svgCtx = floated ? { ...ctx, float: floated } : ctx;
+        if (svgHasDrawing(el)) addInlineSvg(el, svgCtx);
+        else walkSvg(el, svgCtx);
         continue;
       }
       if (tag === 'br') {
@@ -469,6 +525,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       let run = mergeRun(ctx.run, inlineDefaults(tag));
       if (css) run = mergeRun(run, css.run);
       const next: Ctx = { ...ctx, run };
+      if (floated) next.float = floated;
       if (isCell) next.inCell = true;
       if (tag === 'table' && !ctx.inCell) next.linear = true; // a layout table (data tables go to walkTable)
       if (tag === 'sup') next.sup = true;
@@ -486,6 +543,15 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
             cur.anchors.push({ id, index: curLen });
             registerAnchor(id, cur.index, curLen);
           } else pendingAnchors.push(id);
+        }
+        // a floated letter or two at the start of a paragraph is a drop cap
+        const capText = css?.float === 'left' && !ctx.inCell && (!cur || curLen === 0) ? (el.textContent ?? '').trim() : '';
+        if (capText && [...capText].length <= 3) {
+          if (next.firstLetter) next.firstLetter = undefined;
+          walk(el, next);
+          if (cur && curLen > 0) cur.dropCap = curLen;
+          if (ctx.firstLetter) ctx.firstLetter.pending = false;
+          continue;
         }
         walk(el, next);
         continue;
@@ -526,6 +592,12 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       }
       if (blockStyle.pageBreakBefore && blocks.length) pendingBreak = true;
       if (id) pendingAnchors.push(id);
+      // `::first-letter { float: left }`: a drop cap
+      const letterDecls = styles && !ctx.inCell ? styles.firstLetterFor(el) : '';
+      if (letterDecls) {
+        const letter = parseInlineStyle(readerDeclarations(letterDecls, tag, options.embeddedFonts), next.run.fontScale);
+        if (letter.float === 'left') next.firstLetter = { style: letter.run, pending: true };
+      }
 
       next.block = blockStyle;
       next.tag = ['div', 'section', 'article', 'aside', 'header', 'footer', 'main', 'body', 'html', 'td', 'th', 'tr', 'table', 'tbody', 'thead', 'tfoot', 'center', 'hgroup'].includes(tag)
@@ -583,6 +655,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       fullPage: false,
       svg: new XMLSerializer().serializeToString(svg),
     };
+    if (ctx.float) img.float = ctx.float;
     const id = svg.getAttribute('id');
     if (id) pendingAnchors.push(id);
     pushBlock(img);

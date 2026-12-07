@@ -242,6 +242,46 @@ describe('book stylesheets', () => {
   const styles = new StyleResolver([parseStyleSheet(GUTENBERG)]);
   const convert = (body: string) => htmlToBlocks(wrap(body), { href: HREF, styles }).blocks as TextBlock[];
 
+  it('floats a picture, or a box holding just a picture, and not a box with text', () => {
+    const sheet = new StyleResolver([parseStyleSheet('.figleft { float: left } .figright { float: right; width: 30% } .box { float: left }')]);
+    const { blocks } = htmlToBlocks(
+      wrap(
+        `<div class="figleft" style="width: 75px;"><img alt="A" src="a.png"/></div><div>LICE was beginning</div>` +
+          `<img class="figright" src="b.png" alt=""/><p>Text.</p>` +
+          `<div class="box"><img src="c.png" alt=""/><span>A caption</span></div>`,
+      ),
+      { href: HREF, styles: sheet },
+    );
+    const images = blocks.filter((b): b is ImageBlock => b.kind === 'image');
+    expect(images[0].float).toEqual({ side: 'left', width: { em: 75 / 16 } });
+    expect(images[1].float).toEqual({ side: 'right', width: { pct: 30 } });
+    expect(images[2].float).toBeUndefined();
+  });
+
+  it('makes a floated first letter a drop cap, from ::first-letter or a floated span', () => {
+    const sheet = new StyleResolver([
+      parseStyleSheet('p.first::first-letter { float: left; font-size: 3.2em; color: red } span.dropcap { float: left; font-size: 3em } p.big::first-letter { font-size: 2em }'),
+    ]);
+    const [a, b, c, d] = htmlToBlocks(
+      wrap(
+        `<p class="first">\u201cIt was <em>dark</em>.</p><p><span class="dropcap">T</span>he rest.</p>` +
+          `<p class="big">Not floated.</p><p class="first"><span>W</span>ithin a span.</p>`,
+      ),
+      { href: HREF, styles: sheet },
+    ).blocks as TextBlock[];
+    expect(blockText(a)).toBe('\u201cIt was dark.');
+    expect(a.dropCap).toBe(2); // the opening quote goes with the letter
+    expect(a.runs[0].text).toBe('\u201cI');
+    expect(a.runs[0].style.fontScale).toBeCloseTo(3.2);
+    expect(a.runs[0].style.color).toBeUndefined(); // the reader's colours stay
+    expect(a.runs[1].style.fontScale).toBe(1);
+    expect(b.dropCap).toBe(1);
+    expect(blockText(b)).toBe('The rest.');
+    expect(c.dropCap).toBeUndefined();
+    expect(d.dropCap).toBe(1);
+    expect(blockText(d)).toBe('Within a span.');
+  });
+
   it('applies heading and paragraph rules over the built-in defaults', () => {
     const [h, p, q] = convert(`<h2>CHAPTER I</h2><p>First.</p><p class="noindent">Second.</p>`);
     expect(h.align).toBe('center');

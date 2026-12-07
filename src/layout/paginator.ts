@@ -32,6 +32,13 @@ export interface MeasuredBlock {
   row?: MeasuredRow;
   /** Characters in the block (a cell slice ends at its last character). */
   chars?: number;
+  /**
+   * A floated picture: placed level with the top of the block after it, without moving
+   * the blocks down (they were laid out beside it).
+   */
+  float?: boolean;
+  /** Start below the float placed before (the block was not laid out beside it). */
+  clear?: boolean;
 }
 
 export interface MeasuredRow {
@@ -114,6 +121,9 @@ export class Paginator {
   private rowTop = 0;
   /** The current table's repeating header rows: their cells and height. */
   private header: { table: number; cells: number[]; height: number } | null = null;
+  /** Bottom of the last float in this column, and its bottom margin. */
+  private floatBottom = 0;
+  private floatMarginBottom = 0;
 
   constructor(
     private readonly pageHeight: number,
@@ -147,6 +157,7 @@ export class Paginator {
       this.column++;
       this.y = 0;
       this.prevMarginBottom = 0;
+      this.floatBottom = 0;
       return;
     }
     this.endPage();
@@ -161,6 +172,7 @@ export class Paginator {
     this.column = 0;
     this.y = 0;
     this.prevMarginBottom = 0;
+    this.floatBottom = 0;
   }
 
   /** Add a slice to the column being filled. */
@@ -188,6 +200,15 @@ export class Paginator {
       return;
     }
     this.header = null;
+    // (a float after another one that is still beside the text starts below it too)
+    if (b.clear && this.floatBottom > this.y) {
+      this.y = this.floatBottom;
+      this.prevMarginBottom = this.floatMarginBottom;
+    }
+    if (b.float && !b.fullPage) {
+      this.placeFloat(i, b);
+      return;
+    }
     if ((b.pageBreakBefore || b.fullPage) && this.y > 0) this.newPage();
 
     const gap = this.y === 0 ? 0 : Math.max(this.prevMarginBottom, b.marginTop);
@@ -262,6 +283,25 @@ export class Paginator {
       if (s < lines.length) this.newPage();
     }
     this.prevMarginBottom = b.marginBottom;
+  }
+
+  /**
+   * A float sits level with the top of the next block (which was laid out beside it), on a
+   * new page if it doesn't fit. The column's `y` doesn't move.
+   */
+  private placeFloat(i: number, b: MeasuredBlock): void {
+    const next = this.blocks[i + 1];
+    const h = Math.min(b.height, this.pageHeight);
+    const marginTop = next && !next.clear && !next.float ? next.marginTop : b.marginTop;
+    let gap = this.y === 0 ? 0 : Math.max(this.prevMarginBottom, marginTop);
+    if (this.y > 0 && this.y + gap + h > this.pageHeight) {
+      this.newPage();
+      gap = 0;
+    }
+    const top = this.y === 0 ? 0 : this.y + gap;
+    this.addSlice({ block: i, y: top, offsetY: 0, height: h, startChar: 0, endChar: 0 });
+    this.floatBottom = top + h;
+    this.floatMarginBottom = b.marginBottom;
   }
 
   /**

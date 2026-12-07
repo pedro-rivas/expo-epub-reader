@@ -150,6 +150,8 @@ export interface InlineCss {
   centered?: boolean;
   /** `width`: a percentage of the containing block, or a length in em. */
   width?: { pct: number } | { em: number };
+  /** `float: left | right`. */
+  float?: 'left' | 'right';
 }
 
 /**
@@ -277,6 +279,10 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
       }
       case 'display':
         out.display = lower;
+        break;
+      case 'float':
+        if (lower === 'left' || lower === 'right') out.float = lower;
+        else if (lower === 'none') out.float = undefined;
         break;
       case 'page-break-before':
       case 'break-before':

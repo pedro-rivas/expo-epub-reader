@@ -65,6 +65,12 @@ export interface LaidOutBlock {
    * whole row (`height` is the row height); the text sits `padTop` below its top.
    */
   cell?: CellBox;
+  /** A floated picture: the text after it wraps beside it (it doesn't push the text down). */
+  float?: 'left' | 'right';
+  /** The block starts below a float it would otherwise sit beside. */
+  clear?: boolean;
+  /** A drop cap: its letters' own paragraph, drawn at the block's left, `y` below its top. */
+  dropCap?: { paragraph: SkParagraph; y: number };
 }
 
 export interface CellBox {
@@ -89,6 +95,7 @@ const CELL_PAD_Y = 0.3;
 function disposeLaidOut(lb: LaidOutBlock): void {
   try {
     lb.paragraph?.dispose?.();
+    lb.dropCap?.paragraph.dispose?.();
     for (const m of lb.hyphenMarks ?? []) m.paragraph.dispose?.();
   } catch {
     // already released
@@ -577,96 +584,267 @@ function scaledStyle(style: SkTextStyle, scale: number): SkTextStyle {
 }
 
 /**
- * Lay out a text block. Text set larger than the body (headings, titles) whose longest word
- * doesn't fit the column is set again smaller, never below the body size, so a word like
- * "PUNISHMENT" in a 2.5em heading stays whole on a narrow screen instead of breaking mid-word.
+ * Text wrapping beside a float: the block's lines whose top is above `until` (px from the
+ * block's top) are shortened by `width` on `side`.
  */
-function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext, scale = 1, passes = FIT_PASSES): LaidOutBlock {
+export interface Wrap {
+  side: 'left' | 'right';
+  /** Width taken from the lines, from the content area's edge (the float and its gap). */
+  width: number;
+  until: number;
+}
+
+const OBJECT = '\ufffc';
+
+/** A text block's paragraph and how its positions map to the block's text. */
+interface Composed {
+  paragraph: SkParagraph;
+  paraText: string;
+  runStyles: SkTextStyle[];
+  textOffset: number;
+  /** Block index each inserted code unit (soft hyphen, float spacer) precedes, in order. */
+  inserted: number[];
+  /** Some soft hyphens were inserted. */
+  hyphenated: boolean;
+}
+
+/**
+ * Build a text block's paragraph. `spacers` are block positions where a placeholder
+ * `spacerWidth` wide is inserted (the lines beside a float start or end with one).
+ */
+function composeParagraph(
+  block: TextBlock,
+  theme: ReaderTheme,
+  ctx: TypesetContext,
+  scale: number,
+  hyphenate: Hyphenator | null,
+  spacers: number[] = [],
+  spacerWidth: number | number[] = 0,
+  hidden = 0,
+): Composed {
   const em = theme.fontSize;
-  const x = block.marginLeft * em;
-  // cells are laid out at their column width, however narrow; other blocks keep a floor
-  const w = Math.max(block.cell ? 1 : 40, width - x);
   const heading = block.headingLevel !== undefined;
   const lineHeight = block.lineHeight ?? (heading ? Math.max(1.2, theme.lineHeight - 0.2) : theme.lineHeight);
   const builder = builderFor(ctx, alignFor(block, theme));
-
   let textOffset = 0;
   const indentPx = block.indent * em;
   if (indentPx > 0.5) {
     builder.addPlaceholder(indentPx, 1, PlaceholderAlignment.Baseline, TextBaseline.Alphabetic, 0);
     textOffset = 1;
   }
-  // soft hyphens: only in the paragraph (the content model keeps the book's text), so
-  // positions are mapped between the two through `shyBlock` (block index each SHY precedes)
-  const hyphenate = ctx.hyphenate && !heading && block.tag !== 'pre' ? ctx.hyphenate : null;
-  const shyBlock: number[] = [];
+  // soft hyphens and spacers are only in the paragraph (the content model keeps the book's
+  // text), so positions are mapped between the two through `inserted`
+  const inserted: number[] = [];
+  let hyphenated = false;
   const runStyles: SkTextStyle[] = [];
-  let paraText = textOffset ? '￼' : '';
+  let paraText = textOffset ? OBJECT : '';
   let blockPos = 0;
+  let nextSpacer = 0;
+  const addSpacer = () => {
+    const width = typeof spacerWidth === 'number' ? spacerWidth : spacerWidth[nextSpacer];
+    builder.addPlaceholder(width, 1, PlaceholderAlignment.Baseline, TextBaseline.Alphabetic, 0);
+    inserted.push(spacers[nextSpacer++]);
+    paraText += OBJECT;
+  };
   for (const run of block.runs) {
     const style = scaledStyle(textStyleFor(run, theme, heading, lineHeight, ctx), scale);
     runStyles.push(style);
-    let text = run.text;
-    if (hyphenate) {
-      const h = safeHyphenate(hyphenate, run.text);
-      if (h !== run.text) {
-        let k = 0;
-        for (let i = 0; i < h.length; i++) {
-          if (h[i] === SHY && run.text[k] !== SHY) shyBlock.push(blockPos + k);
-          else k++;
-        }
-        text = h;
+    const text = hyphenate ? safeHyphenate(hyphenate, run.text) : run.text;
+    // emit the run in pieces: a spacer goes before the block char it precedes (after a soft
+    // hyphen inserted there, which ends the line before); a drop cap's letters (`hidden`)
+    // stay in the paragraph, invisible and without width (they are drawn apart)
+    let piece = '';
+    let pieceHidden = false;
+    const flush = () => {
+      if (!piece) return;
+      if (pieceHidden) {
+        builder.pushStyle({ ...style, fontSize: 0.01, color: Skia.Color('transparent'), shadows: undefined, decoration: TextDecoration.NoDecoration });
+        builder.addText(piece);
+        builder.pop();
+      } else if (run.style.smallCaps) addSmallCaps(builder, piece, style, theme);
+      else {
+        builder.pushStyle(style);
+        builder.addText(piece);
+        builder.pop();
       }
+      paraText += piece;
+      piece = '';
+    };
+    let k = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text !== run.text && text[i] === SHY && run.text[k] !== SHY) {
+        inserted.push(blockPos + k);
+        hyphenated = true;
+        piece += SHY;
+        continue;
+      }
+      if (nextSpacer < spacers.length && spacers[nextSpacer] <= blockPos + k) {
+        flush();
+        while (nextSpacer < spacers.length && spacers[nextSpacer] <= blockPos + k) addSpacer();
+      }
+      if (blockPos + k < hidden !== pieceHidden) {
+        flush();
+        pieceHidden = !pieceHidden;
+      }
+      piece += text[i];
+      k++;
     }
-    if (run.style.smallCaps) addSmallCaps(builder, text, style, theme);
-    else {
-      builder.pushStyle(style);
-      builder.addText(text);
-      builder.pop();
-    }
-    paraText += text;
+    flush();
     blockPos += run.text.length;
   }
+  while (nextSpacer < spacers.length) addSpacer();
   const paragraph = builder.build();
   if (ctx.reuseBuilders) builder.reset();
   ctx.paragraphs++;
+  return { paragraph, paraText, runStyles, textOffset, inserted, hyphenated };
+}
+
+/** The paragraph's first `n` lines each end with a spacer (laid out already). */
+function spacersEndLines(c: Composed, n: number): boolean {
+  const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(c.paraText) : (i: number) => i;
+  const metrics = c.paragraph.getLineMetrics();
+  for (let i = 0; i < n; i++) {
+    const m = metrics[i];
+    if (!m) return false;
+    const end = fromSkia(m.endExcludingWhitespaces ?? m.endIndex);
+    if (c.paraText[end - 1] !== OBJECT) return false;
+  }
+  return true;
+}
+
+/** Lines of a paragraph laid out at `w` (tops and block positions). */
+function lineBreaks(c: Composed): { top: number; start: number; end: number }[] {
+  const fromPara = paraMapper(c);
+  const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(c.paraText) : (i: number) => i;
+  return c.paragraph.getLineMetrics().map((m) => ({
+    top: m.baseline - m.ascent,
+    start: fromPara(fromSkia(m.startIndex)),
+    end: fromPara(fromSkia(m.endExcludingWhitespaces ?? m.endIndex)),
+  }));
+}
+
+function countBelow(arr: number[], v: number, inclusive: boolean): number {
+  let lo = 0;
+  let hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (inclusive ? arr[mid] <= v : arr[mid] < v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** UTF-16 paragraph index → block index. */
+function paraMapper(c: Composed): (p: number) => number {
+  // UTF-16 paragraph index of the i-th inserted unit = its block index + offset + units before it
+  const insertedPara = c.inserted.map((b, i) => b + c.textOffset + i);
+  return (p: number) => Math.max(0, p - c.textOffset - countBelow(insertedPara, p, false));
+}
+
+/**
+ * Lay out a text block. Text set larger than the body (headings, titles) whose longest word
+ * doesn't fit the column is set again smaller, never below the body size, so a word like
+ * "PUNISHMENT" in a 2.5em heading stays whole on a narrow screen instead of breaking mid-word.
+ * With a `wrap`, the lines beside a float are shortened (a spacer at their start or end).
+ */
+function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext, wrap?: Wrap, scale = 1, passes = FIT_PASSES): LaidOutBlock {
+  const em = theme.fontSize;
+  const x = block.marginLeft * em;
+  // cells are laid out at their column width, however narrow; other blocks keep a floor
+  const w = Math.max(block.cell ? 1 : 40, width - x);
+  const heading = block.headingLevel !== undefined;
+  const hyphenate = ctx.hyphenate && !heading && block.tag !== 'pre' ? ctx.hyphenate : null;
+  const indentPx = block.indent * em;
+
+  const length = block.runs.reduce((n, r) => n + r.text.length, 0);
+  const capLength = block.dropCap && !block.cell && !wrap && block.dropCap < length ? block.dropCap : 0;
+  let c = composeParagraph(block, theme, ctx, scale, hyphenate, [], 0, capLength);
   if (passes > 0 && !block.cell && block.tag !== 'pre') {
-    const largest = Math.max(...runStyles.map((st) => st.fontSize ?? em));
+    const largest = Math.max(...c.runStyles.map((st) => st.fontSize ?? em));
     const floor = em / largest; // the body size, as a factor of the current size
     if (floor < 0.99) {
       // the longest word, measured unbroken (once laid out at `w` Skia reports the pieces)
-      paragraph.layout(UNBOUNDED);
+      c.paragraph.layout(UNBOUNDED);
       // (that width leaves out a first-line indent, which may share the word's line)
-      const room = w - (textOffset ? indentPx : 0);
-      const longest = paragraph.getMinIntrinsicWidth();
+      const room = w - (c.textOffset ? indentPx : 0);
+      const longest = c.paragraph.getMinIntrinsicWidth();
       if (longest > room + 0.5 && room > 0) {
-        paragraph.dispose?.();
-        return buildTextBlock(block, theme, width, ctx, scale * Math.max(floor, (room / longest) * 0.98), passes - 1);
+        c.paragraph.dispose?.();
+        return buildTextBlock(block, theme, width, ctx, wrap, scale * Math.max(floor, (room / longest) * 0.98), passes - 1);
       }
     }
   }
+
+  // ---- drop cap: its letters set large at the left, their tops level with the first line's
+  // capitals; the lines beside them wrap like beside a float
+  let dropCap: LaidOutBlock['dropCap'];
+  if (capLength) {
+    const cap = composeDropCap(block, theme, ctx, scale, capLength);
+    c.paragraph.layout(w);
+    const first = c.paragraph.getLineMetrics()[0];
+    const capLine = cap.paragraph.getLineMetrics()[0];
+    if (first && capLine) {
+      const bodySize = c.runStyles[runAt(block, capLength)]?.fontSize ?? em;
+      const y = first.baseline - CAP_HEIGHT * bodySize - (capLine.baseline - CAP_HEIGHT * cap.size);
+      dropCap = { paragraph: cap.paragraph, y };
+      // (a line is beside it if it starts above its baseline: capitals don't descend)
+      wrap = { side: 'left', width: cap.width + DROP_CAP_GAP * em, until: y + capLine.baseline };
+    } else cap.paragraph.dispose?.();
+  }
+
+  // ---- wrap beside a float: find the lines beside it at the narrower width, then set the
+  // paragraph again at full width with a spacer starting (or ending) each of those lines
+  let spacerWidth = 0;
+  if (wrap && wrap.until > 0) {
+    // the float covers the content area's edge; a block indented past part of it needs less
+    spacerWidth = wrap.side === 'left' ? Math.max(0, wrap.width - x) : wrap.width;
+  }
+  let spacerWidths: number[] = [];
+  if (spacerWidth > 0.5 && w - spacerWidth > 2 * em) {
+    c.paragraph.layout(w - spacerWidth);
+    const lines = lineBreaks(c).filter((l) => l.top < wrap!.until - 0.5);
+    if (lines.length) {
+      const right = wrap!.side === 'right';
+      const at = lines.map((l) => (right ? l.end : l.start));
+      // (a line ending with a spacer is shaped apart from the word after it: a pixel more
+      // keeps a word that only just missed the narrow line from fitting after the spacer)
+      spacerWidths = lines.map(() => spacerWidth + (right ? 1 : 0));
+      const textWidths = c.paragraph.getLineMetrics().map((m) => m.width);
+      c.paragraph.dispose?.();
+      c = composeParagraph(block, theme, ctx, scale, hyphenate, at, spacerWidths, capLength);
+      if (right) {
+        c.paragraph.layout(w);
+        if (!spacersEndLines(c, lines.length)) {
+          // still off: each spacer fills the rest of its line (those lines aren't justified)
+          spacerWidths = lines.map((_, i) => Math.max(spacerWidth, w - (textWidths[i] ?? 0)));
+          c.paragraph.dispose?.();
+          c = composeParagraph(block, theme, ctx, scale, hyphenate, at, spacerWidths, capLength);
+        }
+      }
+    }
+  }
+  const { paragraph, paraText, runStyles, textOffset, inserted } = c;
   paragraph.layout(w);
 
   const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(paraText) : (i: number) => i;
-  // UTF-16 paragraph index of the i-th SHY = its block index + offset + SHYs before it
-  const shyPara = shyBlock.map((b, i) => b + textOffset + i);
-  const countBelow = (arr: number[], v: number, inclusive: boolean) => {
-    let lo = 0;
-    let hi = arr.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (inclusive ? arr[mid] <= v : arr[mid] < v) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  };
-  const toPara = (b: number) => b + textOffset + countBelow(shyBlock, b, true);
-  const fromPara = (p: number) => Math.max(0, p - textOffset - countBelow(shyPara, p, false));
+  const toPara = (b: number) => b + textOffset + countBelow(inserted, b, true);
+  const fromPara = paraMapper(c);
   const toBlockIndex = (i: number) => fromPara(fromSkia(i));
 
   const metrics = paragraph.getLineMetrics();
   const lines: MeasuredLine[] = [];
-  const lineSpans = metrics.map((m) => ({ top: m.baseline - m.ascent, bottom: m.baseline + m.descent, left: m.left, right: m.left + m.width }));
+  // a line's text extent leaves out its float spacer
+  const spacerAt = (i: number) => paraText[fromSkia(i)] === OBJECT && fromSkia(i) >= textOffset;
+  const lineSpans = metrics.map((m, li) => {
+    let left = m.left;
+    let right = m.left + m.width;
+    if (li < spacerWidths.length) {
+      const end = m.endExcludingWhitespaces ?? m.endIndex;
+      if (wrap!.side === 'left' && (spacerAt(m.startIndex) || (m.startIndex === 0 && textOffset && spacerAt(1)))) left += spacerWidths[li];
+      if (wrap!.side === 'right' && end > 0 && spacerAt(end - 1)) right -= spacerWidths[li];
+    }
+    return { top: m.baseline - m.ascent, bottom: m.baseline + m.descent, left, right };
+  });
   let prevBottom = 0;
   for (const m of metrics) {
     const bottom = Math.max(prevBottom, m.baseline + m.descent);
@@ -678,23 +856,59 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
     });
     prevBottom = bottom;
   }
-  const height = Math.max(paragraph.getHeight(), prevBottom);
+  // (a short paragraph is as tall as its drop cap)
+  const height = Math.max(paragraph.getHeight(), prevBottom, dropCap ? dropCap.y + dropCap.paragraph.getHeight() : 0);
   if (lines.length) lines[lines.length - 1].bottom = height;
 
   // lines broken at a soft hyphen: draw the hyphen when Skia doesn't
   let hyphenMarks: LaidOutBlock['hyphenMarks'];
-  if (shyBlock.length && !skiaDrawsSoftHyphens(ctx)) {
-    for (const m of metrics) {
-      const end = fromSkia(m.endExcludingWhitespaces ?? m.endIndex);
-      if (paraText[end - 1] !== SHY && paraText[end] !== SHY) continue;
+  if (c.hyphenated && !skiaDrawsSoftHyphens(ctx)) {
+    metrics.forEach((m, li) => {
+      let end = fromSkia(m.endExcludingWhitespaces ?? m.endIndex);
+      // (a line beside a right float ends with its spacer, after the hyphen)
+      if (li < spacerWidths.length && wrap!.side === 'right' && paraText[end - 1] === OBJECT) end--;
+      if (paraText[end - 1] !== SHY && paraText[end] !== SHY) return;
       const runIndex = runAt(block, fromPara(end - 1));
       const mark = hyphenParagraph(runStyles[runIndex] ?? runStyles[0], ctx);
       const markBaseline = mark.getLineMetrics()[0]?.baseline ?? 0;
-      (hyphenMarks ??= []).push({ x: m.left + m.width, y: m.baseline - markBaseline, paragraph: mark });
-    }
+      (hyphenMarks ??= []).push({ x: lineSpans[li].right, y: m.baseline - markBaseline, paragraph: mark });
+    });
   }
-  return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, toPara, fromPara, lines, lineSpans, hyphenMarks };
+  return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, toPara, fromPara, lines, lineSpans, hyphenMarks, dropCap };
 }
+
+/** Capital height as a share of the font size (for lining a drop cap up with the text). */
+const CAP_HEIGHT = 0.7;
+/** Space between a drop cap and the text beside it (em). */
+const DROP_CAP_GAP = 0.2;
+
+/** A drop cap's letters as their own paragraph (at their own size, tight line height). */
+function composeDropCap(block: TextBlock, theme: ReaderTheme, ctx: TypesetContext, scale: number, length: number): { paragraph: SkParagraph; width: number; size: number } {
+  const builder = Skia.ParagraphBuilder.Make({ textAlign: TextAlign.Left }, ...(ctx.fontProvider ? [ctx.fontProvider] : []));
+  const heading = block.headingLevel !== undefined;
+  let pos = 0;
+  let size = 0;
+  for (const run of block.runs) {
+    if (pos >= length) break;
+    const text = run.text.slice(0, length - pos).trimStart();
+    pos += run.text.length;
+    if (!text) continue;
+    const style = scaledStyle(textStyleFor(run, theme, heading, 1, ctx), scale);
+    size = Math.max(size, style.fontSize ?? theme.fontSize);
+    builder.pushStyle({ ...style, heightMultiplier: 1, halfLeading: false });
+    builder.addText(text);
+    builder.pop();
+  }
+  const paragraph = builder.build();
+  paragraph.layout(UNBOUNDED);
+  return { paragraph, width: paragraph.getMaxIntrinsicWidth(), size: size || theme.fontSize };
+}
+
+/** A float takes at most this share of the column, leaving at least MIN_WRAP_EMS for text. */
+const MAX_FLOAT_SHARE = 0.6;
+const MIN_WRAP_EMS = 8;
+/** Space between a float and the text beside it (em). */
+const FLOAT_GAP = 0.6;
 
 function buildImageBlock(block: ImageBlock, image: PageImage | null, width: number, pageHeight: number, theme: ReaderTheme): LaidOutBlock {
   const x = block.marginLeft * theme.fontSize;
@@ -705,6 +919,22 @@ function buildImageBlock(block: ImageBlock, image: PageImage | null, width: numb
     return { block, x, width: avail, height: h, image: null, imageWidth: avail, imageHeight: h, textOffset: 0, lines: [] };
   }
   const natural = pageImageSize(image);
+  if (block.float && !block.fullPage) {
+    // its box's CSS width (Gutenberg sizes the box, not the picture), else its own size
+    const fw = block.float.width;
+    let fwPx = fw ? ('pct' in fw ? (avail * fw.pct) / 100 : fw.em * theme.fontSize) : (block.width ?? natural.width);
+    let fh = block.height && !fw ? block.height : (natural.height * fwPx) / natural.width;
+    const capH = pageHeight * 0.92;
+    if (fh > capH) {
+      fwPx *= capH / fh;
+      fh = capH;
+    }
+    // only when there is room for text beside it; a wider one is an ordinary picture
+    if (fwPx <= avail * MAX_FLOAT_SHARE && avail - fwPx >= MIN_WRAP_EMS * theme.fontSize) {
+      const fx = block.float.side === 'left' ? x : x + avail - fwPx;
+      return { block, x: fx, width: fwPx, height: fh, image, imageWidth: fwPx, imageHeight: fh, textOffset: 0, lines: [], float: block.float.side };
+    }
+  }
   let w = block.width ?? natural.width;
   let h = block.height ?? (block.width ? (natural.height * block.width) / natural.width : natural.height);
   const maxH = block.fullPage ? pageHeight : pageHeight * 0.92;
@@ -809,6 +1039,8 @@ export class ChapterLayout {
       keepWithNext: b.block.kind === 'text' ? b.block.keepWithNext : false,
       pageBreakBefore: b.block.pageBreakBefore,
       fullPage: b.block.kind === 'image' ? b.block.fullPage : false,
+      float: b.float ? true : undefined,
+      clear: b.clear,
     };
   }
 
@@ -919,10 +1151,13 @@ export class ChapterLayout {
     }
     if (lb.paragraph) {
       canvas.save();
-      // clip vertically to the slice; generous horizontally for italic overhangs
-      canvas.clipRect(Skia.XYWHRect(0, top - 0.5, this.width, height + 1), 1, true);
+      // clip vertically to the slice; generous horizontally for italic overhangs (and above
+      // the block's first slice for a drop cap reaching over its first line)
+      const above = offsetY === 0 && lb.dropCap ? Math.max(0, -lb.dropCap.y) : 0;
+      canvas.clipRect(Skia.XYWHRect(0, top - 0.5 - above, this.width, height + 1 + above), 1, true);
       lb.paragraph.paint(canvas, left, top - offsetY);
       for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, left + m.x, top - offsetY + m.y);
+      if (lb.dropCap) lb.dropCap.paragraph.paint(canvas, left, top - offsetY + lb.dropCap.y);
       canvas.restore();
     } else if (lb.block.kind === 'image') {
       const paint = Skia.Paint();
@@ -970,9 +1205,14 @@ export class ChapterLayout {
     }
   }
 
-  /** The cell box contains x (page/strip coordinates); true for blocks that aren't cells. */
+  /**
+   * The cell box (or a float's box) contains x (page/strip coordinates); true for other
+   * blocks. A float overlaps the text beside it: a tap beside the picture is on the text.
+   */
   private inCellX(index: number, x: number): boolean {
-    const cell = this.blocks[index]?.cell;
+    const lb = this.blocks[index];
+    if (lb?.float) return x >= this.theme.margins.left + lb.x && x < this.theme.margins.left + lb.x + lb.width;
+    const cell = lb?.cell;
     if (!cell) return true;
     const left = this.theme.margins.left + cell.x;
     return x >= left && x < left + cell.width;
@@ -1369,7 +1609,40 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
 
   let chars = 0;
   const tables = new Map<number, Map<TextBlock, LaidOutBlock>>();
+  const em = theme.fontSize;
+  // the float the next blocks may sit beside: `offset` is where the next block's top would
+  // be, from the float's top (the float is aligned with the top of the block after it)
+  let float: { side: 'left' | 'right'; width: number; height: number; offset: number; prevMarginBottom?: number } | null = null;
   const build = (block: ChapterContent['blocks'][number]): LaidOutBlock => {
+    const lb = buildOne(block);
+    if (lb.float) {
+      if (float) lb.clear = true;
+      float = { side: lb.float, width: lb.x * (lb.float === 'left' ? 1 : 0) + lb.width + FLOAT_GAP * em, height: lb.height, offset: 0 };
+      if (lb.float === 'right') float.width = contentWidth - lb.x + FLOAT_GAP * em;
+    }
+    return lb;
+  };
+  const buildOne = (block: ChapterContent['blocks'][number]): LaidOutBlock => {
+    // text beside the current float wraps around it; anything else starts below it
+    let wrap: Wrap | undefined;
+    if (float) {
+      const top = float.prevMarginBottom === undefined ? 0 : float.offset + Math.max(float.prevMarginBottom, block.marginTop * em);
+      if (block.kind !== 'text' || block.cell || block.pageBreakBefore || top >= float.height) {
+        const clear = top < float.height;
+        float = null;
+        const lb = buildOne(block);
+        if (clear) lb.clear = true;
+        return lb;
+      }
+      wrap = { side: float.side, width: float.width, until: float.height - top };
+      const lb = buildText(block, wrap);
+      float.offset = top + lb.height;
+      float.prevMarginBottom = block.marginBottom * em;
+      return lb;
+    }
+    return buildText(block);
+  };
+  const buildText = (block: ChapterContent['blocks'][number], wrap?: Wrap): LaidOutBlock => {
     if (block.kind === 'text') {
       for (const r of block.runs) chars += r.text.length;
       if (block.cell) {
@@ -1382,7 +1655,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
         }
         return table.get(block)!;
       }
-      return buildTextBlock(block, theme, contentWidth, ctx);
+      return buildTextBlock(block, theme, contentWidth, ctx, wrap);
     }
     if (block.kind === 'image') return buildImageBlock(block, loaded.get(block) ?? null, contentWidth, contentHeight, theme);
     return { block, x: 0, width: contentWidth, height: theme.fontSize, textOffset: 0, lines: [] };
