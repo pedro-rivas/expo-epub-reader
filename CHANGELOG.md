@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Rendering
+
+- **SVG images:** `<img src="….svg">` and inline `<svg>` drawings are drawn as vector images instead of an empty box. Pictures an SVG references are loaded from the book, and SVG text uses the system fonts. An `<svg>` that only frames an `<image>` (the usual cover page) still shows that image.
+- Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
+
 ## 0.4.0 — 2026-12-06
 
 ### Reading

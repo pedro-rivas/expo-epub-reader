@@ -12,7 +12,6 @@ import {
   TextBaseline,
   TextDecoration,
   type SkCanvas,
-  type SkImage,
   type SkParagraph,
   type SkParagraphBuilder,
   type SkRect,
@@ -23,7 +22,7 @@ import {
 import { DEFAULT_EXPERIMENTS, type ExperimentFlags } from '../experiments';
 import { now } from '../perf';
 import { blocksInRange, flowLayout, positionAtY, yForPosition, type Flow } from './flow';
-import type { ImageCache } from './images';
+import { drawPageImage, pageImageSize, type ImageCache, type PageImage } from './images';
 import { Paginator, paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition } from './paginator';
 import type { ReaderTheme } from './theme';
 import {
@@ -55,7 +54,7 @@ export interface LaidOutBlock {
   fromPara?: (paragraphIndex: number) => number;
   /** Hyphens to draw at the end of lines broken at a soft hyphen (paragraph coordinates). */
   hyphenMarks?: { x: number; y: number; paragraph: SkParagraph }[];
-  image?: SkImage | null;
+  image?: PageImage | null;
   imageWidth?: number;
   imageHeight?: number;
   lines: MeasuredLine[];
@@ -497,7 +496,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, toPara, fromPara, lines, lineSpans, hyphenMarks };
 }
 
-function buildImageBlock(block: ImageBlock, image: SkImage | null, width: number, pageHeight: number, theme: ReaderTheme): LaidOutBlock {
+function buildImageBlock(block: ImageBlock, image: PageImage | null, width: number, pageHeight: number, theme: ReaderTheme): LaidOutBlock {
   const x = block.marginLeft * theme.fontSize;
   const avail = Math.max(40, width - x);
   if (!image) {
@@ -505,17 +504,18 @@ function buildImageBlock(block: ImageBlock, image: SkImage | null, width: number
     const h = theme.fontSize * 3;
     return { block, x, width: avail, height: h, image: null, imageWidth: avail, imageHeight: h, textOffset: 0, lines: [] };
   }
-  let w = block.width ?? image.width();
-  let h = block.height ?? (block.width ? (image.height() * block.width) / image.width() : image.height());
+  const natural = pageImageSize(image);
+  let w = block.width ?? natural.width;
+  let h = block.height ?? (block.width ? (natural.height * block.width) / natural.width : natural.height);
   const maxH = block.fullPage ? pageHeight : pageHeight * 0.92;
   const scale = Math.min(1, avail / w, maxH / h);
   // small inline-ish images (e.g. ornaments) keep their size; big ones fit the column
   w *= scale;
   h *= scale;
   if (block.fullPage) {
-    const fit = Math.min(avail / image.width(), pageHeight / image.height());
-    w = image.width() * fit;
-    h = image.height() * fit;
+    const fit = Math.min(avail / natural.width, pageHeight / natural.height);
+    w = natural.width * fit;
+    h = natural.height * fit;
   }
   return { block, x: x + (avail - w) / 2, width: w, height: h, image, imageWidth: w, imageHeight: h, textOffset: 0, lines: [] };
 }
@@ -694,12 +694,7 @@ export class ChapterLayout {
     } else if (lb.block.kind === 'image') {
       const paint = Skia.Paint();
       if (lb.image) {
-        canvas.drawImageRect(
-          lb.image,
-          Skia.XYWHRect(0, 0, lb.image.width(), lb.image.height()),
-          Skia.XYWHRect(left, top, lb.imageWidth!, Math.min(lb.imageHeight!, height)),
-          paint,
-        );
+        drawPageImage(canvas, lb.image, left, top, lb.imageWidth!, lb.imageHeight!, height);
       } else {
         paint.setColor(Skia.Color(this.theme.mutedColor));
         paint.setStyle(1); // stroke
@@ -1077,9 +1072,11 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   const contentHeight = height - theme.margins.top - theme.margins.bottom;
 
   const t0 = now();
-  const imagePaths = content.blocks.filter((b): b is ImageBlock => b.kind === 'image').map((b) => b.src);
-  const loaded = new Map<string, SkImage | null>();
-  await Promise.all(imagePaths.map(async (p) => loaded.set(p, await images.load(p))));
+  const imageBlocks = content.blocks.filter((b): b is ImageBlock => b.kind === 'image');
+  const loaded = new Map<ImageBlock, PageImage | null>();
+  await Promise.all(
+    imageBlocks.map(async (b) => loaded.set(b, await (b.svg ? images.loadInlineSvg(b.svg, b.src) : images.load(b.src)))),
+  );
   const t1 = now();
 
   let chars = 0;
@@ -1088,7 +1085,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
       for (const r of block.runs) chars += r.text.length;
       return buildTextBlock(block, theme, contentWidth, ctx);
     }
-    if (block.kind === 'image') return buildImageBlock(block, loaded.get(block.src) ?? null, contentWidth, contentHeight, theme);
+    if (block.kind === 'image') return buildImageBlock(block, loaded.get(block) ?? null, contentWidth, contentHeight, theme);
     return { block, x: 0, width: contentWidth, height: theme.fontSize, textOffset: 0, lines: [] };
   };
 
@@ -1101,7 +1098,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
       imagesMs: t1 - t0,
       typesetMs: t2 - t1,
       paginateMs: t3 - t2,
-      images: imagePaths.length,
+      images: imageBlocks.length,
       paragraphs: blocks.filter((b) => b.paragraph).length,
       chars,
       pages: layout.pageCount,
@@ -1146,7 +1143,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
     imagesMs: t1 - t0,
     typesetMs,
     paginateMs,
-    images: imagePaths.length,
+    images: imageBlocks.length,
     paragraphs: layout.blocks.filter((b) => b.paragraph).length,
     chars,
     pages: layout.pageCount,

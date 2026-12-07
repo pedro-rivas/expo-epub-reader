@@ -1,7 +1,8 @@
 import { EpubCFI } from '../../core/epubcfi';
 import { parseXml } from '../../core/utils/xml';
 import { StyleResolver, parseStyleSheet, readerDeclarations } from '../css';
-import { blockText, cfiAt, htmlToBlocks, locateDomPosition, type TextBlock } from '../htmlToBlocks';
+import { blockText, cfiAt, htmlToBlocks, locateDomPosition, type ImageBlock, type TextBlock } from '../htmlToBlocks';
+import { deserializeContent, serializeContent } from '../serialize';
 import { parseInlineStyle } from '../styles';
 
 const wrap = (body: string) =>
@@ -212,5 +213,28 @@ describe('book stylesheets', () => {
   it('filters reader-controlled declarations', () => {
     expect(readerDeclarations('color: red; text-align: justify; font-weight: bold', 'p')).toBe('font-weight: bold');
     expect(readerDeclarations('margin-left: 10%; font-size: 12px; font-size: 1.1em', 'body')).toBe('font-size: 1.1em');
+  });
+
+  it('keeps inline SVG drawings as SVG images, and SVG picture frames as their images', () => {
+    const content = htmlToBlocks(
+      wrap(`<p>Before.</p>
+        <svg xmlns="http://www.w3.org/2000/svg" id="fig1" viewBox="0 0 100 50"><title>A red box</title><rect width="100" height="50" fill="red"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 350 500"><image width="350" height="500" xlink:href="../Images/cover.jpg"/></svg>
+        <p>After.</p>`),
+      { href: HREF },
+    );
+    const images = content.blocks.filter((b): b is ImageBlock => b.kind === 'image');
+    expect(images).toHaveLength(2);
+    const [drawing, frame] = images;
+    expect(drawing.svg).toMatch(/^<svg[^>]*viewBox="0 0 100 50"/);
+    expect(drawing.svg).toContain('<rect width="100" height="50" fill="red"/>');
+    expect(drawing).toMatchObject({ src: HREF, alt: 'A red box' });
+    expect(content.anchors.get('fig1')).toBeDefined();
+    expect(frame.svg).toBeUndefined();
+    expect(frame.src).toBe('OEBPS/Images/cover.jpg');
+
+    // the markup survives the content cache
+    const restored = deserializeContent(serializeContent(content))!;
+    expect((restored.blocks[drawing.index] as ImageBlock).svg).toBe(drawing.svg);
   });
 });
