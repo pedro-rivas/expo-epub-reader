@@ -18,7 +18,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       CI: 'true'
     steps:
@@ -69,14 +69,23 @@ jobs:
         if: steps.npm.outputs.published != 'true'
         run: npm publish --access public --tag "${{ steps.npm.outputs.dist-tag }}"
 
+      # npm processes a new version for a few minutes before serving it
+      - name: Wait for npm to serve the new version
+        if: steps.npm.outputs.published != 'true'
+        timeout-minutes: 20
+        run: |
+          VERSION="${{ steps.npm.outputs.version }}"
+          until npm view "expo-epub-reader@$VERSION" version --prefer-online > /dev/null 2>&1; do
+            echo "expo-epub-reader@$VERSION is not available yet"
+            sleep 20
+          done
+          echo "expo-epub-reader@$VERSION is available"
+
       - name: Parse a book with the published package
         if: steps.npm.outputs.published != 'true'
         run: |
           mkdir -p /tmp/smoke && cd /tmp/smoke && npm init -y > /dev/null
-          for i in 1 2 3 4 5 6; do
-            npm install --legacy-peer-deps --no-audit --no-fund "expo-epub-reader@${{ steps.npm.outputs.version }}" && break
-            sleep 10 # the registry can take a moment to serve a new version
-          done
+          npm install --legacy-peer-deps --no-audit --no-fund "expo-epub-reader@${{ steps.npm.outputs.version }}"
           node -e "require('expo-epub-reader/core').Book.open(require('fs').readFileSync('$GITHUB_WORKSPACE/example/assets/books/alice-illustrated.epub')).then((b) => console.log('installed and parsed:', b.metadata.title))"
 
       - name: Create the GitHub release
