@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-07
 
 ### Rendering
 
@@ -13,6 +13,12 @@
 ### Example app
 
 - A "Box Samples" book (`example/scripts/make-boxes-sample.mjs`): notes, code blocks, rounded, double and dotted borders, nested boxes and a long sidebar with a picture in it.
+
+### Upgrading from 0.7.x
+
+- Nothing to change in your app. Books look different where their CSS has borders or background colours on block elements: those are now drawn as boxes, with their padding inside (before, the text showed without them). An element's padding and margin are now added together when it has both (before, the last one declared won).
+- The content types gain optional fields for apps that read blocks directly: `ChapterContent.boxes`, and `boxes`, `marginRight`, `insetTop` and `insetBottom` on blocks.
+- Chapters cached by 0.7.x are parsed again once, on first open.
 
 ## 0.7.1 — 2026-12-07
 
