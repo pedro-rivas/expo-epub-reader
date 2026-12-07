@@ -17,6 +17,10 @@
   - Cells work like other text: search, selection, highlights, links, footnotes, read aloud and screen readers, in both flows.
 - Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
 
+### Fixes
+
+- **Oversized headings:** a heading or other large text whose longest word is wider than the page (a title like "PUNISHMENT" at 2.5em on a phone) is set smaller until the word fits, instead of breaking mid-word. It never goes below the body text size, and text that already fits keeps its size.
+
 ## 0.4.0 — 2026-12-06
 
 ### Reading

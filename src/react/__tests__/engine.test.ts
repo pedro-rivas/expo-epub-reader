@@ -454,6 +454,35 @@ async function longBook(): Promise<Book> {
     expect(top(caption)).toBeGreaterThanOrEqual(top(lastOfFirst) + lastOfFirst.height);
   });
 
+  it('shrinks a heading whose longest word is wider than the column, but not below the body size', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(
+      chapterXhtml(
+        'Fit',
+        '<h1>Short</h1><h1>CRIME AND PUNISHMENT</h1><p style="font-size: 3em">Wonderland</p><p>Pneumonoultramicroscopicsilicovolcanoconiosis</p>',
+      ),
+    );
+    const fit = await Book.open(zipSync(files));
+    const width = 180;
+    const e = new ReaderEngine(fit, { theme: lightTheme, width, height: 1000, fontProvider: provider, experiments: { layoutMode: 'sync' } });
+    e.store = memoryContentStore();
+    engines.push(e);
+    const layout = await e.layout(0);
+    const texts = layout.blocks.filter((b) => b.block.kind === 'text' && b.paragraph);
+    const find = (t: string) => texts.find((b) => blockText(b.block as TextBlock).includes(t))!;
+    const lineText = (b: (typeof texts)[0]) => b.lines.map((l) => blockText(b.block as TextBlock).slice(l.start, l.end).trim());
+    // a heading that fits keeps its size; one that doesn't is set smaller, with whole words
+    const short = find('Short');
+    const big = find('PUNISHMENT');
+    expect(lineText(big)).toContain('PUNISHMENT');
+    expect(big.lines[0].bottom).toBeLessThan(short.lines[0].bottom);
+    // large text that isn't a heading too
+    expect(lineText(find('Wonderland'))).toEqual(['Wonderland']);
+    // body text is never shrunk: a word longer than the column still breaks
+    const body = find('Pneumono');
+    expect(body.lines.length).toBeGreaterThan(1);
+  });
+
   it('selects the word under a point and places handles around it', async () => {
     const e = make();
     const hits: SearchHit[] = [];

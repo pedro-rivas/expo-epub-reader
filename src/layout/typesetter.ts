@@ -565,7 +565,23 @@ function skiaDrawsSoftHyphens(ctx: TypesetContext): boolean {
   return shyRendered;
 }
 
-function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext): LaidOutBlock {
+/** Passes for fitting large text whose longest word is wider than the column. */
+const FIT_PASSES = 3;
+const UNBOUNDED = 1e6;
+
+function scaledStyle(style: SkTextStyle, scale: number): SkTextStyle {
+  if (scale === 1) return style;
+  const out: SkTextStyle = { ...style, fontSize: (style.fontSize ?? 0) * scale };
+  if (style.shadows) out.shadows = style.shadows.map((sh) => ({ ...sh, offset: sh.offset && Skia.Point(sh.offset.x * scale, sh.offset.y * scale) }));
+  return out;
+}
+
+/**
+ * Lay out a text block. Text set larger than the body (headings, titles) whose longest word
+ * doesn't fit the column is set again smaller, never below the body size, so a word like
+ * "PUNISHMENT" in a 2.5em heading stays whole on a narrow screen instead of breaking mid-word.
+ */
+function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext, scale = 1, passes = FIT_PASSES): LaidOutBlock {
   const em = theme.fontSize;
   const x = block.marginLeft * em;
   // cells are laid out at their column width, however narrow; other blocks keep a floor
@@ -588,7 +604,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   let paraText = textOffset ? '￼' : '';
   let blockPos = 0;
   for (const run of block.runs) {
-    const style = textStyleFor(run, theme, heading, lineHeight, ctx);
+    const style = scaledStyle(textStyleFor(run, theme, heading, lineHeight, ctx), scale);
     runStyles.push(style);
     let text = run.text;
     if (hyphenate) {
@@ -614,6 +630,21 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   const paragraph = builder.build();
   if (ctx.reuseBuilders) builder.reset();
   ctx.paragraphs++;
+  if (passes > 0 && !block.cell && block.tag !== 'pre') {
+    const largest = Math.max(...runStyles.map((st) => st.fontSize ?? em));
+    const floor = em / largest; // the body size, as a factor of the current size
+    if (floor < 0.99) {
+      // the longest word, measured unbroken (once laid out at `w` Skia reports the pieces)
+      paragraph.layout(UNBOUNDED);
+      // (that width leaves out a first-line indent, which may share the word's line)
+      const room = w - (textOffset ? indentPx : 0);
+      const longest = paragraph.getMinIntrinsicWidth();
+      if (longest > room + 0.5 && room > 0) {
+        paragraph.dispose?.();
+        return buildTextBlock(block, theme, width, ctx, scale * Math.max(floor, (room / longest) * 0.98), passes - 1);
+      }
+    }
+  }
   paragraph.layout(w);
 
   const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(paraText) : (i: number) => i;
