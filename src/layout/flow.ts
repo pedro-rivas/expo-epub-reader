@@ -10,14 +10,20 @@ export interface Flow {
   tops: number[];
   /** Total strip height. */
   height: number;
+  /** Floated blocks (they reach below the blocks after them). */
+  floats?: number[];
 }
 
 /** Stack blocks with the same collapsed-margin rule as the paginator. */
 export function flowLayout(blocks: MeasuredBlock[]): Flow {
   const tops: number[] = [];
+  const floats: number[] = [];
   let y = 0;
+  let placed = false;
   let prevMarginBottom = 0;
   let rowTop = 0;
+  let floatBottom = 0;
+  let floatMarginBottom = 0;
   blocks.forEach((b, i) => {
     if (b.row && !b.row.start) {
       // a table cell beside the first cell of its row
@@ -25,14 +31,33 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
       prevMarginBottom = b.marginBottom;
       return;
     }
-    const gap = i === 0 ? 0 : Math.max(prevMarginBottom, b.marginTop);
+    if (b.clear && floatBottom > y) {
+      y = floatBottom;
+      prevMarginBottom = floatMarginBottom;
+      placed = true;
+    }
+    if (b.float && !b.fullPage) {
+      // level with the next block's top; the blocks after it don't move down
+      const next = blocks[i + 1];
+      const marginTop = next && !next.clear && !next.float ? next.marginTop : b.marginTop;
+      const top = placed ? y + Math.max(prevMarginBottom, marginTop) : 0;
+      tops.push(top);
+      floats.push(i);
+      floatBottom = top + b.height;
+      floatMarginBottom = b.marginBottom;
+      return;
+    }
+    const gap = placed ? Math.max(prevMarginBottom, b.marginTop) : 0;
     const top = y + gap;
     tops.push(top);
     rowTop = top;
     y = top + b.height;
     prevMarginBottom = b.marginBottom;
+    placed = true;
   });
-  return { tops, height: y };
+  const flow: Flow = { tops, height: Math.max(y, floatBottom) };
+  if (floats.length) flow.floats = floats;
+  return flow;
 }
 
 /** Index of the last block whose top is <= y (binary search). */
@@ -106,5 +131,10 @@ export function blocksInRange(flow: Flow, blocks: MeasuredBlock[], y0: number, y
     if (top >= y1) break;
     if (top + blocks[b].height > y0) out.push(b);
   }
-  return out;
+  // a float that starts above reaches down beside the blocks after it
+  for (const f of flow.floats ?? []) {
+    const top = flow.tops[f];
+    if (top < y1 && top + blocks[f].height > y0 && !out.includes(f)) out.push(f);
+  }
+  return out.length > 1 && flow.floats ? out.sort((a, c) => a - c) : out;
 }

@@ -7,7 +7,8 @@
  * Supported selectors: type, `*`, `.class`, `#id`, `[attr]`, `[attr=v]`, `[attr~=v]`,
  * `[attr|=v]`, `[attr^=v]`, `[attr$=v]`, `[attr*=v]`, compounds, the descendant, child
  * (`>`), adjacent (`+`) and sibling (`~`) combinators, `:first-child`, `:last-child`,
- * `:link`/`:visited` (as `a[href]`), `:root`. A rule with anything else (pseudo-elements,
+ * `:link`/`:visited` (as `a[href]`), `:root`, and `::first-letter` (matched apart, for drop
+ * caps: `firstLetterFor`). A rule with anything else (other pseudo-elements,
  * `:hover`, `:not(...)`, …) is skipped: only that rule, not the stylesheet.
  *
  * At-rules: `@media` blocks apply when the query mentions `screen`/`all` or is empty
@@ -36,6 +37,8 @@ type Combinator = ' ' | '>' | '+' | '~';
 interface Selector {
   parts: { compound: Compound; combinator?: Combinator }[];
   specificity: number;
+  /** `::first-letter`: the rule styles the subject's first letter (drop caps). */
+  firstLetter?: boolean;
 }
 
 export interface CssRule {
@@ -155,11 +158,13 @@ export function parseSelector(text: string): Selector | null {
   let ids = 0;
   let classes = 0;
   let tags = 0;
+  let firstLetter = false;
   TOKEN.lastIndex = 0;
   while (TOKEN.lastIndex < s.length) {
     const start = TOKEN.lastIndex;
     const m = TOKEN.exec(s);
     if (!m || m.index !== start) return null;
+    if (firstLetter) return null; // ::first-letter ends the selector
     // no named groups: keep the regex portable to every JS engine
     const g = { ws: m[1], tag: m[2], id: m[3], cls: m[4], an: m[5], op: m[6], v1: m[7], v2: m[8], v3: m[9], pseudo: m[10], args: m[11] };
     if (g.ws !== undefined) {
@@ -187,14 +192,19 @@ export function parseSelector(text: string): Selector | null {
       cur.attrs.push({ name: g.an.toLowerCase(), op: (g.op ?? '') as AttrOp, value: g.v1 ?? g.v2 ?? g.v3 ?? '' });
       classes++;
     } else if (g.pseudo !== undefined) {
-      if (m[0].startsWith('::')) return null; // pseudo-elements: not rendered
       const p = g.pseudo.toLowerCase();
+      if (p === 'first-letter' && !g.args) {
+        firstLetter = true; // (also the old single-colon form)
+        tags++;
+        continue;
+      }
+      if (m[0].startsWith('::')) return null; // other pseudo-elements: not rendered
       if (g.args) return null; // :not(), :nth-child(), :lang() …
       if (p === 'first-child') cur.firstChild = true;
       else if (p === 'last-child') cur.lastChild = true;
       else if (p === 'root') cur.root = true;
       else if (p === 'link' || p === 'visited' || p === 'any-link') cur.attrs.push({ name: 'href', op: '', value: '' });
-      else return null; // :hover, :first-letter, :before …: dynamic or pseudo-element
+      else return null; // :hover, :before …: dynamic or pseudo-element
       classes++;
     }
   }
@@ -205,7 +215,9 @@ export function parseSelector(text: string): Selector | null {
   for (let i = compounds.length - 1; i >= 0; i--) {
     parts.push({ compound: compounds[i].compound, combinator: i > 0 ? compounds[i - 1].combinator : undefined });
   }
-  return { parts, specificity: ids * 10000 + classes * 100 + tags };
+  const selector: Selector = { parts, specificity: ids * 10000 + classes * 100 + tags };
+  if (firstLetter) selector.firstLetter = true;
+  return selector;
 }
 
 /** Split a selector list on top-level commas. */
@@ -368,9 +380,12 @@ export class StyleResolver {
   readonly size: number;
   /** Memo for consumers: most elements share the same declarations (e.g. every <p>). */
   readonly memo = new Map<string, unknown>();
+  /** `::first-letter` rules, matched separately (`firstLetterFor`). */
+  private letters: StyleResolver | null = null;
 
   constructor(sheets: StyleSheet[]) {
     let size = 0;
+    const letterRules: CssRule[] = [];
     const add = (map: Map<string, CssRule[]>, key: string, r: CssRule) => {
       const list = map.get(key);
       if (list) list.push(r);
@@ -379,6 +394,10 @@ export class StyleResolver {
     for (const sheet of sheets) {
       for (const r of sheet.rules) {
         size++;
+        if (r.selector.firstLetter) {
+          letterRules.push(r);
+          continue;
+        }
         const subject = r.selector.parts[0].compound;
         if (subject.id) add(this.byId, subject.id, r);
         else if (subject.classes.length) add(this.byClass, subject.classes[0], r);
@@ -387,6 +406,15 @@ export class StyleResolver {
       }
     }
     this.size = size;
+    if (letterRules.length) {
+      const plain = letterRules.map((r) => ({ ...r, selector: { ...r.selector, firstLetter: undefined } }));
+      this.letters = new StyleResolver([{ rules: plain, fontFaces: [] }]);
+    }
+  }
+
+  /** Declarations of the `::first-letter` rules matching an element, or ''. */
+  firstLetterFor(el: Element): string {
+    return this.letters ? this.letters.declarationsFor(el) : '';
   }
 
   /** Matched declarations in cascade order (lowest priority first), or '' if none. */

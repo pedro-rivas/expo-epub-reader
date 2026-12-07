@@ -8,7 +8,8 @@ EPUB parsing and a paginated reader for Expo / React Native, rendered with
   table of contents, page-list, EPUB CFI) with no DOM or browser dependencies
   (`@xmldom/xmldom` + `htmlparser2` for markup, `fflate` for unzip).
 - **`content/`** – converts chapter XHTML into styled text/image blocks (headings,
-  paragraphs, bold/italic, links, lists, blockquotes, tables, images) and applies the
+  paragraphs, bold/italic, links, lists, blockquotes, tables, images, floated pictures,
+  drop caps) and applies the
   book's stylesheets and inline CSS through a small CSS engine (`content/css.ts`).
 - **`layout/`** – typesets blocks with Skia's Paragraph API and paginates them
   (line-level page splits, widows/orphans, keep-headings-with-next, full-page images).
@@ -366,12 +367,12 @@ Measurements and methodology: [`example/bench-results/README.md`](example/bench-
 ## Known limitations (v1)
 
 - Book stylesheets are applied with a subset of CSS:
-  - **Selectors:** type, class, id, attribute, descendant/child/sibling combinators, `:first-child`, `:last-child` and `:link`. Rules using anything else (pseudo-elements, `:hover`, `:not()`, `:nth-child()`) are skipped.
-  - **Properties:** the ones the renderer understands: alignment, text-indent, vertical margins, left margin, font size/weight/style/variant, text-transform, text-decoration, line-height, page breaks and `display: none`/`block`.
-  - **Not supported:** floats, borders, backgrounds and widths. Floated figures render as full-width blocks.
+  - **Selectors:** type, class, id, attribute, descendant/child/sibling combinators, `:first-child`, `:last-child`, `:link` and `::first-letter` (for drop caps). Rules using anything else (other pseudo-elements, `:hover`, `:not()`, `:nth-child()`) are skipped.
+  - **Properties:** the ones the renderer understands: alignment, text-indent, vertical margins, left margin, font size/weight/style/variant, text-transform, text-decoration, line-height, page breaks, `display: none`/`block`, and `float` with `width` for pictures and first letters.
+  - **Not supported:** borders and backgrounds, and widths other than of tables and floated pictures.
   - **Reader control:** colours, font families and page margins always follow the reader's theme. `text-align: justify` defers to `theme.textAlign`.
   - **Opting out:** set `publisherStyles={false}` to ignore book CSS.
-- Floats and drop caps (`float`, `::first-letter`) are not supported; floated content is laid out as a full-width block.
+- Floats: a floated picture (an `<img>`, `<svg>`, or a box holding just one picture) sits at the left or right with the text wrapping beside it, and a floated first letter (`::first-letter { float: left }` or a floated `<span>`) is a drop cap. Other floated content (boxes with text, captioned figures) is laid out as a full-width block, as is a picture too wide to leave room for text beside it (over 60% of the column). A float that comes while another is still beside the text starts below it, rather than beside it on the other side.
 - Embedded fonts in WOFF2 format can't be loaded by Skia; other `src` formats (TTF, OTF, WOFF) are tried instead.
 - Tables are laid out as a grid with content-based column widths; rows are never split across pages (a row taller than a page is cut), and a cell spanning rows keeps its text in its first row. Tables used for layout (pictures beside text, nested tables, prose in cells) are read in order instead; in a data table of three or more columns a picture shows as its alt text. Of table CSS only `width` and `margin: auto` are applied (not borders or backgrounds); `border="1"` draws cell borders.
 - SVG images (files and inline `<svg>` drawings) are drawn with Skia's SVG renderer: shapes, paths, gradients, text and embedded pictures work; scripts, animation, CSS stylesheets inside the SVG and `<foreignObject>` don't.

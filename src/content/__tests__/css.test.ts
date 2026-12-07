@@ -23,9 +23,15 @@ describe('parseSelector', () => {
     expect(parseSelector('a:link')!.specificity).toBe(101);
   });
 
+  it('reads ::first-letter (and the old :first-letter) as a rule for the first letter', () => {
+    expect(parseSelector('p::first-letter')!.firstLetter).toBe(true);
+    expect(parseSelector('.cap:first-letter')!.firstLetter).toBe(true);
+    expect(parseSelector('p.cap')!.firstLetter).toBeUndefined();
+  });
+
   it('rejects what it cannot match', () => {
-    expect(parseSelector('p::first-letter')).toBeNull();
-    expect(parseSelector('.cap:first-letter')).toBeNull();
+    expect(parseSelector('p::before')).toBeNull();
+    expect(parseSelector('p::first-letter span')).toBeNull(); // nothing may follow it
     expect(parseSelector('a:hover')).toBeNull();
     expect(parseSelector('p:not(.x)')).toBeNull();
     expect(parseSelector('li:nth-child(2)')).toBeNull();

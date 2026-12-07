@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Rendering
+
+- **Floated pictures:** a picture floated left or right (an `<img>` or `<svg>` with `float`, or a floated box holding just one picture, like Gutenberg's `figleft`/`figright`) sits at that side, sized by its CSS `width`, and the text after it wraps beside it, across paragraphs, until it is passed. Pictured initials (Alice's ornamental "A" before "LICE was beginning") now sit beside their text instead of above it. A picture too wide to leave room for text beside it (over 60% of the column, e.g. a big illustration on a phone or in a two-page spread) stays an ordinary centred picture, and pictures, rules and tables after a float start below it. Pages and the scrolled flow keep a float with the text beside it.
+- **Drop caps:** a floated first letter, from `::first-letter { float: left; font-size: … }` or a floated `<span>` at the start of a paragraph, is set large at the left with its top level with the first line's capitals, and the lines beside it wrap around it. An opening quote goes with the letter. The letter stays part of the text for search, selection, read aloud and screen readers.
+- **CSS:** `::first-letter` (and the old `:first-letter`) rules are read; `float` is read for pictures and first letters.
+- Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
+
 ## 0.5.0 — 2026-12-07
 
 ### Reading
