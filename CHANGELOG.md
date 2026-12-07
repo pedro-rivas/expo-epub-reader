@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Rendering
+
+- **Justified Chinese and Japanese text:** lines are stretched to the full width with the extra space shared evenly between every character (kana, kanji/hanzi and punctuation alike), the same on iOS and Android. iOS used to leave such lines unstretched, up to a character short; Android put the space only around kanji/hanzi, which left uneven gaps in lines with much kana. Line breaks don't change. Korean text is still stretched at its spaces.
+
 ## 0.7.0 — 2026-12-07
 
 ### Rendering

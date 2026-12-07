@@ -40,11 +40,11 @@ const NO_START = '、。」』）ーャュョッァィゥェォ';
   const engines: InstanceType<typeof ReaderEngine>[] = [];
   afterAll(() => engines.forEach((e) => e.dispose()));
 
-  async function lines(body: string, width: number) {
+  async function lines(body: string, width: number, textAlign: 'justify' | 'start' = 'justify') {
     const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
     files['OEBPS/Text/ch1.xhtml'] = strToU8(chapterXhtml('One', body));
     const e = new ReaderEngine(await Book.open(zipSync(files)), {
-      theme: { ...lightTheme, margins: { top: 0, bottom: 0, left: 0, right: 0 } },
+      theme: { ...lightTheme, textAlign, margins: { top: 0, bottom: 0, left: 0, right: 0 } },
       width,
       height: 2000,
       fontProvider: provider,
@@ -54,7 +54,10 @@ const NO_START = '、。」』）ーャュョッァィゥェォ';
     engines.push(e);
     const block = (await e.layout(0)).blocks.find((b) => b.block.kind === 'text')!;
     const text = blockText(block.block as TextBlock);
-    return { text, lines: block.lines.map((l) => text.slice(l.start, l.end)), spans: block.lineSpans! };
+    // left edge of each character (paragraph coordinates)
+    const lefts = (start: number, end: number) =>
+      Array.from({ length: end - start }, (_, i) => block.paragraph!.getRectsForRange(block.toPara!(start + i), block.toPara!(start + i + 1))[0]?.x ?? NaN);
+    return { text, lines: block.lines.map((l) => text.slice(l.start, l.end)), spans: block.lineSpans!, raw: block.lines, lefts };
   }
 
   it('never starts a Japanese line with a closing mark, small kana or the long vowel mark', async () => {
@@ -68,6 +71,32 @@ const NO_START = '、。」』）ーャュョッァィゥェォ';
     // justified: the joiners don't stop full lines from filling the column
     const { spans } = await lines(`<p>${JA}</p>`, 183);
     for (const sp of spans.slice(0, -1)) expect(sp.right - sp.left).toBeGreaterThan(183 - 1);
+  });
+
+  it('justifies Japanese and Chinese lines evenly between characters, keeping the line breaks', async () => {
+    const ZH = '话说天下大势，分久必合，合久必分。周末七国分争，并入于秦。及秦灭之后，楚、汉分争，又并入于汉。';
+    for (const text of [JA, ZH]) {
+      for (const width of [150, 170, 197, 230]) {
+        const justified = await lines(`<p>${text}</p>`, width);
+        const ragged = await lines(`<p>${text}</p>`, width, 'start');
+        expect(justified.lines).toEqual(ragged.lines); // the spacing changes no break
+        for (const sp of justified.spans.slice(0, -1)) expect(sp.right - sp.left).toBeGreaterThan(width - 1);
+        // evenly: every character of a full line advances by the same amount
+        const line = justified.raw[1];
+        const lefts = justified.lefts(line.start, line.end);
+        const steps = lefts.slice(1).map((x, i) => x - lefts[i]);
+        expect(Math.max(...steps) - Math.min(...steps)).toBeLessThan(0.5);
+      }
+    }
+  });
+
+  it('leaves Korean justified at its spaces', async () => {
+    const { lines: ls, spans } = await lines(`<p style="word-break: keep-all">${KO}</p>`, 183);
+    const spaced = ls.slice(0, -1).map((l, i) => [l.trim().includes(' '), spans[i].right - spans[i].left] as const);
+    expect(spaced.filter(([inner]) => inner).length).toBeGreaterThan(1);
+    // lines with a space inside stretch there; a line of one word has nowhere to stretch
+    for (const [inner, width] of spaced) if (inner) expect(width).toBeGreaterThan(183 - 1);
+    else expect(width).toBeLessThan(183 - 1);
   });
 
   it('keeps Korean words whole with word-break: keep-all', async () => {

@@ -600,6 +600,16 @@ export interface Wrap {
 
 const OBJECT = '\ufffc';
 
+/**
+ * How a paragraph is set beyond its text: an alignment other than the block's, and letter
+ * spacing for ranges of the block's text (inter-character justification of CJK lines).
+ */
+interface ComposeLook {
+  align?: TextAlign;
+  /** Sorted, non-overlapping block ranges [start, end) and their extra letter spacing (px). */
+  spacing?: { start: number; end: number; ls: number }[];
+}
+
 /** A text block's paragraph and how its positions map to the block's text. */
 interface Composed {
   paragraph: SkParagraph;
@@ -610,6 +620,9 @@ interface Composed {
   inserted: number[];
   /** Some soft hyphens were inserted. */
   hyphenated: boolean;
+  /** The float spacers it was built with (block positions and widths). */
+  spacerAt: number[];
+  spacerWidths: number[];
 }
 
 /**
@@ -626,11 +639,14 @@ function composeParagraph(
   spacerWidth: number | number[] = 0,
   hidden = 0,
   joins: number[] = [],
+  look: ComposeLook = {},
 ): Composed {
   const em = theme.fontSize;
   const heading = block.headingLevel !== undefined;
   const lineHeight = block.lineHeight ?? (heading ? Math.max(1.2, theme.lineHeight - 0.2) : theme.lineHeight);
-  const builder = builderFor(ctx, alignFor(block, theme));
+  const builder = builderFor(ctx, look.align ?? alignFor(block, theme));
+  const spacing = look.spacing ?? [];
+  let nextSpacing = 0;
   let textOffset = 0;
   const indentPx = block.indent * em;
   if (indentPx > 0.5) {
@@ -653,16 +669,18 @@ function composeParagraph(
     paraText += OBJECT;
   };
   for (const run of block.runs) {
-    const style = scaledStyle(textStyleFor(run, theme, heading, lineHeight, ctx), scale);
-    runStyles.push(style);
+    const runStyle = scaledStyle(textStyleFor(run, theme, heading, lineHeight, ctx), scale);
+    runStyles.push(runStyle);
     const text = hyphenate ? safeHyphenate(hyphenate, run.text) : run.text;
     // emit the run in pieces: a spacer goes before the block char it precedes (after a soft
     // hyphen inserted there, which ends the line before); a drop cap's letters (`hidden`)
     // stay in the paragraph, invisible and without width (they are drawn apart)
     let piece = '';
     let pieceHidden = false;
+    let pieceSpacing = 0;
     const flush = () => {
       if (!piece) return;
+      const style = pieceSpacing ? { ...runStyle, letterSpacing: (runStyle.letterSpacing ?? 0) + pieceSpacing } : runStyle;
       if (pieceHidden) {
         builder.pushStyle({ ...style, fontSize: 0.01, color: Skia.Color('transparent'), shadows: undefined, decoration: TextDecoration.NoDecoration });
         builder.addText(piece);
@@ -692,11 +710,26 @@ function composeParagraph(
         flush();
         pieceHidden = !pieceHidden;
       }
+      // inter-character justification: each justified line's own letter spacing
+      while (nextSpacing < spacing.length && spacing[nextSpacing].end <= blockPos + k) nextSpacing++;
+      const ls = nextSpacing < spacing.length && spacing[nextSpacing].start <= blockPos + k ? spacing[nextSpacing].ls : 0;
+      if (ls !== pieceSpacing) {
+        flush();
+        pieceSpacing = ls;
+      }
       // CJK line-breaking rules: an invisible joiner where the line must not break
       while (nextJoin < joins.length && joins[nextJoin] < blockPos + k) nextJoin++;
       if (nextJoin < joins.length && joins[nextJoin] === blockPos + k) {
         inserted.push(blockPos + k);
-        piece += WORD_JOINER;
+        if (pieceSpacing) {
+          // without the line's spacing: it would widen the gap it sits in
+          flush();
+          const ls = pieceSpacing;
+          pieceSpacing = 0;
+          piece = WORD_JOINER;
+          flush();
+          pieceSpacing = ls;
+        } else piece += WORD_JOINER;
         nextJoin++;
       }
       piece += text[i];
@@ -709,7 +742,8 @@ function composeParagraph(
   const paragraph = builder.build();
   if (ctx.reuseBuilders) builder.reset();
   ctx.paragraphs++;
-  return { paragraph, paraText, runStyles, textOffset, inserted, hyphenated };
+  const spacerWidths = typeof spacerWidth === 'number' ? spacers.map(() => spacerWidth) : spacerWidth;
+  return { paragraph, paraText, runStyles, textOffset, inserted, hyphenated, spacerAt: spacers, spacerWidths };
 }
 
 /** The paragraph's lines beside floats start and end with their spacers (laid out already). */
@@ -727,6 +761,56 @@ function spacersEndLines(c: Composed, lines: { left?: number; right?: number }[]
     }
   }
   return true;
+}
+
+/** Text that is justified between characters: kana and CJK ideographs (not Hangul). */
+const INTER_CHARACTER = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+function needsInterCharacter(text: string): boolean {
+  return INTER_CHARACTER.test(text);
+}
+
+/**
+ * Inter-character justification: a paragraph laid out unjustified at `w` is set again with
+ * each full line's spare width spread as letter spacing over its characters (not the last
+ * line, nor a line ended by a line break, nor a line with too much spare to spread). The
+ * spacing makes no line wider than `w`, so the lines break where they did; if one doesn't
+ * (rounding), the paragraph is left unjustified. Returns the new paragraph, or null.
+ */
+function justifyLines(
+  c: Composed,
+  w: number,
+  em: number,
+  compose: (at: number[], widths: number[], spacing: NonNullable<ComposeLook['spacing']>) => Composed,
+): Composed | null {
+  const fromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(c.paraText) : (i: number) => i;
+  const fromPara = paraMapper(c);
+  const metrics = c.paragraph.getLineMetrics();
+  const spacing: NonNullable<ComposeLook['spacing']> = [];
+  for (let li = 0; li < metrics.length - 1; li++) {
+    const m = metrics[li];
+    if (m.isHardBreak) continue;
+    const from = fromSkia(m.startIndex);
+    const to = fromSkia(m.endExcludingWhitespaces ?? m.endIndex);
+    // every character in the paragraph's line takes the spacing (soft hyphens too, not
+    // float spacers or joiners)
+    const units = Array.from(c.paraText.slice(from, to).replace(new RegExp(`[${OBJECT}${WORD_JOINER}]`, 'g'), '')).length;
+    const slack = w - m.width - 0.5;
+    const ls = units > 1 ? slack / units : 0;
+    if (ls <= 0.01 || ls > em * 0.5) continue;
+    spacing.push({ start: fromPara(from), end: fromPara(to), ls });
+  }
+  if (!spacing.length) return null;
+  const j = compose(c.spacerAt, c.spacerWidths, spacing);
+  j.paragraph.layout(w);
+  const before = metrics.map((m) => fromPara(fromSkia(m.startIndex)));
+  const jFromSkia = detectIndexUnits() === 'utf8' ? utf8ToUtf16Mapper(j.paraText) : (i: number) => i;
+  const jFromPara = paraMapper(j);
+  const after = j.paragraph.getLineMetrics().map((m) => jFromPara(jFromSkia(m.startIndex)));
+  if (after.length !== before.length || after.some((p, i) => p !== before[i])) {
+    j.paragraph.dispose?.();
+    return null;
+  }
+  return j;
 }
 
 /** Lines of a paragraph laid out at `w` (tops and block positions). */
@@ -775,8 +859,14 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
 
   const length = block.runs.reduce((n, r) => n + r.text.length, 0);
   const capLength = block.dropCap && !block.cell && !wrap && block.dropCap < length ? block.dropCap : 0;
-  const joins = cjkJoins(blockText(block), block.keepAll);
-  let c = composeParagraph(block, theme, ctx, scale, hyphenate, [], 0, capLength, joins);
+  const text = blockText(block);
+  const joins = cjkJoins(text, block.keepAll);
+  // justified CJK (Chinese, Japanese): set unjustified, then each full line spaced evenly
+  // between its characters (Skia's own justification stretches spaces only on iOS, and only
+  // around ideographs on Android); Korean justifies at its spaces like Latin text
+  const interCharacter = !block.cell && alignFor(block, theme) === TextAlign.Justify && needsInterCharacter(text);
+  const look: ComposeLook = interCharacter ? { align: TextAlign.Left } : {};
+  let c = composeParagraph(block, theme, ctx, scale, hyphenate, [], 0, capLength, joins, look);
   if (passes > 0 && !block.cell && block.tag !== 'pre') {
     const largest = Math.max(...c.runStyles.map((st) => st.fontSize ?? em));
     const floor = em / largest; // the body size, as a factor of the current size
@@ -847,7 +937,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
       const { at, widths } = spacersFor(besides, (side) => !active.some((sd) => sd.side === side));
       if (at.length) {
         c.paragraph.dispose?.();
-        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength, joins);
+        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength, joins, look);
       }
       c.paragraph.layout(w - active.reduce((n, sd) => n + sd.width, 0));
       const lines = lineBreaks(c);
@@ -862,13 +952,23 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
         const lines = extra ? besides.map((l) => (l.right === undefined ? l : { ...l, right: l.right + extra })) : besides;
         const { at, widths } = spacersFor(lines, () => true);
         c.paragraph.dispose?.();
-        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength, joins);
+        c = composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength, joins, look);
         c.paragraph.layout(w);
         if (spacersEndLines(c, lines)) {
           if (extra) besides.splice(0, besides.length, ...lines);
           break;
         }
       }
+    }
+  }
+  if (interCharacter) {
+    c.paragraph.layout(w);
+    const justified = justifyLines(c, w, em, (at, widths, spacing) =>
+      composeParagraph(block, theme, ctx, scale, hyphenate, at, widths, capLength, joins, { ...look, spacing }),
+    );
+    if (justified) {
+      c.paragraph.dispose?.();
+      c = justified;
     }
   }
   const { paragraph, paraText, runStyles, textOffset, inserted } = c;
