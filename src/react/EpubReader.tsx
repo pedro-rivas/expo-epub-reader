@@ -24,7 +24,7 @@ import {
   type TextSelection,
 } from './engine';
 import { ReadAloud, loadSpeech, type ReadAloudMark, type ReadAloudOptions, type ReadAloudState, type SpeechSynthesizer } from './readAloud';
-import type { Jump, ViewHandle, ViewProps } from './viewTypes';
+import type { HighlightPressHandler, Jump, ViewHandle, ViewProps, ViewRect } from './viewTypes';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
 import { isAbsoluteUrl } from '../core/utils/path';
@@ -84,6 +84,13 @@ export interface EpubReaderProps {
   /** Colour of the selection (default translucent blue). */
   selectionColor?: string;
   /**
+   * A tap on one of your `highlights` (links in it still work as links). You get your own
+   * highlight object back, and `rect`, the highlighted text's bounds in the reader's
+   * coordinates, to place a menu next to it. Without it, taps on highlights turn pages or
+   * call `onPress` as usual.
+   */
+  onHighlightPress?: (event: HighlightPress) => void;
+  /**
    * Book-wide progress by text (default true): after the first page, the text of every
    * chapter is counted in the background (once per book; the counts are cached), making
    * `progress` exact and `minutesLeftInBook` available. Until then `progress` is an
@@ -128,6 +135,15 @@ export interface EpubReaderProps {
   /** The speech engine for read aloud (default `expo-speech`), e.g. a cloud voice with the same API. */
   speechSynthesizer?: SpeechSynthesizer;
   style?: StyleProp<ViewStyle>;
+}
+
+export interface HighlightPress {
+  /** The highlight from your `highlights` prop (the same object). */
+  highlight: Highlight;
+  /** The highlighted text. */
+  text: string;
+  /** Bounds of the highlighted text on screen, relative to the reader's top-left corner. */
+  rect: ViewRect;
 }
 
 /** Read the book aloud with the system voice (needs `expo-speech`). */
@@ -546,6 +562,17 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     [display, engine, select, readAloud],
   );
 
+  // ---- pressable highlights: only the app's own (not search or read-aloud marks we add) --
+  const hasHighlightPress = !!props.onHighlightPress;
+  const pressHighlight = useMemo<HighlightPressHandler | null>(() => {
+    if (!hasHighlightPress || !highlights?.length) return null;
+    const own = new Set(highlights);
+    return {
+      accept: (h) => own.has(h),
+      press: (highlight, text, rect) => callbacks.current.onHighlightPress?.({ highlight, text, rect }),
+    };
+  }, [hasHighlightPress, highlights]);
+
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setSize((s) => (s && Math.abs(s.width - width) < 1 && Math.abs(s.height - height) < 1 ? s : { width, height }));
@@ -572,6 +599,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
           select,
           selectionColor: props.selectionColor ?? DEFAULT_SELECTION_COLOR,
           accessibilityLayer: props.accessibilityLayer ?? 'auto',
+          pressHighlight,
         }
       : null;
 

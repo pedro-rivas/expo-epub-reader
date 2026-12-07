@@ -3,7 +3,7 @@
  * resolves navigation targets (CFI, href#fragment, spine index) to pages.
  */
 import { PixelRatio } from 'react-native';
-import { Skia, type SkImage, type SkPath, type SkPicture, type SkTypefaceFontProvider } from 'react-native-skia';
+import { Skia, type SkImage, type SkPath, type SkPicture, type SkRect, type SkTypefaceFontProvider } from 'react-native-skia';
 
 import { diskContentStore, type ContentStore } from './contentStore';
 import { parseRuntimeAvailable, runParseJob } from './parseRuntime';
@@ -117,6 +117,17 @@ export interface Highlight {
   /** Your id, passed back by press events. */
   id?: string;
 }
+
+/** A highlight under a tap, with its rectangles (page or strip coordinates). */
+export interface HighlightHit {
+  highlight: Highlight;
+  /** The highlighted text. */
+  text: string;
+  rects: SkRect[];
+}
+
+/** Taps this close to a highlight (px) count as on it. */
+const HIGHLIGHT_SLOP = 4;
 
 /** Highlight geometry for one page or scroll tile: one path per colour. */
 export interface HighlightShape {
@@ -983,7 +994,7 @@ export class ReaderEngine {
 
   private highlights = new Map<number, Highlight[]>();
   /** Highlight positions per section (need the section's content). */
-  private highlightRanges = new Map<number, { range: ContentRange; color: string }[]>();
+  private highlightRanges = new Map<number, { range: ContentRange; color: string; highlight: Highlight }[]>();
   /** Shapes per page (`p:s:page`) or tile (`t:s:k:h`). */
   private highlightShapes = new Map<string, HighlightShape[]>();
 
@@ -1006,13 +1017,13 @@ export class ReaderEngine {
     }
   }
 
-  private rangesFor(sectionIndex: number, layout: ChapterLayout): { range: ContentRange; color: string }[] {
+  private rangesFor(sectionIndex: number, layout: ChapterLayout): { range: ContentRange; color: string; highlight: Highlight }[] {
     let ranges = this.highlightRanges.get(sectionIndex);
     if (!ranges) {
       ranges = [];
       for (const h of this.highlights.get(sectionIndex) ?? []) {
         const range = locateRange(layout.content, h.cfiRange);
-        if (range) ranges.push({ range, color: h.color ?? DEFAULT_HIGHLIGHT_COLOR });
+        if (range) ranges.push({ range, color: h.color ?? DEFAULT_HIGHLIGHT_COLOR, highlight: h });
       }
       this.highlightRanges.set(sectionIndex, ranges);
     }
@@ -1051,6 +1062,49 @@ export class ReaderEngine {
     return this.shapes(`t:${sectionIndex}:${k}:${tileHeight}`, sectionIndex, layout, (r) =>
       layout.rangeRectsInStrip(r.start, r.end, k * tileHeight, (k + 1) * tileHeight),
     );
+  }
+
+  /**
+   * The highlight under a point on a page (page coordinates), with its rectangles on that
+   * page. Where highlights overlap, the one drawn last (later in the list) wins; `accept`
+   * skips highlights that can't be pressed.
+   */
+  highlightAtPage(sectionIndex: number, page: number, x: number, y: number, accept: (h: Highlight) => boolean = () => true): HighlightHit | undefined {
+    const layout = this.peekPartial(sectionIndex);
+    if (!layout || !this.highlights.has(sectionIndex) || page < 0 || page >= layout.pageCount) return undefined;
+    return this.highlightAt(sectionIndex, layout, x, y, accept, (r) => layout.rangeRectsOnPage(page, r.start, r.end));
+  }
+
+  /** Like `highlightAtPage`, for a point in a chapter's scroll strip (rects in strip coordinates). */
+  highlightAtStrip(sectionIndex: number, x: number, y: number, accept: (h: Highlight) => boolean = () => true): HighlightHit | undefined {
+    const layout = this.ready.get(sectionIndex);
+    if (!layout || !this.highlights.has(sectionIndex)) return undefined;
+    // the highlight's rects within a window around the point, moved back to strip coordinates
+    const y0 = Math.max(0, y - layout.height);
+    const y1 = y + layout.height;
+    return this.highlightAt(sectionIndex, layout, x, y, accept, (r) =>
+      layout.rangeRectsInStrip(r.start, r.end, y0, y1).map((rect) => Skia.XYWHRect(rect.x, rect.y + y0, rect.width, rect.height)),
+    );
+  }
+
+  private highlightAt(
+    sectionIndex: number,
+    layout: ChapterLayout,
+    x: number,
+    y: number,
+    accept: (h: Highlight) => boolean,
+    rects: (r: ContentRange) => SkRect[],
+  ): HighlightHit | undefined {
+    const ranges = this.rangesFor(sectionIndex, layout);
+    for (let i = ranges.length - 1; i >= 0; i--) {
+      const { range, highlight } = ranges[i];
+      if (!accept(highlight)) continue;
+      const rs = rects(range);
+      if (rs.some((r) => x >= r.x - HIGHLIGHT_SLOP && x <= r.x + r.width + HIGHLIGHT_SLOP && y >= r.y - HIGHLIGHT_SLOP && y <= r.y + r.height + HIGHLIGHT_SLOP)) {
+        return { highlight, text: rangeText(layout.content, range), rects: rs };
+      }
+    }
+    return undefined;
   }
 
   // ------------------------------------------------------------- accessibility --

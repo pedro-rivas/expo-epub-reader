@@ -14,7 +14,7 @@ import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRef } from './a11y';
 import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
-import type { ViewHandle, ViewProps } from './viewTypes';
+import { boundsOf, type ViewHandle, type ViewProps } from './viewTypes';
 
 type ReanimatedModule = typeof import('react-native-reanimated', { with: { 'resolution-mode': 'import' } });
 type WorkletsModule = typeof import('react-native-worklets', { with: { 'resolution-mode': 'import' } });
@@ -312,6 +312,12 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       const hit = engine.peekPartial(p.section)?.hitTest(p.page, x, y);
       if (hit?.href) {
         cb.current.onLink(hit.href, hit.noteref ? { label: hit.label } : undefined);
+        return;
+      }
+      const ph = cb.current.pressHighlight;
+      const marked = ph ? engine.highlightAtPage(p.section, p.page, x, y, ph.accept) : undefined;
+      if (ph && marked) {
+        ph.press(marked.highlight, marked.text, boundsOf(marked.rects)); // page coordinates are view coordinates
         return;
       }
       const w = widthRef.current;

@@ -17,7 +17,7 @@ import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 
 import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRef } from './a11y';
-import type { ViewHandle, ViewProps } from './viewTypes';
+import { boundsOf, type ViewHandle, type ViewProps } from './viewTypes';
 import { comparePositions, unionRanges, type ContentRange } from '../content/ranges';
 import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
@@ -308,6 +308,12 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
       const hit = engine.peekPartial(p.section)?.hitTest(p.page, x, y);
       if (hit?.href) {
         cb.current.onLink(hit.href, hit.noteref ? { label: hit.label } : undefined);
+        return;
+      }
+      const ph = cb.current.pressHighlight;
+      const marked = ph ? engine.highlightAtPage(p.section, p.page, x, y, ph.accept) : undefined;
+      if (ph && marked) {
+        ph.press(marked.highlight, marked.text, boundsOf(marked.rects)); // page coordinates are view coordinates
         return;
       }
       const w = widthRef.current;
