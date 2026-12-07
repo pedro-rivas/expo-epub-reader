@@ -166,6 +166,39 @@ async function book(body: string): Promise<Book> {
     expect(wide.float).toBeUndefined();
   });
 
+  it('floats a picture with its caption under it, the text wrapping beside both', async () => {
+    const { layout } = await lay(
+      `<div style="float: right; width: 8em; text-align: center"><img src="../Images/pic.png" alt=""/><span>Curiouser and curiouser, a caption on two lines</span></div><p>${TEXT}</p>`,
+    );
+    const [pic, caption, para] = layout.blocks;
+    expect(pic.float).toBe('right');
+    expect(caption.floatPart).toBeDefined();
+    expect(blockText(caption.block as TextBlock)).toContain('Curiouser');
+    // under the picture, at its width
+    expect(caption.x).toBeGreaterThanOrEqual(pic.x - 0.5);
+    expect(caption.x + caption.width).toBeLessThanOrEqual(pic.x + pic.width + 0.5);
+    expect(caption.lines.length).toBeGreaterThan(1);
+    expect(caption.floatPart!.top).toBeGreaterThanOrEqual(pic.height);
+    expect(pic.floatHeight).toBeCloseTo(caption.floatPart!.top + caption.height, 3);
+    // the paragraph wraps beside the picture and its caption
+    const beside = para.lineSpans!.filter((l) => l.right <= pic.x + 0.5);
+    expect(beside.length).toBeGreaterThan(0);
+    expect(beside[beside.length - 1].bottom).toBeGreaterThan(pic.height);
+    // on the page: the caption under the picture, the paragraph level with the picture
+    const slices = layout.pages[0].slices;
+    const at = (b: number) => slices.find((sl) => sl.block === b)!;
+    expect(at(1).y).toBeCloseTo(at(0).y + caption.floatPart!.top, 3);
+    expect(at(2).y).toBeCloseTo(at(0).y, 3);
+    // a tap on the caption is the caption; beside it, the paragraph
+    const y = lightTheme.margins.top + at(1).y + caption.lines[0].bottom / 2;
+    expect(layout.hitTest(0, left + caption.x + caption.width / 2, y)!.block).toBe(1);
+    expect(layout.hitTest(0, left + 20, y)!.block).toBe(2);
+    // the scrolled strip: the caption under the picture, and found in its range
+    const flow = layout.flow;
+    expect(flow.tops[1]).toBeCloseTo(flow.tops[0] + caption.floatPart!.top, 3);
+    expect(flow.tops[2]).toBeCloseTo(flow.tops[0], 3);
+  });
+
   it('sets a drop cap large at the left, with the first lines beside it, keeping the text', async () => {
     const { layout } = await lay(`<p><span style="float: left; font-size: 3.5em">I</span>t was ${TEXT}</p><p>Short.</p><p><span style="float: left; font-size: 4em">W</span>e.</p>`);
     const [para, , short] = layout.blocks;

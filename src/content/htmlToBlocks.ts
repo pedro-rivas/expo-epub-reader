@@ -78,6 +78,8 @@ export interface TextBlock extends BlockBase {
   keepWithNext: boolean;
   /** The block is a table cell (laid out in a grid with the other cells of its table). */
   cell?: TableCell;
+  /** A floated picture's caption: set under the picture, at its width (after its block). */
+  floatCaption?: boolean;
   /**
    * A drop cap: the block's first `dropCap` characters (a floated first letter, from
    * `::first-letter { float: left }` or a floated `<span>`) are set large beside the lines.
@@ -171,8 +173,10 @@ interface Ctx {
   inCell?: boolean;
   /** Inside a layout table read in order: its cells are plain blocks. */
   linear?: boolean;
-  /** Inside a floated box that holds just a picture: the picture floats. */
+  /** Inside a floated box that holds just a picture (and maybe a caption): the picture floats. */
   float?: ImageBlock['float'];
+  /** Inside a floated picture box with a caption: its text goes with the picture. */
+  floatCaption?: boolean;
   /** The block's `::first-letter` floats (a drop cap) until its first letter is added. */
   firstLetter?: { style: Partial<RunStyle>; pending: boolean };
 }
@@ -180,24 +184,41 @@ interface Ctx {
 /** Tags that draw a picture. */
 const PICTURE_TAGS = new Set(['img', 'svg', 'image']);
 
-/** An `<img>`, or an element whose only content is one picture (no text). */
-function isPictureBox(el: Element, tag: string): boolean {
-  if (tag === 'img' || tag === 'image') return true;
-  if (el.textContent?.trim()) return false;
-  if (tag === 'svg') return true;
+/** Longest caption (characters) a floated picture box may hold and still float. */
+const MAX_FLOAT_CAPTION = 300;
+
+/**
+ * A box that can float as a picture: an `<img>`, an element whose only content is one
+ * picture, or one picture followed by a short caption (`'captioned'`). Anything else
+ * (more pictures, text before the picture, long text, tables or lists) is not.
+ */
+function pictureBox(el: Element, tag: string): 'picture' | 'captioned' | false {
+  if (tag === 'img' || tag === 'image') return 'picture';
+  const text = el.textContent?.trim() ?? '';
+  if (tag === 'svg') return text ? false : 'picture';
+  if (text.length > MAX_FLOAT_CAPTION) return false;
   let pictures = 0;
-  const visit = (node: Element): void => {
+  let textBefore = false;
+  let blocked = false;
+  const visit = (node: Node): void => {
     const kids = node.childNodes;
-    for (let i = 0; i < kids.length && pictures < 2; i++) {
+    for (let i = 0; i < kids.length && pictures < 2 && !blocked; i++) {
       const k = kids[i];
+      if (isText(k)) {
+        if (!pictures && k.nodeValue?.trim()) textBefore = true;
+        continue;
+      }
       if (k.nodeType !== ELEMENT_NODE) continue;
       const name = localName(k as Element);
       if (PICTURE_TAGS.has(name)) pictures++;
-      else visit(k as Element);
+      else if (name === 'table' || name === 'ul' || name === 'ol') blocked = true;
+      else visit(k);
     }
   };
   visit(el);
-  return pictures === 1;
+  if (pictures !== 1 || blocked) return false;
+  if (!text) return 'picture';
+  return textBefore ? false : 'captioned';
 }
 
 export interface HtmlToBlocksOptions {
@@ -315,6 +336,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       headingLevel: level,
       keepWithNext: level !== undefined,
     };
+    if (ctx.floatCaption) cur.floatCaption = true;
     curLen = 0;
     lastWasSpace = true;
     pushBlock(cur);
@@ -468,7 +490,8 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       // ---- images ------------------------------------------------------
       // a floated picture, or a floated box holding just one (Gutenberg's `figleft`
       // illustrations and pictured initials): the text after it wraps beside it
-      const floated = css?.float && !ctx.inCell && isPictureBox(el, tag) ? { side: css.float, ...(css.width ? { width: css.width } : {}) } : undefined;
+      const box = css?.float && !ctx.inCell ? pictureBox(el, tag) : false;
+      const floated = box && css?.float ? { side: css.float, ...(css.width ? { width: css.width } : {}) } : undefined;
       if (tag === 'img') {
         const src = el.getAttribute('src');
         if (src) addImage(el, src, floated ? { ...ctx, float: floated } : ctx);
@@ -526,6 +549,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       if (css) run = mergeRun(run, css.run);
       const next: Ctx = { ...ctx, run };
       if (floated) next.float = floated;
+      if (box === 'captioned') next.floatCaption = true;
       if (isCell) next.inCell = true;
       if (tag === 'table' && !ctx.inCell) next.linear = true; // a layout table (data tables go to walkTable)
       if (tag === 'sup') next.sup = true;
