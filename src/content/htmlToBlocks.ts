@@ -66,6 +66,49 @@ interface BlockBase {
   pageBreakBefore?: boolean;
   /** CSS `clear`: start below the floated pictures before it on that side (or both). */
   clearFloats?: 'left' | 'right' | 'both';
+  /** Right inset in em from the column's right edge (inside a box). */
+  marginRight?: number;
+  /** The boxes (borders/backgrounds) the block is in, outermost first (`ChapterContent.boxes`). */
+  boxes?: number[];
+  /**
+   * Space in em above the block that doesn't collapse with margins: from the top edge of the
+   * boxes that start at this block (their border and padding) to the block's top.
+   */
+  insetTop?: number;
+  /** Space in em below the block to the bottom edge of the boxes that end at it. */
+  insetBottom?: number;
+}
+
+export type BoxBorderStyle = 'solid' | 'dashed' | 'dotted' | 'double';
+
+export interface BoxBorder {
+  /** Width in em. */
+  width: number;
+  style: BoxBorderStyle;
+  /** The book's colour (drawn when it reads well on the theme's background). */
+  color?: string;
+}
+
+/**
+ * A block element with a border or a background (CSS box): drawn behind the blocks it
+ * holds, which are inset by its border and padding. Boxes nest; a box crossing a page
+ * break is open at the break.
+ */
+export interface Box {
+  /** Left edge in em from the column's left; right edge in em from the column's right. */
+  left: number;
+  right: number;
+  border: Partial<Record<'top' | 'right' | 'bottom' | 'left', BoxBorder>>;
+  /** Background colour (CSS), drawn in a way that reads on the theme. */
+  background?: string;
+  /** Corner radius in em. */
+  radius?: number;
+  /** First and last block in the box. */
+  first: number;
+  last: number;
+  /** From the box's top edge to its first block's top, and from its last block's bottom to its bottom edge (em). */
+  insetTop: number;
+  insetBottom: number;
 }
 
 export interface TextBlock extends BlockBase {
@@ -150,6 +193,8 @@ export type Block = TextBlock | ImageBlock | RuleBlock;
 export interface ChapterContent {
   href: string;
   blocks: Block[];
+  /** Boxes (borders and backgrounds) around blocks; see `Block.boxes`. */
+  boxes?: Box[];
   /** id → block index (first block containing the anchor). */
   anchors: Map<string, { block: number; index: number }>;
 }
@@ -286,6 +331,9 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
   let pendingAnchors: string[] = [];
   let pendingBreak = false;
   let pendingClear: 'left' | 'right' | 'both' | null = null;
+  const boxes: Box[] = [];
+  /** Boxes being filled, outermost first. */
+  const openBoxes: OpenBox[] = [];
 
   // The text block being filled
   let cur: TextBlock | null = null;
@@ -324,6 +372,27 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       registerAnchor(id, b.index, 0);
     }
     pendingAnchors = [];
+    if (openBoxes.length) {
+      b.boxes = openBoxes.map((o) => o.id);
+      // the boxes that start here (the innermost ones): from the outermost's top edge, each
+      // box's border and padding, the margins of the boxes inside it, and the block's own
+      // margin are space that doesn't collapse; the outermost box's margin does
+      // (a floated picture or its caption sits level with the block after it: that block opens them)
+      const beside = (b.kind === 'image' && !!b.float) || (b.kind === 'text' && !!b.floatCaption);
+      const opening = beside ? [] : openBoxes.filter((o) => boxes[o.id].first < 0);
+      if (opening.length) {
+        let inset = b.marginTop;
+        for (let k = opening.length - 1; k >= 0; k--) {
+          const o = opening[k];
+          inset += o.top;
+          boxes[o.id].insetTop = inset;
+          boxes[o.id].first = b.index;
+          if (k > 0) inset += o.marginTop;
+        }
+        b.insetTop = inset;
+        b.marginTop = opening[0].marginTop;
+      }
+    }
     blocks.push(b);
   };
 
@@ -341,6 +410,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       marginTop: ctx.block.marginTop,
       marginBottom: ctx.block.marginBottom,
       marginLeft: ctx.block.marginLeft,
+      ...(ctx.block.marginRight ? { marginRight: ctx.block.marginRight } : {}),
       anchors: [],
       headingLevel: level,
       keepWithNext: level !== undefined,
@@ -392,7 +462,9 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     if (!cur.cell && (!cur.runs.length || cur.runs.every((r) => !r.text.replace(/[\s\u00a0]/g, '')))) {
       // empty block (e.g. <p>&nbsp;</p>): keep its vertical space, drop it
       blocks.pop();
-      pendingMarginTop = Math.max(pendingMarginTop, cur.marginTop + 0.8);
+      const reopened = openBoxes.filter((o) => boxes[o.id].first === cur!.index);
+      for (const o of reopened) boxes[o.id].first = -1;
+      pendingMarginTop = Math.max(pendingMarginTop, (reopened.length ? 0 : cur.marginTop) + 0.8);
       for (const a of cur.anchors) {
         pendingAnchors.push(a.id);
         anchors.delete(a.id);
@@ -468,6 +540,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       marginTop: Math.max(ctx.block.marginTop, 0.4),
       marginBottom: 0.4,
       marginLeft: ctx.block.marginLeft,
+      ...(ctx.block.marginRight ? { marginRight: ctx.block.marginRight } : {}),
       anchors: [],
       fullPage: false,
     };
@@ -475,6 +548,33 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     const id = el.getAttribute('id');
     if (id) pendingAnchors.push(id);
     pushBlock(img);
+  };
+
+  /** The box's last block is placed: the space below it, or drop the box if it holds nothing. */
+  const closeBox = (open: OpenBox) => {
+    openBoxes.pop();
+    const box = boxes[open.id];
+    if (box.first < 0) {
+      // nothing inside but floats, if anything (boxes inside it were empty too, and are
+      // gone): just its margins
+      boxes.pop();
+      for (let i = blocks.length - 1; i >= 0 && blocks[i].boxes?.includes(open.id); i--) {
+        const rest = blocks[i].boxes!.filter((id) => id !== open.id);
+        if (rest.length) blocks[i].boxes = rest;
+        else delete blocks[i].boxes;
+      }
+      pendingMarginTop = Math.max(pendingMarginTop, open.marginTop, open.marginBottom);
+      return;
+    }
+    const last = blocks[blocks.length - 1];
+    // the space below the last block: its margin (or a box inside ending with it, and that
+    // box's margin), then this box's padding and border
+    const inner = last.insetBottom !== undefined ? last.insetBottom + last.marginBottom : Math.max(last.marginBottom, pendingMarginTop);
+    pendingMarginTop = 0;
+    box.last = last.index;
+    box.insetBottom = inner + open.bottom;
+    last.insetBottom = box.insetBottom;
+    last.marginBottom = open.marginBottom;
   };
 
   const walk = (node: Node, ctx: Ctx) => {
@@ -534,7 +634,17 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       if (tag === 'hr' && ctx.inCell) continue;
       if (tag === 'hr') {
         flush();
-        pushBlock({ kind: 'rule', index: blocks.length, marginTop: 0.8, marginBottom: 0.8, marginLeft: 0, anchors: [] });
+        // (inside a box, between its sides)
+        const inBox = openBoxes.length > 0;
+        pushBlock({
+          kind: 'rule',
+          index: blocks.length,
+          marginTop: 0.8,
+          marginBottom: 0.8,
+          marginLeft: inBox ? ctx.block.marginLeft : 0,
+          ...(inBox && ctx.block.marginRight ? { marginRight: ctx.block.marginRight } : {}),
+          anchors: [],
+        });
         continue;
       }
 
@@ -613,6 +723,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       }
       const alignAttr = el.getAttribute('align')?.toLowerCase();
       if (alignAttr && ['left', 'right', 'center', 'justify'].includes(alignAttr)) blockStyle.align = alignAttr as BlockStyle['align'];
+      const preCss = { marginTop: blockStyle.marginTop, marginBottom: blockStyle.marginBottom, marginLeft: blockStyle.marginLeft };
       if (css) {
         const b = css.block;
         if (b.align) blockStyle.align = b.align;
@@ -624,6 +735,30 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         if (b.keepAll !== undefined) blockStyle.keepAll = b.keepAll;
         if (b.pageBreakBefore) blockStyle.pageBreakBefore = true;
         if (b.pageBreakAfter) blockStyle.pageBreakAfter = true;
+      }
+      // a border or background: a box around the blocks inside, which are inset by its
+      // border and padding (padding is then inside the box, not margin)
+      const decoration = css && !floated ? boxDecoration(css) : null;
+      let open: OpenBox | null = null;
+      if (decoration) {
+        const m = css!.margins ?? {};
+        const pad = css!.padding ?? {};
+        const width = (side: 'top' | 'right' | 'bottom' | 'left') => decoration.border[side]?.width ?? 0;
+        const edge = m.left !== undefined ? ctx.block.marginLeft + m.left : preCss.marginLeft;
+        const right = (ctx.block.marginRight ?? 0) + (m.right ?? 0);
+        open = {
+          id: boxes.length,
+          marginTop: m.top ?? preCss.marginTop,
+          marginBottom: m.bottom ?? preCss.marginBottom,
+          top: width('top') + (pad.top ?? 0),
+          bottom: width('bottom') + (pad.bottom ?? 0),
+        };
+        boxes.push({ left: edge, right, ...decoration, first: -1, last: -1, insetTop: 0, insetBottom: 0 });
+        blockStyle.marginLeft = edge + width('left') + (pad.left ?? 0);
+        blockStyle.marginRight = right + width('right') + (pad.right ?? 0);
+        // the box's own margins are outside it (text right inside it has none)
+        blockStyle.marginTop = 0;
+        blockStyle.marginBottom = 0;
       }
       if (blockStyle.pageBreakBefore && blocks.length) pendingBreak = true;
       if (css?.block.clear) pendingClear = css.block.clear;
@@ -655,11 +790,17 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         next.list = { ...parentList };
       }
 
-      pendingMarginTop = Math.max(pendingMarginTop, blockStyle.marginTop);
+      if (open) {
+        // the margin above the box collapses with the one before it; inside, margins start anew
+        open.marginTop = Math.max(pendingMarginTop, open.marginTop);
+        pendingMarginTop = 0;
+        openBoxes.push(open);
+      } else pendingMarginTop = Math.max(pendingMarginTop, blockStyle.marginTop);
       const before = blocks.length;
       walk(el, next);
       flush();
-      if (blocks.length > before) {
+      if (open) closeBox(open);
+      else if (blocks.length > before) {
         const last = blocks[blocks.length - 1];
         last.marginBottom = Math.max(last.marginBottom, blockStyle.marginBottom);
       } else {
@@ -687,6 +828,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       marginTop: Math.max(ctx.block.marginTop, 0.4),
       marginBottom: 0.4,
       marginLeft: ctx.block.marginLeft,
+      ...(ctx.block.marginRight ? { marginRight: ctx.block.marginRight } : {}),
       anchors: [],
       fullPage: false,
       svg: new XMLSerializer().serializeToString(svg),
@@ -882,10 +1024,60 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     pendingAnchors = [];
   }
 
-  // A chapter that is only an image (cover / plate pages) renders it full page.
-  if (blocks.length === 1 && blocks[0].kind === 'image') blocks[0].fullPage = true;
+  // A chapter that is only an image (cover / plate pages) renders it full page, without
+  // the box it may sit in (Gutenberg covers are in a grey box): the picture is the page.
+  if (blocks.length === 1 && blocks[0].kind === 'image') {
+    const [only] = blocks;
+    only.fullPage = true;
+    if (boxes.length) {
+      boxes.length = 0;
+      delete only.boxes;
+      delete only.insetTop;
+      delete only.insetBottom;
+      delete only.marginRight;
+    }
+  }
 
-  return { href, blocks, anchors };
+  return boxes.length ? { href, blocks, anchors, boxes } : { href, blocks, anchors };
+}
+
+/** A box being filled (margins and insets in em). */
+interface OpenBox {
+  id: number;
+  /** The box's top margin (collapsed with the space before it once it opens). */
+  marginTop: number;
+  marginBottom: number;
+  /** Border and padding above and below the content. */
+  top: number;
+  bottom: number;
+}
+
+const DRAWN_BORDERS: Record<string, BoxBorderStyle | undefined> = {
+  solid: 'solid',
+  dashed: 'dashed',
+  dotted: 'dotted',
+  double: 'double',
+  groove: 'solid',
+  ridge: 'solid',
+  inset: 'solid',
+  outset: 'solid',
+};
+
+/** The visible border sides and background of an element, or null when it has neither. */
+function boxDecoration(css: InlineCss): Pick<Box, 'border' | 'background' | 'radius'> | null {
+  const border: Box['border'] = {};
+  let any = false;
+  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+    const d = css.border?.[side];
+    const style = d?.style ? DRAWN_BORDERS[d.style] : undefined;
+    const width = d?.width ?? 3 / 16; // CSS initial width: medium
+    if (!style || width <= 0) continue;
+    border[side] = { width, style, ...(d?.color ? { color: d.color } : {}) };
+    any = true;
+  }
+  const background = css.background ?? undefined;
+  if (!any && !background) return null;
+  return { border, ...(background ? { background } : {}), ...(css.radius ? { radius: css.radius } : {}) };
 }
 
 /** Concatenated plain text of a text block. */

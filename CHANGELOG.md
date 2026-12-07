@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Rendering
+
+- **Borders and backgrounds:** block elements with a CSS border or background colour (notes, sidebars, code blocks, pull quotes with a rule at the side, headings underlined by their border) are drawn as boxes behind their text, inset by their padding. Each side's border width, style (`solid`, `dashed`, `dotted`, `double`) and colour are drawn, as are `border-radius` and boxes inside boxes; a picture floated inside a box stays inside it. A box that crosses a page break is drawn open at the break, in paged and scrolled reading alike.
+- Colours read on every theme: on a light theme a box shows the book's own light background and dark border colours; on dark themes (and for dark book backgrounds) the background is a faint wash of the theme's text colour and the border takes the theme's muted colour.
+- Padding on elements without a border or background is space as before, now added to the element's margin instead of replacing it.
+- A cover picture in its own chapter is drawn without the box it sits in (Gutenberg covers are set in a grey box).
+- Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
+
+### Example app
+
+- A "Box Samples" book (`example/scripts/make-boxes-sample.mjs`): notes, code blocks, rounded, double and dotted borders, nested boxes and a long sidebar with a picture in it.
+
 ## 0.7.1 — 2026-12-07
 
 ### Rendering

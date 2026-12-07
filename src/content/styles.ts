@@ -42,6 +42,8 @@ export interface BlockStyle {
   clear?: 'left' | 'right' | 'both' | null;
   /** CSS `word-break: keep-all` (inherited): CJK and Hangul words aren't broken across lines. */
   keepAll?: boolean;
+  /** Right inset in em from the column's right edge (inside boxes: their borders and padding). */
+  marginRight?: number;
 }
 
 export const DEFAULT_RUN_STYLE: RunStyle = {
@@ -146,9 +148,30 @@ export function blockDefaults(tag: string): Partial<BlockStyle> | null {
 
 // ---------------------------------------------------------------- inline CSS --
 
+export type BoxSideName = 'top' | 'right' | 'bottom' | 'left';
+
+/** A border side as declared (merged in cascade order; absent fields keep CSS initial values). */
+export interface BorderDecl {
+  /** Width in em. */
+  width?: number;
+  /** `border-style` keyword (lower-case). */
+  style?: string;
+  color?: string;
+}
+
 export interface InlineCss {
   run: Partial<RunStyle>;
   block: Partial<BlockStyle>;
+  /** `border*` declarations by side. */
+  border?: Partial<Record<BoxSideName, BorderDecl>>;
+  /** `background-color` (or the colour in `background`); null when set to none/transparent. */
+  background?: string | null;
+  /** `border-radius` in em (the first value). */
+  radius?: number;
+  /** `padding*` in em, by side (also folded into `block` margins for elements without a box). */
+  padding?: Partial<Record<BoxSideName, number>>;
+  /** `margin*` in em, by side, as declared (`auto` is 0). */
+  margins?: Partial<Record<BoxSideName, number>>;
   display?: string;
   /** `margin-left` and `margin-right` are both `auto` (a centred box, e.g. a table). */
   centered?: boolean;
@@ -234,20 +257,45 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
         break;
       }
       case 'margin-top':
-      case 'padding-top': {
-        const v = parseLength(lower, parentScale, basePx);
-        if (v !== undefined) out.block.marginTop = v;
-        break;
-      }
-      case 'margin-bottom':
-      case 'padding-bottom': {
-        const v = parseLength(lower, parentScale, basePx);
-        if (v !== undefined) out.block.marginBottom = v;
-        break;
-      }
       case 'margin-right':
-        autoRight = lower === 'auto';
+      case 'margin-bottom':
+      case 'margin-left': {
+        const side = prop.slice(7) as BoxSideName;
+        if (side === 'left') autoLeft = lower === 'auto';
+        if (side === 'right') autoRight = lower === 'auto';
+        const v = parseLength(lower, parentScale, basePx);
+        if (v !== undefined) out.margins = { ...out.margins, [side]: v };
         break;
+      }
+      case 'padding-top':
+      case 'padding-right':
+      case 'padding-bottom':
+      case 'padding-left': {
+        const v = parseLength(lower, parentScale, basePx);
+        if (v !== undefined) out.padding = { ...out.padding, [prop.slice(8) as BoxSideName]: v };
+        break;
+      }
+      case 'padding': {
+        const [t, r = t, b = t, l = r] = splitValue(lower).map((p) => parseLength(p, parentScale, basePx));
+        const pad: Partial<Record<BoxSideName, number>> = { ...out.padding };
+        out.padding = pad;
+        if (t !== undefined) pad.top = t;
+        if (r !== undefined) pad.right = r;
+        if (b !== undefined) pad.bottom = b;
+        if (l !== undefined) pad.left = l;
+        break;
+      }
+      case 'background':
+      case 'background-color': {
+        const color = backgroundColor(value);
+        if (color !== undefined) out.background = color;
+        break;
+      }
+      case 'border-radius': {
+        const v = parseLength(splitValue(lower)[0] ?? '', parentScale, basePx);
+        if (v !== undefined) out.radius = v;
+        break;
+      }
       case 'width': {
         const n = parseFloat(lower);
         if (lower.endsWith('%') && n > 0) out.width = { pct: Math.min(100, n) };
@@ -257,13 +305,6 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
         }
         break;
       }
-      case 'margin-left':
-      case 'padding-left': {
-        if (prop === 'margin-left') autoLeft = lower === 'auto';
-        const v = parseLength(lower, parentScale, basePx);
-        if (v !== undefined) out.block.marginLeft = v;
-        break;
-      }
       case 'margin': {
         const raw = lower.split(/\s+/);
         const parts = raw.map((p) => parseLength(p, parentScale, basePx));
@@ -271,9 +312,12 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
         const [rt, rr = rt, , rl = rr] = raw;
         autoLeft = rl === 'auto';
         autoRight = rr === 'auto';
-        if (t !== undefined) out.block.marginTop = t;
-        if (b !== undefined) out.block.marginBottom = b;
-        if (l !== undefined) out.block.marginLeft = l;
+        const m: Partial<Record<BoxSideName, number>> = { ...out.margins };
+        out.margins = m;
+        if (t !== undefined) m.top = t;
+        if (r !== undefined) m.right = r;
+        if (b !== undefined) m.bottom = b;
+        if (l !== undefined) m.left = l;
         break;
       }
       case 'line-height': {
@@ -287,6 +331,9 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
       }
       case 'display':
         out.display = lower;
+        break;
+      default:
+        if (prop.startsWith('border')) parseBorder(out, prop, value, parentScale, basePx);
         break;
       case 'clear':
         if (lower === 'left' || lower === 'right' || lower === 'both') out.block.clear = lower;
@@ -307,7 +354,107 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
     }
   }
   if (autoLeft && autoRight) out.centered = true;
+  // without a box (no border or background), padding is space like a margin
+  for (const side of ['top', 'bottom', 'left'] as const) {
+    const m = out.margins?.[side];
+    const p = out.padding?.[side];
+    if (m === undefined && p === undefined) continue;
+    const key = side === 'top' ? 'marginTop' : side === 'bottom' ? 'marginBottom' : 'marginLeft';
+    out.block[key] = (m ?? 0) + (p ?? 0);
+  }
   return out;
+}
+
+const BORDER_STYLES = new Set(['none', 'hidden', 'solid', 'dashed', 'dotted', 'double', 'groove', 'ridge', 'inset', 'outset']);
+const BORDER_WIDTHS: Record<string, number> = { thin: 1, medium: 3, thick: 5 };
+const SIDES: BoxSideName[] = ['top', 'right', 'bottom', 'left'];
+
+/** Split a CSS value at spaces outside parentheses (`1px solid rgb(0, 0, 0)` → 3 parts). */
+function splitValue(value: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of value.trim()) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (/\s/.test(ch) && depth === 0) {
+      if (cur) out.push(cur);
+      cur = '';
+    } else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function borderWidth(token: string, parentScale: number, basePx: number): number | undefined {
+  const lower = token.toLowerCase();
+  if (BORDER_WIDTHS[lower] !== undefined) return BORDER_WIDTHS[lower] / basePx;
+  if (!/^[\d.]/.test(lower)) return undefined;
+  return parseLength(lower, parentScale, basePx);
+}
+
+/** `border`, `border-top`, `border-width`, `border-left-color`… merged into `out.border`. */
+function parseBorder(out: InlineCss, prop: string, value: string, parentScale: number, basePx: number): void {
+  const parts = prop.split('-'); // border[-side][-field]
+  const side = SIDES.includes(parts[1] as BoxSideName) ? (parts[1] as BoxSideName) : undefined;
+  const field = side ? parts[2] : parts[1];
+  if (field && field !== 'width' && field !== 'style' && field !== 'color') return; // border-radius, border-collapse, border-image…
+  const border: NonNullable<InlineCss['border']> = { ...out.border };
+  out.border = border;
+  const tokens = splitValue(value);
+  const set = (s: BoxSideName, patch: BorderDecl) => {
+    border[s] = { ...border[s], ...patch };
+  };
+  if (!field) {
+    // shorthand: width, style and colour in any order; the others reset to initial values
+    const decl: BorderDecl = { width: undefined, style: undefined, color: undefined };
+    for (const t of tokens) {
+      const lower = t.toLowerCase();
+      if (BORDER_STYLES.has(lower)) decl.style = lower;
+      else {
+        const w = borderWidth(t, parentScale, basePx);
+        if (w !== undefined) decl.width = w;
+        else decl.color = t;
+      }
+    }
+    for (const s of side ? [side] : SIDES) set(s, decl);
+    return;
+  }
+  // per-field: one value per side (top right bottom left), or one for the named side
+  const values = tokens.map((t): BorderDecl => {
+    if (field === 'style') return { style: t.toLowerCase() };
+    if (field === 'width') return { width: borderWidth(t, parentScale, basePx) };
+    return { color: t };
+  });
+  if (side) {
+    if (values[0]) set(side, values[0]);
+    return;
+  }
+  const [t, r = t, b = t, l = r] = values;
+  if (!t) return;
+  set('top', t);
+  set('right', r);
+  set('bottom', b);
+  set('left', l);
+}
+
+const BACKGROUND_WORDS = new Set([
+  'repeat', 'no-repeat', 'repeat-x', 'repeat-y', 'space', 'round', 'center', 'top', 'bottom', 'left', 'right',
+  'fixed', 'scroll', 'local', 'cover', 'contain', 'auto', 'border-box', 'padding-box', 'content-box', 'text',
+  'inherit', 'initial', 'unset', 'revert', 'currentcolor',
+]);
+
+/** The colour of a `background`/`background-color` value: null for none/transparent, undefined if there is none. */
+function backgroundColor(value: string): string | null | undefined {
+  let color: string | null | undefined;
+  for (const t of splitValue(value.replace(/!important/i, ''))) {
+    const lower = t.toLowerCase();
+    if (lower === 'none' || lower === 'transparent') color = null;
+    else if (/^(url|linear-gradient|radial-gradient|conic-gradient|repeating-|image-set|var)\(/.test(lower) || t.includes('/')) continue;
+    else if (/^#[0-9a-f]{3,8}$/.test(lower) || /^(rgba?|hsla?)\(/.test(lower)) color = t;
+    else if (/^[a-z]+$/.test(lower) && !BACKGROUND_WORDS.has(lower)) color = t;
+  }
+  return color;
 }
 
 const NAMED_SIZES: Record<string, number> = {

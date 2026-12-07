@@ -40,6 +40,18 @@ describe('paginate', () => {
     expect(pages[0].slices[1].y).toBe(30); // max(10, 5) gap after a 20px line
   });
 
+  it('adds the space of boxes around blocks without collapsing it, also at the top of a page', () => {
+    // a box around blocks 1-2: 15px above block 1, 12px below block 2
+    const pages = paginate([text(2, 20, { marginBottom: 10 }), text(2, 20, { marginTop: 8, insetTop: 15 }), text(1, 20, { insetBottom: 12, marginBottom: 6 }), text(1, 20, { marginTop: 4 })], 1000);
+    expect(pages[0].slices.map((s) => s.y)).toEqual([0, 40 + 10 + 15, 105, 105 + 20 + 12 + 6]);
+    // a box starting a page keeps its space above; a paragraph split across pages only at its start
+    const split = paginate([text(4), text(6, 20, { insetTop: 15, insetBottom: 5 }), text(1)], 100);
+    expect(split[1].slices[0]).toMatchObject({ block: 1, y: 15, startChar: 0 });
+    expect(split[2].slices[0]).toMatchObject({ block: 1, y: 0 });
+    const end = split[2].slices[0];
+    expect(split[2].slices[1].y).toBe(end.y + end.height + 5);
+  });
+
   it('keeps a heading with the next paragraph', () => {
     const pages = paginate([text(4), text(1, 20, { keepWithNext: true, marginTop: 0 }), text(5)], 110);
     // heading would sit on the last line of page 1 with no room for body lines → moved

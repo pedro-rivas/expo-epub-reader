@@ -43,6 +43,12 @@ export interface MeasuredBlock {
   floatHeight?: number;
   /** A floated picture's caption: placed `floatTop` below the float's top, beside the flow. */
   floatTop?: number;
+  /**
+   * Space above and below the block that doesn't collapse with margins (px): the border and
+   * padding of boxes starting or ending at it. Above, it is kept at the top of a page too.
+   */
+  insetTop?: number;
+  insetBottom?: number;
 }
 
 export interface MeasuredRow {
@@ -193,9 +199,9 @@ export class Paginator {
     if (!b) return 0;
     if (b.kind === 'text' && b.lines?.length) {
       const n = Math.min(b.lines.length, this.orphans);
-      return b.marginTop + b.lines[n - 1].bottom;
+      return b.marginTop + (b.insetTop ?? 0) + b.lines[n - 1].bottom;
     }
-    return b.marginTop + Math.min(b.height, this.pageHeight);
+    return b.marginTop + (b.insetTop ?? 0) + Math.min(b.height, this.pageHeight);
   }
 
   private place(i: number): void {
@@ -221,18 +227,19 @@ export class Paginator {
     }
     if ((b.pageBreakBefore || b.fullPage) && this.y > 0) this.newPage();
 
+    const inset = b.insetTop ?? 0;
     const gap = this.y === 0 ? 0 : Math.max(this.prevMarginBottom, b.marginTop);
 
     // ---- atomic blocks -------------------------------------------------------
     if (b.kind !== 'text' || !b.lines || b.lines.length === 0) {
       let h = Math.min(b.height, pageHeight);
-      if (this.y > 0 && this.y + gap + h > pageHeight) {
+      if (this.y > 0 && this.y + gap + inset + h > pageHeight) {
         this.newPage();
       }
-      const top = this.y === 0 ? 0 : this.y + gap;
+      const top = (this.y === 0 ? 0 : this.y + gap) + (b.fullPage ? 0 : inset);
       if (b.fullPage) h = Math.min(b.height, pageHeight);
       this.addSlice({ block: i, y: top, offsetY: 0, height: h, startChar: 0, endChar: 0 });
-      this.y = top + h;
+      this.y = top + h + (b.insetBottom ?? 0);
       this.prevMarginBottom = b.marginBottom;
       if (b.fullPage) this.newPage();
       return;
@@ -240,7 +247,7 @@ export class Paginator {
 
     // ---- keep headings with the following paragraph ---------------------------
     if (b.keepWithNext && this.y > 0) {
-      const need = gap + b.height + this.leadHeight(i + 1);
+      const need = gap + inset + b.height + (b.insetBottom ?? 0) + this.leadHeight(i + 1);
       if (this.y + need > pageHeight && need <= pageHeight) this.newPage();
     }
 
@@ -248,7 +255,7 @@ export class Paginator {
     const lines = b.lines;
     let s = 0;
     while (s < lines.length) {
-      const g = this.y === 0 ? 0 : s === 0 ? gap : 0;
+      const g = s > 0 ? 0 : (this.y === 0 ? 0 : gap) + inset;
       const avail = pageHeight - this.y - g;
       const startTop = lines[s].top;
       // last line e that fits
@@ -292,6 +299,7 @@ export class Paginator {
       s = e + 1;
       if (s < lines.length) this.newPage();
     }
+    this.y += b.insetBottom ?? 0;
     this.prevMarginBottom = b.marginBottom;
   }
 
@@ -305,13 +313,15 @@ export class Paginator {
     while (this.blocks[n] && (this.blocks[n].floatTop !== undefined || (this.blocks[n].float && !this.blocks[n].clear))) n++;
     const next = this.blocks[n];
     const h = Math.min(b.floatHeight ?? b.height, this.pageHeight);
-    const marginTop = next && !next.clear && !next.float ? next.marginTop : b.marginTop;
+    const beside = next && !next.clear && !next.float;
+    const marginTop = beside ? next.marginTop : b.marginTop;
+    const inset = (beside ? next.insetTop : b.insetTop) ?? 0;
     let gap = this.y === 0 ? 0 : Math.max(this.prevMarginBottom, marginTop);
-    if (this.y > 0 && this.y + gap + h > this.pageHeight) {
+    if (this.y > 0 && this.y + gap + inset + h > this.pageHeight) {
       this.newPage();
       gap = 0;
     }
-    const top = this.y === 0 ? 0 : this.y + gap;
+    const top = (this.y === 0 ? 0 : this.y + gap) + inset;
     this.addSlice({ block: i, y: top, offsetY: 0, height: Math.min(b.height, this.pageHeight), startChar: 0, endChar: 0 });
     this.floatTop = top;
     // (a float on the other side may still be beside the text: the lower one ends the floats)
@@ -359,7 +369,7 @@ export class Paginator {
           this.y = top + this.header.height;
         }
       }
-      this.rowTop = this.y === 0 ? 0 : this.y + (this.y > 0 && this.slices.length && !this.slices[this.slices.length - 1].repeated ? gap : 0);
+      this.rowTop = (this.y === 0 ? 0 : this.y + (this.y > 0 && this.slices.length && !this.slices[this.slices.length - 1].repeated ? gap : 0)) + (b.insetTop ?? 0);
       this.y = this.rowTop + h;
       if (row.repeat) {
         if (!this.header) this.header = { table: row.table, cells: [], height: 0 };
@@ -368,6 +378,8 @@ export class Paginator {
     }
     this.addSlice(slice(i, this.rowTop, h));
     if (row.repeat && this.header) this.header.cells.push(i);
+    // (the table's last cell ends a box around it)
+    if (b.insetBottom) this.y = Math.max(this.y, this.rowTop + h + b.insetBottom);
     this.prevMarginBottom = b.marginBottom;
   }
 }

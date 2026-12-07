@@ -359,3 +359,148 @@ describe('book stylesheets', () => {
     expect((restored.blocks[drawing.index] as ImageBlock).svg).toBe(drawing.svg);
   });
 });
+
+describe('boxes (borders and backgrounds)', () => {
+  const px = (n: number) => n / 16;
+
+  it('puts a box around the blocks inside, inset by its border and padding', () => {
+    const c = htmlToBlocks(
+      wrap(`<p>Before</p><div style="border: 2px solid #800; padding: 1em 0.5em; margin: 1.5em 2em 1em 1em; background: #fef"><p>One</p><p>Two</p></div><p>After</p>`),
+      { href: HREF },
+    );
+    const [before, one, two, after] = c.blocks;
+    expect(c.boxes).toHaveLength(1);
+    const box = c.boxes![0];
+    expect(box).toMatchObject({ left: 1, right: 2, first: 1, last: 2, background: '#fef' });
+    for (const side of ['top', 'right', 'bottom', 'left'] as const) expect(box.border[side]).toEqual({ width: px(2), style: 'solid', color: '#800' });
+    expect([before.boxes, one.boxes, two.boxes, after.boxes]).toEqual([undefined, [0], [0], undefined]);
+    // the text inside is inset by the border and padding on both sides
+    expect(one.marginLeft).toBeCloseTo(1 + px(2) + 0.5);
+    expect(one.marginRight).toBeCloseTo(2 + px(2) + 0.5);
+    // the box's margins collapse with the paragraphs around it; inside, the border, padding and
+    // the paragraphs' own margins don't
+    expect(one.marginTop).toBe(1.5);
+    expect(one.insetTop).toBeCloseTo(px(2) + 1 + 0.5);
+    expect(box.insetTop).toBeCloseTo(one.insetTop!);
+    expect(two.insetTop).toBeUndefined();
+    expect(one.insetBottom).toBeUndefined();
+    expect(two.insetBottom).toBeCloseTo(0.5 + 1 + px(2));
+    expect(box.insetBottom).toBeCloseTo(two.insetBottom!);
+    expect(two.marginBottom).toBe(1);
+    expect(after.marginLeft).toBe(0);
+    expect(after.marginRight).toBeUndefined();
+  });
+
+  it('nests boxes, also when they start and end at the same block', () => {
+    const c = htmlToBlocks(
+      wrap(`<div style="border: 1px solid; margin-top: 1em"><div style="background: #eee; padding: 0.5em; margin-top: 0.25em"><p style="margin: 0">Text</p></div></div>`),
+      { href: HREF },
+    );
+    const [outer, inner] = c.boxes!;
+    const [p] = c.blocks;
+    expect(p.boxes).toEqual([0, 1]);
+    expect(outer.border.top).toEqual({ width: px(1), style: 'solid' });
+    expect(inner.border).toEqual({});
+    expect(inner.background).toBe('#eee');
+    expect(inner.left).toBeCloseTo(px(1));
+    expect(p.marginLeft).toBeCloseTo(px(1) + 0.5);
+    // each box's top edge: the inner one 0.5em above the text, the outer one its margin and border above that
+    expect(inner.insetTop).toBeCloseTo(0.5);
+    expect(outer.insetTop).toBeCloseTo(0.5 + 0.25 + px(1));
+    expect(p.insetTop).toBeCloseTo(outer.insetTop);
+    expect(p.marginTop).toBe(1);
+    expect(inner.insetBottom).toBeCloseTo(0.5);
+    expect(outer.insetBottom).toBeCloseTo(0.5 + px(1));
+    expect(p.insetBottom).toBeCloseTo(outer.insetBottom);
+  });
+
+  it('draws a heading’s bottom border and a list item’s background', () => {
+    const c = htmlToBlocks(wrap(`<h2 style="border-bottom: 1px solid gray">Title</h2><ul><li style="background-color: #ffd">Item</li></ul>`), { href: HREF });
+    const [h, li] = c.boxes!;
+    expect(h.border).toEqual({ bottom: { width: px(1), style: 'solid', color: 'gray' } });
+    expect([h.first, h.last]).toEqual([0, 0]);
+    expect(li).toMatchObject({ background: '#ffd', first: 1, last: 1, border: {} });
+    expect(blockText(c.blocks[1] as TextBlock)).toBe('• Item');
+  });
+
+  it('drops a box with nothing inside, keeping its margins', () => {
+    const c = htmlToBlocks(wrap(`<p style="margin: 0">A</p><div style="border: 1px solid; margin: 2em 0"><span></span></div><p style="margin: 0">B</p>`), { href: HREF });
+    expect(c.boxes).toBeUndefined();
+    expect(c.blocks).toHaveLength(2);
+    expect(c.blocks[1].marginTop).toBe(2);
+    expect(c.blocks[1].boxes).toBeUndefined();
+  });
+
+  it('keeps padding as space where there is no border or background, and ignores invisible borders', () => {
+    const c = htmlToBlocks(
+      wrap(`<p style="padding-left: 2em; padding-top: 1em; margin-top: 0.5em">A</p><div style="border: none; background: transparent"><p>B</p></div><p style="border: 0 solid">C</p>`),
+      { href: HREF },
+    );
+    expect(c.boxes).toBeUndefined();
+    expect(c.blocks[0]).toMatchObject({ marginLeft: 2, marginTop: 1.5 });
+  });
+
+  it('opens a box at the text beside a floated picture in it, not at the picture', () => {
+    const c = htmlToBlocks(
+      wrap(`<p>Before</p><div style="border: 1px solid; padding: 1em"><div style="float: left; width: 5em"><img src="p.png" alt=""/></div><p>Beside</p></div>`),
+      { href: HREF },
+    );
+    const [, pic, text] = c.blocks;
+    expect(pic).toMatchObject({ kind: 'image', boxes: [0] });
+    expect(pic.insetTop).toBeUndefined();
+    expect(text.insetTop).toBeCloseTo(1 / 16 + 1 + 0.5);
+    expect(c.boxes![0]).toMatchObject({ first: 2, last: 2 });
+    // a box holding only a float is no box
+    const only = htmlToBlocks(wrap(`<div style="border: 1px solid"><div style="float: left; width: 5em"><img src="p.png" alt=""/></div></div><p>After</p>`), { href: HREF });
+    expect(only.boxes).toBeUndefined();
+    expect(only.blocks[0].boxes).toBeUndefined();
+  });
+
+  it('draws no box around a picture that is the whole chapter (a cover page)', () => {
+    const c = htmlToBlocks(wrap(`<div style="background-color: grey; padding: 1em"><img src="../Images/cover.jpg" alt="Cover"/></div>`), { href: HREF });
+    expect(c.boxes).toBeUndefined();
+    expect(c.blocks[0]).toMatchObject({ kind: 'image', fullPage: true });
+    expect(c.blocks[0].boxes).toBeUndefined();
+  });
+
+  it('keeps boxes through the content cache', () => {
+    const c = htmlToBlocks(wrap(`<div style="border: 1px dashed; background: #eee"><p>In</p></div>`), { href: HREF });
+    const back = deserializeContent(serializeContent(c))!;
+    expect(back.boxes).toEqual(c.boxes);
+    expect(back.blocks[0]).toMatchObject({ boxes: [0], insetTop: c.blocks[0].insetTop, insetBottom: c.blocks[0].insetBottom });
+  });
+});
+
+describe('border and background CSS', () => {
+  it('reads border shorthands, sides and fields in order', () => {
+    const css = parseInlineStyle('border: thin dashed rgb(0, 0, 255); border-left: none; border-top-width: 3px; border-right-color: red');
+    expect(css.border).toEqual({
+      top: { width: 3 / 16, style: 'dashed', color: 'rgb(0, 0, 255)' },
+      right: { width: 1 / 16, style: 'dashed', color: 'red' },
+      bottom: { width: 1 / 16, style: 'dashed', color: 'rgb(0, 0, 255)' },
+      left: { width: undefined, style: 'none', color: undefined },
+    });
+    expect(parseInlineStyle('border-style: solid double; border-width: 0.1em').border).toEqual({
+      top: { style: 'solid', width: 0.1 },
+      right: { style: 'double', width: 0.1 },
+      bottom: { style: 'solid', width: 0.1 },
+      left: { style: 'double', width: 0.1 },
+    });
+    // other border properties aren't borders
+    expect(parseInlineStyle('border-collapse: collapse; border-radius: 0.5em').border).toBeUndefined();
+    expect(parseInlineStyle('border-radius: 8px 4px').radius).toBe(0.5);
+  });
+
+  it('reads the colour of a background', () => {
+    expect(parseInlineStyle('background-color: #abc').background).toBe('#abc');
+    expect(parseInlineStyle('background: url(x.png) no-repeat center / cover #fafafa').background).toBe('#fafafa');
+    expect(parseInlineStyle('background: hsl(40, 50%, 90%)').background).toBe('hsl(40, 50%, 90%)');
+    expect(parseInlineStyle('background: none').background).toBeNull();
+    expect(parseInlineStyle('background: url(x.png)').background).toBeUndefined();
+  });
+
+  it('keeps borders and backgrounds from book CSS, but not on the page itself', () => {
+    expect(readerDeclarations('border: 1px solid; background: #eee; color: blue', 'div')).toBe('border: 1px solid;background: #eee');
+    expect(readerDeclarations('border: 1px solid; background: #eee', 'body')).toBe('');
+  });
+});

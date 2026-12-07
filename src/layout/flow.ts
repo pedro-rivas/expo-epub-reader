@@ -36,6 +36,7 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
       // a table cell beside the first cell of its row
       tops.push(rowTop);
       keys.push(rowTop);
+      if (b.insetBottom) y = Math.max(y, rowTop + b.height + b.insetBottom);
       prevMarginBottom = b.marginBottom;
       return;
     }
@@ -57,8 +58,9 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
       let n = i + 1;
       while (blocks[n] && (blocks[n].floatTop !== undefined || (blocks[n].float && !blocks[n].clear))) n++;
       const next = blocks[n];
-      const marginTop = next && !next.clear && !next.float ? next.marginTop : b.marginTop;
-      const top = placed ? y + Math.max(prevMarginBottom, marginTop) : 0;
+      const beside = next && !next.clear && !next.float;
+      const marginTop = beside ? next.marginTop : b.marginTop;
+      const top = (placed ? y + Math.max(prevMarginBottom, marginTop) : 0) + ((beside ? next.insetTop : b.insetTop) ?? 0);
       tops.push(top);
       keys.push(top);
       floats.push(i);
@@ -70,11 +72,11 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
       return;
     }
     const gap = placed ? Math.max(prevMarginBottom, b.marginTop) : 0;
-    const top = y + gap;
+    const top = y + gap + (b.insetTop ?? 0);
     tops.push(top);
     keys.push(top);
     rowTop = top;
-    y = top + b.height;
+    y = top + b.height + (b.insetBottom ?? 0);
     prevMarginBottom = b.marginBottom;
     placed = true;
   });
