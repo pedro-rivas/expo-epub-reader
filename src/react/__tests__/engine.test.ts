@@ -463,13 +463,18 @@ async function longBook(): Promise<Book> {
       ),
     );
     const fit = await Book.open(zipSync(files));
-    const width = 180;
-    const e = new ReaderEngine(fit, { theme: lightTheme, width, height: 1000, fontProvider: provider, experiments: { layoutMode: 'sync' } });
-    e.store = memoryContentStore();
-    engines.push(e);
-    const layout = await e.layout(0);
-    const texts = layout.blocks.filter((b) => b.block.kind === 'text' && b.paragraph);
-    const find = (t: string) => texts.find((b) => blockText(b.block as TextBlock).includes(t))!;
+    const layoutAt = async (width: number) => {
+      const e = new ReaderEngine(fit, { theme: lightTheme, width, height: 1000, fontProvider: provider, experiments: { layoutMode: 'sync' } });
+      e.store = memoryContentStore();
+      engines.push(e);
+      return (await e.layout(0)).blocks.filter((b) => b.block.kind === 'text' && b.paragraph);
+    };
+    const findIn = (texts: Awaited<ReturnType<typeof layoutAt>>, t: string) => texts.find((b) => blockText(b.block as TextBlock).includes(t))!;
+    // a column 80% as wide as "PUNISHMENT" at the heading size, whatever the font: the
+    // heading has to shrink, and fits well before reaching the body size (h1 is 1.6em)
+    const word = findIn(await layoutAt(2000), 'PUNISHMENT').paragraph!.getMinIntrinsicWidth();
+    const texts = await layoutAt(word * 0.8 + lightTheme.margins.left + lightTheme.margins.right);
+    const find = (t: string) => findIn(texts, t);
     const lineText = (b: (typeof texts)[0]) => b.lines.map((l) => blockText(b.block as TextBlock).slice(l.start, l.end).trim());
     // a heading that fits keeps its size; one that doesn't is set smaller, with whole words
     const short = find('Short');
