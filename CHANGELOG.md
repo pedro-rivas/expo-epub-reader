@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-07
 
 ### Rendering
 
@@ -8,6 +8,12 @@
 - **CSS `clear`:** a paragraph (or a floated picture) with `clear: left | right | both` starts below the floated pictures on that side.
 - **Chinese, Japanese and Korean line breaking:** the reader applies the CJK line-breaking rules itself, so every platform breaks lines the same way: no line starts with a closing bracket or quote, a CJK comma or stop, an iteration mark, the prolonged sound mark or a small kana (ャ, ッ…), and none ends with an opening bracket or quote; doubled marks (…… ——) stay together. CSS `word-break: keep-all`, common in Korean books, keeps words whole (lines break between words). The text itself is unchanged for search, selection and read aloud.
 - Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
+
+### Upgrading from 0.6.x
+
+- Nothing to change in your app. Books look different where they use these: a picture floated left and one floated right now sit side by side with the text between them (the second used to start below the first), paragraphs with CSS `clear` start below floated pictures, and Chinese, Japanese and Korean text breaks lines by the CJK rules (Korean books with `word-break: keep-all` now break between words).
+- The content types gain optional fields (`TextBlock.keepAll`, and `clearFloats` on blocks) for apps that read blocks directly.
+- Chapters cached by 0.6.x are parsed again once, on first open.
 
 ## 0.6.1 — 2026-12-07
 
