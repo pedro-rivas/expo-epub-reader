@@ -6,6 +6,7 @@
 
 - **Pictures side by side:** a picture floated left and one floated right can both be beside the same text, which runs between them; where one ends, the lines beside it widen while the other continues. A float only starts below another when it is on the same side, when the two would leave less than 8em for the text between them, or when its CSS `clear` says so.
 - **CSS `clear`:** a paragraph (or a floated picture) with `clear: left | right | both` starts below the floated pictures on that side.
+- **Chinese, Japanese and Korean line breaking:** the reader applies the CJK line-breaking rules itself, so every platform breaks lines the same way: no line starts with a closing bracket or quote, a CJK comma or stop, an iteration mark, the prolonged sound mark or a small kana (ャ, ッ…), and none ends with an opening bracket or quote; doubled marks (…… ——) stay together. CSS `word-break: keep-all`, common in Korean books, keeps words whole (lines break between words). The text itself is unchanged for search, selection and read aloud.
 - Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
 
 ## 0.6.1 — 2026-12-07

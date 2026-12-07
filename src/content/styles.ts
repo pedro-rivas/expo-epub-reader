@@ -40,6 +40,8 @@ export interface BlockStyle {
   pageBreakAfter: boolean;
   /** CSS `clear`: the block starts below floated pictures on that side (or both). */
   clear?: 'left' | 'right' | 'both' | null;
+  /** CSS `word-break: keep-all` (inherited): CJK and Hangul words aren't broken across lines. */
+  keepAll?: boolean;
 }
 
 export const DEFAULT_RUN_STYLE: RunStyle = {
@@ -210,6 +212,10 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
           out.run.underline = false;
           out.run.strike = false;
         }
+        break;
+      case 'word-break':
+        if (lower === 'keep-all') out.block.keepAll = true;
+        else if (lower === 'normal' || lower === 'break-all' || lower === 'break-word') out.block.keepAll = false;
         break;
       case 'text-transform':
         if (lower === 'uppercase' || lower === 'lowercase' || lower === 'capitalize') out.run.transform = lower;
