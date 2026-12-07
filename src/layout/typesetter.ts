@@ -60,6 +60,163 @@ export interface LaidOutBlock {
   lines: MeasuredLine[];
   /** Horizontal extent of each line's text (paragraph coordinates), for range rects. */
   lineSpans?: { top: number; bottom: number; left: number; right: number }[];
+  /**
+   * Table cells: the cell box (x and width in the content area). The block's box is the
+   * whole row (`height` is the row height); the text sits `padTop` below its top.
+   */
+  cell?: CellBox;
+}
+
+export interface CellBox {
+  x: number;
+  width: number;
+  padTop: number;
+  table: number;
+  /** First cell of its row. */
+  rowStart: boolean;
+  header: boolean;
+  repeat: boolean;
+  border: boolean;
+  /** The last header row (a rule is drawn under it in tables without borders). */
+  headerEnd: boolean;
+}
+
+/** Cell padding, in em. */
+const CELL_PAD_X = 0.45;
+const CELL_PAD_Y = 0.3;
+
+/** Release a laid-out block's paragraphs. */
+function disposeLaidOut(lb: LaidOutBlock): void {
+  try {
+    lb.paragraph?.dispose?.();
+    for (const m of lb.hyphenMarks ?? []) m.paragraph.dispose?.();
+  } catch {
+    // already released
+  }
+}
+
+/**
+ * Lay out one table: column widths from the cells' shortest and longest lines (like CSS
+ * auto layout, filling the column width), then each cell at its column width. Returns the
+ * laid-out cell blocks, each as tall as its row.
+ */
+function layoutTable(
+  cells: TextBlock[],
+  theme: ReaderTheme,
+  contentWidth: number,
+  parentCtx: TypesetContext,
+  baseFontSize = theme.fontSize,
+  shrinkPasses = 3,
+): Map<TextBlock, LaidOutBlock> {
+  // no hyphenation in cells: it would let columns shrink below whole words ("De-parts");
+  // a smaller pass needs its own style caches, keyed by run style
+  const smaller = theme.fontSize !== baseFontSize;
+  const ctx: TypesetContext = smaller ? { ...parentCtx, hyphenate: null, styles: new WeakMap(), builders: new Map() } : { ...parentCtx, hyphenate: null };
+  const em = theme.fontSize;
+  let padX = CELL_PAD_X * em;
+  const padY = CELL_PAD_Y * em;
+  const x0 = (cells[0]?.marginLeft ?? 0) * em;
+  const avail = Math.max(80, contentWidth - x0);
+  const cols = Math.max(1, ...cells.map((c) => c.cell!.cols));
+
+  // intrinsic widths of each cell's text
+  const intrinsic = cells.map((c) => {
+    const probe = buildTextBlock(c, theme, 100000 + c.marginLeft * em, ctx);
+    const w = { min: probe.paragraph?.getMinIntrinsicWidth() ?? 0, max: probe.paragraph?.getMaxIntrinsicWidth() ?? 0 };
+    disposeLaidOut(probe);
+    return w;
+  });
+  const colMin = new Array<number>(cols).fill(2 * padX);
+  const colMax = new Array<number>(cols).fill(2 * padX);
+  // single-column cells first, then spanning cells take what they still need
+  const order = cells.map((_, i) => i).sort((a, b) => cells[a].cell!.colspan - cells[b].cell!.colspan);
+  for (const i of order) {
+    const { col, colspan } = cells[i].cell!;
+    const span: number[] = [];
+    for (let c = col; c < Math.min(cols, col + colspan); c++) span.push(c);
+    if (!span.length) continue;
+    // a caption wraps to the table's width: only its longest word widens the table
+    for (const [arr, want] of [
+      [colMin, intrinsic[i].min],
+      [colMax, cells[i].cell!.caption ? 0 : intrinsic[i].max],
+    ] as const) {
+      const have = span.reduce((n, c) => n + arr[c], 0);
+      const need = want + 2 * padX + 1; // + 1 px: at exactly its width a word can still wrap
+      if (need > have) for (const c of span) arr[c] += (need - have) / span.length;
+    }
+  }
+  for (let c = 0; c < cols; c++) colMax[c] = Math.max(colMax[c], colMin[c]);
+  const sumMin = colMin.reduce((a, b) => a + b, 0);
+  const sumMax = colMax.reduce((a, b) => a + b, 0);
+  const minFontSize = baseFontSize * 0.55;
+  if (sumMin > avail && shrinkPasses > 0 && theme.fontSize > minFontSize + 0.01) {
+    // too wide even with every column at its longest word: set the table smaller (down
+    // to 55%) rather than cutting words; bold or short words don't shrink exactly in
+    // proportion, so try again at the new size
+    const fontSize = Math.max(minFontSize, theme.fontSize * (avail / sumMin) * 0.98);
+    parentCtx.paragraphs = ctx.paragraphs;
+    return layoutTable(cells, { ...theme, fontSize }, contentWidth, parentCtx, baseFontSize, shrinkPasses - 1);
+  }
+  // the table's width: its own (CSS / attribute), else as wide as its content (CSS auto
+  // layout), never narrower than its longest words nor wider than the page
+  const own = cells[0]?.cell!.width;
+  const wanted = own ? ('pct' in own ? (avail * own.pct) / 100 : own.em * baseFontSize) : sumMax;
+  const target = Math.min(avail, Math.max(sumMin, wanted));
+  let widths: number[];
+  if (sumMax <= target) widths = colMax.map((m) => m + ((target - sumMax) * m) / sumMax);
+  else if (sumMin <= target) widths = colMin.map((m, c) => m + ((colMax[c] - m) * (target - sumMin)) / Math.max(1e-6, sumMax - sumMin));
+  else {
+    // still too wide: take the room from the cell padding first, then squeeze (words are cut)
+    const text = colMin.map((m) => m - 2 * padX);
+    const sumText = text.reduce((a, b) => a + b, 0);
+    const k = (avail - sumText) / (cols * 2 * padX);
+    if (k >= 0.2) {
+      padX *= Math.min(1, k);
+      widths = text.map((t) => t + 2 * padX);
+    } else widths = colMin.map((m) => (m * avail) / sumMin);
+  }
+  const colX: number[] = [];
+  const tableWidth = widths.reduce((a, b) => a + b, 0);
+  let x = x0 + (cells[0]?.cell!.center ? Math.max(0, (avail - tableWidth) / 2) : 0);
+  for (const w of widths) {
+    colX.push(x);
+    x += w;
+  }
+
+  const out = new Map<TextBlock, LaidOutBlock>();
+  const rowHeight = new Map<number, number>();
+  const laid = cells.map((c) => {
+    const { col, colspan, row } = c.cell!;
+    let w = 0;
+    for (let k = col; k < Math.min(cols, col + colspan); k++) w += widths[k];
+    const inner = Math.max(1, w - 2 * padX);
+    const lb = buildTextBlock(c, theme, inner + c.marginLeft * em, ctx);
+    rowHeight.set(row, Math.max(rowHeight.get(row) ?? 0, lb.height + 2 * padY));
+    return { lb, x: colX[Math.min(col, cols - 1)], w, inner };
+  });
+  const lastHeaderRow = cells.reduce((r, c) => (c.cell!.header ? Math.max(r, c.cell!.row) : r), -1);
+  let prevRow: number | undefined; // (a caption is row -1)
+  laid.forEach(({ lb, x: cx, w, inner }, i) => {
+    const cell = cells[i].cell!;
+    lb.x = cx + padX;
+    lb.width = inner;
+    lb.height = rowHeight.get(cell.row)!;
+    lb.cell = {
+      x: cx,
+      width: w,
+      padTop: padY,
+      table: cell.table,
+      rowStart: cell.row !== prevRow,
+      header: cell.header,
+      repeat: cell.repeat,
+      border: cell.border,
+      headerEnd: cell.header && cell.row === lastHeaderRow,
+    };
+    prevRow = cell.row;
+    out.set(cells[i], lb);
+  });
+  parentCtx.paragraphs = ctx.paragraphs;
+  return out;
 }
 
 export interface HitResult {
@@ -400,7 +557,8 @@ function skiaDrawsSoftHyphens(ctx: TypesetContext): boolean {
 function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx: TypesetContext): LaidOutBlock {
   const em = theme.fontSize;
   const x = block.marginLeft * em;
-  const w = Math.max(40, width - x);
+  // cells are laid out at their column width, however narrow; other blocks keep a floor
+  const w = Math.max(block.cell ? 1 : 40, width - x);
   const heading = block.headingLevel !== undefined;
   const lineHeight = block.lineHeight ?? (heading ? Math.max(1.2, theme.lineHeight - 0.2) : theme.lineHeight);
   const builder = builderFor(ctx, alignFor(block, theme));
@@ -584,6 +742,17 @@ export class ChapterLayout {
 
   private measure(b: LaidOutBlock): MeasuredBlock {
     const em = this.theme.fontSize;
+    if (b.cell && b.block.kind === 'text') {
+      return {
+        kind: 'cell',
+        height: b.height,
+        marginTop: b.cell.rowStart ? b.block.marginTop * em : 0,
+        marginBottom: b.block.marginBottom * em,
+        pageBreakBefore: b.block.pageBreakBefore,
+        row: { table: b.cell.table, start: b.cell.rowStart, repeat: b.cell.repeat },
+        chars: b.block.runs.reduce((n, r) => n + r.text.length, 0),
+      };
+    }
     return {
       kind: b.block.kind,
       height: b.height,
@@ -684,6 +853,10 @@ export class ChapterLayout {
     const { margins } = this.theme;
     const lb = this.blocks[index];
     const left = margins.left + lb.x;
+    if (lb.cell) {
+      this.paintCell(canvas, lb, lb.cell, top, offsetY, height);
+      return;
+    }
     if (lb.paragraph) {
       canvas.save();
       // clip vertically to the slice; generous horizontally for italic overhangs
@@ -710,6 +883,49 @@ export class ChapterLayout {
     }
   }
 
+  /** A table cell: its text clipped to the cell box, and the cell's rules. */
+  private paintCell(canvas: SkCanvas, lb: LaidOutBlock, cell: CellBox, top: number, offsetY: number, height: number): void {
+    const { margins } = this.theme;
+    const boxLeft = margins.left + cell.x;
+    if (lb.paragraph) {
+      canvas.save();
+      canvas.clipRect(Skia.XYWHRect(boxLeft, top - 0.5, cell.width, height + 1), 1, true);
+      const ty = top - offsetY + cell.padTop;
+      lb.paragraph.paint(canvas, margins.left + lb.x, ty);
+      for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, margins.left + lb.x + m.x, ty + m.y);
+      canvas.restore();
+    }
+    const paint = Skia.Paint();
+    paint.setColor(Skia.Color(this.theme.mutedColor));
+    paint.setStyle(1); // stroke
+    paint.setStrokeWidth(1);
+    paint.setAntiAlias(true);
+    const rowTop = top - offsetY;
+    if (cell.border) {
+      // on the cell's edges, so neighbouring cells share one line
+      canvas.drawRect(Skia.XYWHRect(boxLeft, rowTop, cell.width, lb.height), paint);
+    } else if (cell.headerEnd) {
+      const y = rowTop + lb.height - 0.5;
+      canvas.drawLine(boxLeft, y, boxLeft + cell.width, y, paint);
+    }
+  }
+
+  /** The cell box contains x (page/strip coordinates); true for blocks that aren't cells. */
+  private inCellX(index: number, x: number): boolean {
+    const cell = this.blocks[index]?.cell;
+    if (!cell) return true;
+    const left = this.theme.margins.left + cell.x;
+    return x >= left && x < left + cell.width;
+  }
+
+  /** Horizontal distance from x to a cell box (0 inside it, and for blocks that aren't cells). */
+  private cellDistanceX(index: number, x: number): number {
+    const cell = this.blocks[index]?.cell;
+    if (!cell) return 0;
+    const left = this.theme.margins.left + cell.x;
+    return x < left ? left - x : x > left + cell.width ? x - (left + cell.width) : 0;
+  }
+
   /** Map a tap at page coordinates to a block/char (and link href, if any). */
   hitTest(pageIndex: number, x: number, y: number): HitResult | undefined {
     const page = this.pages[pageIndex];
@@ -718,6 +934,7 @@ export class ChapterLayout {
     for (const slice of page.slices) {
       const top = margins.top + slice.y;
       if (y < top || y > top + slice.height) continue;
+      if (!this.inCellX(slice.block, x)) continue; // another cell of the row
       return this.hitBlock(slice.block, x, y - top + slice.offsetY);
     }
     return undefined;
@@ -728,6 +945,7 @@ export class ChapterLayout {
     const lb = this.blocks[index];
     if (!lb.paragraph || lb.block.kind !== 'text') return { block: index, charIndex: 0 };
     const px = x - this.theme.margins.left - lb.x;
+    if (lb.cell) py -= lb.cell.padTop;
     // links: check run rects (UTF-16 indices + placeholder offset)
     let pos = 0;
     for (const run of links ? lb.block.runs : []) {
@@ -784,7 +1002,7 @@ export class ChapterLayout {
     let bestDist = Infinity;
     for (const s of texts) {
       const y0 = top + s.y;
-      const d = y < y0 ? y0 - y : y > y0 + s.height ? y - (y0 + s.height) : 0;
+      const d = (y < y0 ? y0 - y : y > y0 + s.height ? y - (y0 + s.height) : 0) + this.cellDistanceX(s.block, x);
       if (d < bestDist) {
         bestDist = d;
         best = s;
@@ -822,7 +1040,9 @@ export class ChapterLayout {
       const visibleBottom = Math.min(y1 - y0, top + lb.height);
       let from = 0;
       let to = Number.MAX_SAFE_INTEGER;
-      if (lb.block.kind === 'text') {
+      if (lb.cell) {
+        if (top < 0) continue; // a cell belongs to the tile its row starts in
+      } else if (lb.block.kind === 'text') {
         // the lines whose top is in this tile (a line cut by the tile edge belongs to the tile it starts in)
         const lines = lb.lines.filter((l) => top + l.top >= 0 && top + l.top < y1 - y0);
         if (!lines.length) continue;
@@ -900,7 +1120,7 @@ export class ChapterLayout {
         x1 = Math.min(x1, line.right);
       }
       if (x1 - x0 < 0.5) continue;
-      out.push(Skia.XYWHRect(left + x0, r.y, x1 - x0, r.height));
+      out.push(Skia.XYWHRect(left + x0, r.y + (lb.cell?.padTop ?? 0), x1 - x0, r.height));
     }
     return out;
   }
@@ -983,7 +1203,7 @@ export class ChapterLayout {
       if (!this.blocks[b]?.paragraph || this.blocks[b].block.kind !== 'text') continue;
       const t = flow.tops[b];
       const h = this.measured[b].height;
-      const d = ys < t ? t - ys : ys > t + h ? ys - (t + h) : 0;
+      const d = (ys < t ? t - ys : ys > t + h ? ys - (t + h) : 0) + this.cellDistanceX(b, x);
       if (d < bestDist) {
         bestDist = d;
         found = b;
@@ -1001,6 +1221,7 @@ export class ChapterLayout {
     const mt = this.theme.margins.top;
     const flow = this.flow;
     for (const b of blocksInRange(flow, this.measured, y - mt, y - mt + 1)) {
+      if (!this.inCellX(b, x)) continue; // another cell of the row
       return this.hitBlock(b, x, y - mt - flow.tops[b]);
     }
     return undefined;
@@ -1080,9 +1301,20 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   const t1 = now();
 
   let chars = 0;
+  const tables = new Map<number, Map<TextBlock, LaidOutBlock>>();
   const build = (block: ChapterContent['blocks'][number]): LaidOutBlock => {
     if (block.kind === 'text') {
       for (const r of block.runs) chars += r.text.length;
+      if (block.cell) {
+        // the first cell lays out its whole table (column widths depend on every cell)
+        const id = block.cell.table;
+        let table = tables.get(id);
+        if (!table) {
+          const cells = content.blocks.filter((b): b is TextBlock => b.kind === 'text' && b.cell?.table === id);
+          tables.set(id, (table = layoutTable(cells, theme, contentWidth, ctx)));
+        }
+        return table.get(block)!;
+      }
       return buildTextBlock(block, theme, contentWidth, ctx);
     }
     if (block.kind === 'image') return buildImageBlock(block, loaded.get(block) ?? null, contentWidth, contentHeight, theme);

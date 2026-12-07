@@ -101,13 +101,81 @@ describe('htmlToBlocks', () => {
     expect(anchors.get('pg')).toEqual({ block: 1, index: 0 });
   });
 
-  it('lays out a table row as one line', () => {
-    const { blocks } = htmlToBlocks(
-      wrap(`<table><tr><td><div>I.</div></td><td><div>Down the Rabbit-hole</div></td><td><a href="#p1">1</a></td></tr><tr><td>II.</td><td>Pool</td></tr></table>`),
+  it('turns a table into one block per cell, with its row and column', () => {
+    const { blocks, anchors } = htmlToBlocks(
+      wrap(`<p>Before.</p>
+        <table border="1" id="t1">
+          <caption>Ferries</caption>
+          <thead><tr><th>Day</th><th>Time</th><th>Boat</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="2"><div>Monday</div><div>(and holidays)</div></td><td>9:00</td><td><a href="#p1">Ada</a></td></tr>
+            <tr><td>9:15</td><td><img src="../Images/boat.png" alt="boat"/></td></tr>
+            <tr><td colspan="2">No ferry</td><td></td></tr>
+          </tbody>
+        </table><p>After.</p>`),
       { href: HREF },
     );
-    expect(blocks.map((b) => blockText(b as TextBlock))).toEqual(['I. Down the Rabbit-hole 1', 'II. Pool']);
-    expect((blocks[0] as TextBlock).runs.find((r) => r.href)?.href).toBe('OEBPS/Text/ch1.xhtml#p1');
+    const texts = blocks.map((b) => (b.kind === 'text' ? blockText(b) : b.kind));
+    expect(texts).toEqual(['Before.', 'Ferries', 'Day', 'Time', 'Boat', 'Monday\n(and holidays)', '9:00', 'Ada', '', '9:15', 'boat', 'No ferry', '', 'After.']);
+    const cells = blocks.filter((b): b is TextBlock => b.kind === 'text' && !!b.cell && !b.cell.caption);
+    // the caption is a borderless row above the table, across all its columns
+    const caption = blocks[1] as TextBlock;
+    expect(caption.cell).toMatchObject({ row: -1, col: 0, colspan: 3, border: false, header: false, caption: true });
+    expect(caption.align).toBe('center');
+    expect(cells.map((c) => [c.cell!.row, c.cell!.col, c.cell!.colspan])).toEqual([
+      [0, 0, 1],
+      [0, 1, 1],
+      [0, 2, 1],
+      [1, 0, 1],
+      [1, 1, 1],
+      [1, 2, 1],
+      // the rowspan keeps column 0 taken: an empty cell fills it, the row's cells start at column 1
+      [2, 0, 1],
+      [2, 1, 1],
+      [2, 2, 1],
+      [3, 0, 2],
+      [3, 2, 1],
+    ]);
+    expect(cells.every((c) => c.cell!.cols === 3 && c.cell!.border && c.cell!.table === 0)).toBe(true);
+    expect(cells.slice(0, 3).every((c) => c.cell!.header && c.cell!.repeat && c.runs[0].style.bold)).toBe(true);
+    expect(cells.slice(3).some((c) => c.cell!.header)).toBe(false);
+    expect(cells[5].runs.find((r) => r.href)?.href).toBe('OEBPS/Text/ch1.xhtml#p1');
+    expect(cells[6].runs).toEqual([]); // the filler under the rowspan
+    expect(anchors.get('t1')).toEqual({ block: 1, index: 0 });
+    // the empty cell keeps its place in the grid
+    expect(cells[10].runs).toEqual([]);
+  });
+
+  it('treats a first row of <th> as the header', () => {
+    const { blocks } = htmlToBlocks(wrap(`<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>`), { href: HREF });
+    const cells = blocks.filter((b): b is TextBlock => b.kind === 'text' && !!b.cell);
+    expect(cells.map((c) => blockText(c))).toEqual(['A', 'B', '1', '2']);
+    expect(cells.map((c) => c.cell!.repeat)).toEqual([true, true, false, false]);
+    expect(cells[0].cell!.border).toBe(false);
+  });
+
+  it('reads layout tables in order, as ordinary blocks', () => {
+    const texts = (html: string) => {
+      const { blocks } = htmlToBlocks(wrap(html), { href: HREF });
+      return blocks.map((b) => (b.kind === 'text' ? `${b.cell ? 'cell:' : ''}${blockText(b)}` : b.kind));
+    };
+    // a plate beside its caption (Gutenberg)
+    expect(texts(`<table><tr><td style="text-align: center"><i>A saucepan flew by</i></td><td><img src="../Images/p70.jpg" alt="A saucepan"/></td></tr></table>`)).toEqual([
+      'A saucepan flew by',
+      'image',
+    ]);
+    // a picture beside a nested contents table: the picture, then the contents as a grid
+    expect(
+      texts(`<table><tr><td><img src="../Images/spine.jpg" alt="Spine"/></td><td><div class="center"><table>
+        <tr><td>I.</td><td>Down the Rabbit-hole</td><td><a href="#p1">1</a></td></tr>
+        <tr><td>II.</td><td>The Pool of Tears</td><td><a href="#p2">10</a></td></tr></table></div></td></tr></table>`),
+    ).toEqual(['image', 'cell:I.', 'cell:Down the Rabbit-hole', 'cell:1', 'cell:II.', 'cell:The Pool of Tears', 'cell:10']);
+    // a single cell of paragraphs, and a table that says it is for layout
+    expect(texts(`<table><tr><td><p>One.</p><p>Two.</p></td></tr></table>`)).toEqual(['One.', 'Two.']);
+    expect(texts(`<table role="presentation"><tr><td>a</td><td>b</td></tr></table>`)).toEqual(['a', 'b']);
+    // prose set in a table
+    const long = 'All in the golden afternoon. '.repeat(20);
+    expect(texts(`<table><tr><td><p>${long}</p></td><td>side</td></tr></table>`)).toEqual([long.trim(), 'side']);
   });
 
   it('sets a paragraph apart from a preceding div or heading', () => {

@@ -25,6 +25,7 @@ import {
   ELEMENT_NODE,
   NS,
   bodyOf,
+  elementChildren,
   epubType,
   isText,
   localName,
@@ -75,6 +76,32 @@ export interface TextBlock extends BlockBase {
   headingLevel?: number;
   /** Avoid ending a page right after this block (headings). */
   keepWithNext: boolean;
+  /** The block is a table cell (laid out in a grid with the other cells of its table). */
+  cell?: TableCell;
+}
+
+/** Where a table cell sits. Each cell is one text block; its table's cells are consecutive. */
+export interface TableCell {
+  /** Table number in the chapter. */
+  table: number;
+  row: number;
+  /** First column (cells spanning rows above are skipped). */
+  col: number;
+  colspan: number;
+  /** Columns in the table. */
+  cols: number;
+  /** A header cell (<th>, or a row of <thead>). */
+  header: boolean;
+  /** The row repeats at the top of each page the table continues on (<thead> rows). */
+  repeat: boolean;
+  /** The table draws cell borders (`border` attribute). */
+  border: boolean;
+  /** The table's own width (CSS or `width` attribute); without one it is as wide as its content. */
+  width?: { pct: number } | { em: number };
+  /** The table is centred (`margin: auto` or `align="center"`). */
+  center?: boolean;
+  /** The table's caption: a borderless first row across all columns (row -1). */
+  caption?: boolean;
 }
 
 export interface ImageBlock extends BlockBase {
@@ -118,6 +145,8 @@ const BLOCK_TAGS = new Set([
   'table', 'thead', 'tbody', 'tfoot', 'tr', 'caption', 'hr', 'address', 'center', 'hgroup', 'details', 'summary',
 ]);
 const WS = /[ \t\n\r\f]/;
+/** A table cell with more text than this is prose set in a table for layout. */
+const LAYOUT_CELL_CHARS = 500;
 
 interface Ctx {
   run: RunStyle;
@@ -130,6 +159,8 @@ interface Ctx {
   list?: { ordered: boolean; counter: number };
   /** Inside a table cell: block elements are laid out inline. */
   inCell?: boolean;
+  /** Inside a layout table read in order: its cells are plain blocks. */
+  linear?: boolean;
 }
 
 export interface HtmlToBlocksOptions {
@@ -289,7 +320,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       if (r.text.length) break;
       cur.runs.pop();
     }
-    if (!cur.runs.length || cur.runs.every((r) => !r.text.replace(/[\s\u00a0]/g, ''))) {
+    if (!cur.cell && (!cur.runs.length || cur.runs.every((r) => !r.text.replace(/[\s\u00a0]/g, '')))) {
       // empty block (e.g. <p>&nbsp;</p>): keep its vertical space, drop it
       blocks.pop();
       pendingMarginTop = Math.max(pendingMarginTop, cur.marginTop + 0.8);
@@ -330,6 +361,12 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
   };
 
   const addImage = (el: Element, src: string, ctx: Ctx) => {
+    if (ctx.inCell) {
+      // a cell is one paragraph: an image in it shows as its alt text
+      const alt = el.getAttribute('alt')?.trim();
+      if (alt) appendRun(ensureBlock(ctx), { text: alt, style: ctx.run });
+      return;
+    }
     flush();
     const resolved = isAbsoluteUrl(src) ? src : resolveFrom(href, src).split('#')[0];
     const num = (v: string | null) => {
@@ -401,6 +438,11 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         lastWasSpace = true;
         continue;
       }
+      if (tag === 'table' && !ctx.inCell && !isLayoutTable(el)) {
+        walkTable(el, ctx, css);
+        continue;
+      }
+      if (tag === 'hr' && ctx.inCell) continue;
       if (tag === 'hr') {
         flush();
         pushBlock({ kind: 'rule', index: blocks.length, marginTop: 0.8, marginBottom: 0.8, marginLeft: 0, anchors: [] });
@@ -409,15 +451,18 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
 
       // Table cells: each row becomes one line, cells separated by an em space; block
       // elements inside a cell (Gutenberg wraps cell text in <div>) are treated as inline.
-      const isCell = tag === 'td' || tag === 'th';
+      const isCell = (tag === 'td' || tag === 'th') && !ctx.linear;
       if (isCell && cur && curLen > 0) {
         appendRun(cur, { text: ' ', style: ctx.run });
         lastWasSpace = true;
       }
-      const isBlock =
-        !isCell &&
-        (!ctx.inCell || tag === 'table') &&
-        (BLOCK_TAGS.has(tag) || (css?.display !== undefined && ['block', 'list-item', 'table', 'flex'].includes(css.display)));
+      const blockLike = BLOCK_TAGS.has(tag) || (ctx.linear && (tag === 'td' || tag === 'th')) || (css?.display !== undefined && ['block', 'list-item', 'table', 'flex'].includes(css.display));
+      // inside a cell everything is inline; a paragraph or row inside it starts a new line
+      if (ctx.inCell && !isCell && blockLike && cur && curLen > 0 && !/\n$/.test(cur.runs[cur.runs.length - 1]?.text ?? '')) {
+        appendRun(cur, { text: '\n', style: ctx.run });
+        lastWasSpace = true;
+      }
+      const isBlock = !isCell && !ctx.inCell && blockLike;
       const id = el.getAttribute('id') || el.getAttribute('name');
 
       // ---- child context -------------------------------------------------
@@ -425,7 +470,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       if (css) run = mergeRun(run, css.run);
       const next: Ctx = { ...ctx, run };
       if (isCell) next.inCell = true;
-      if (tag === 'table') next.inCell = false;
+      if (tag === 'table' && !ctx.inCell) next.linear = true; // a layout table (data tables go to walkTable)
       if (tag === 'sup') next.sup = true;
       if (tag === 'a') {
         const linkHref = el.getAttribute('href');
@@ -517,6 +562,11 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
   };
 
   const addInlineSvg = (svg: Element, ctx: Ctx) => {
+    if (ctx.inCell) {
+      const label = svg.getAttribute('aria-label') || svg.getElementsByTagName('title')[0]?.textContent?.trim();
+      if (label) appendRun(ensureBlock(ctx), { text: label, style: ctx.run });
+      return;
+    }
     flush();
     const title = svg.getElementsByTagName('title')[0]?.textContent?.trim() ?? '';
     const img: ImageBlock = {
@@ -536,6 +586,147 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     const id = svg.getAttribute('id');
     if (id) pendingAnchors.push(id);
     pushBlock(img);
+  };
+
+  let tables = 0;
+  /**
+   * A table used for page layout rather than data: read in order as ordinary blocks, as
+   * reading systems do. It nests tables, holds prose, sets pictures beside text in one or
+   * two columns (Gutenberg's plates with their captions), has a single cell, or says so.
+   */
+  const isLayoutTable = (table: Element): boolean => {
+    if (/^(presentation|none)$/i.test(table.getAttribute('role') ?? '')) return true;
+    let cells = 0;
+    let maxCols = 0;
+    let picture = false;
+    const stack: Element[] = elementChildren(table);
+    while (stack.length) {
+      const el = stack.pop()!;
+      const t = localName(el);
+      if (t === 'table') return true;
+      if (t === 'img' || t === 'svg' || t === 'image' || t === 'video') picture = true;
+      else if (t === 'tr') maxCols = Math.max(maxCols, elementChildren(el).filter((c) => /^t[dh]$/.test(localName(c))).length);
+      else if (t === 'td' || t === 'th') {
+        cells++;
+        if ((el.textContent ?? '').replace(/\s+/g, ' ').length > LAYOUT_CELL_CHARS) return true;
+      }
+      if (t !== 'svg') stack.push(...elementChildren(el));
+    }
+    return cells <= 1 || (picture && maxCols <= 2);
+  };
+  /**
+   * A table: its caption as a centred paragraph, then one text block per cell, in row
+   * order, each knowing its row and column (the typesetter lays them out as a grid).
+   */
+  const walkTable = (table: Element, ctx: Ctx, tableCss: InlineCss | null) => {
+    flush();
+    const id = tables++;
+    const borderAttr = table.getAttribute('border');
+    const border = (borderAttr !== null && borderAttr !== '0') || /^(all|rows|cols|groups)$/i.test(table.getAttribute('rules') ?? '');
+    const widthAttr = table.getAttribute('width')?.trim();
+    const width =
+      tableCss?.width ??
+      (widthAttr && parseFloat(widthAttr) > 0 ? (widthAttr.endsWith('%') ? { pct: Math.min(100, parseFloat(widthAttr)) } : { em: parseFloat(widthAttr) / 16 }) : undefined);
+    const center = !!tableCss?.centered || /^center$/i.test(table.getAttribute('align') ?? '');
+    const box = { ...(width ? { width } : {}), ...(center ? { center } : {}) };
+    const tableId = table.getAttribute('id');
+    if (tableId) pendingAnchors.push(tableId);
+    pendingMarginTop = Math.max(pendingMarginTop, tableCss?.block.marginTop ?? 0.8);
+    if (tableCss?.block.pageBreakBefore && blocks.length) pendingBreak = true;
+
+    // rows in display order: thead, body rows, tfoot
+    const head: Element[] = [];
+    const body: Element[] = [];
+    const foot: Element[] = [];
+    let caption: Element | undefined;
+    for (const child of elementChildren(table)) {
+      const t = localName(child);
+      if (t === 'caption') caption = child;
+      else if (t === 'tr') body.push(child);
+      else if (t === 'thead' || t === 'tbody' || t === 'tfoot') {
+        const rows = elementChildren(child).filter((r) => localName(r) === 'tr');
+        (t === 'thead' ? head : t === 'tfoot' ? foot : body).push(...rows);
+      }
+    }
+    const cells: TextBlock[] = [];
+    if (caption) {
+      // as wide as the table, above it: a borderless row spanning every column
+      const captionCtx: Ctx = {
+        ...ctx,
+        tag: 'p',
+        inCell: true,
+        linear: false,
+        href: undefined,
+        block: { ...ctx.block, align: 'center', indent: 0, marginTop: 0, marginBottom: 0, pageBreakBefore: false, pageBreakAfter: false },
+      };
+      const block = ensureBlock(captionCtx);
+      block.cell = { table: id, row: -1, col: 0, colspan: 1, cols: 0, header: false, repeat: false, border: false, caption: true, ...box };
+      walk(caption, captionCtx);
+      flush();
+      cells.push(block);
+    }
+    const busy: number[] = []; // rows each column stays taken by a rowspan above
+    const rows = [...head.map((el) => ({ el, head: true })), ...body.map((el) => ({ el, head: false })), ...foot.map((el) => ({ el, head: false }))];
+    rows.forEach(({ el: tr, head: inHead }, row) => {
+      const tds = elementChildren(tr).filter((c) => localName(c) === 'td' || localName(c) === 'th');
+      const allTh = tds.length > 0 && tds.every((c) => localName(c) === 'th');
+      const header = inHead || (row === 0 && !head.length && allTh);
+      let col = 0;
+      // a column taken by a rowspan above gets an empty cell, so the grid stays whole
+      const fillSpanned = (upTo: number) => {
+        for (; col < upTo && (busy[col] ?? 0) > 0; col++) {
+          const filler = ensureBlock({ ...ctx, tag: 'p', inCell: true, block: { ...ctx.block, indent: 0, marginTop: 0, marginBottom: 0, pageBreakBefore: false, pageBreakAfter: false } });
+          filler.cell = { table: id, row, col, colspan: 1, cols: 0, header, repeat: header, border, ...box };
+          flush();
+          cells.push(filler);
+        }
+      };
+      for (const td of tds) {
+        fillSpanned(Infinity);
+        const span = (attr: string) => Math.min(50, Math.max(1, parseInt(td.getAttribute(attr) ?? '1', 10) || 1));
+        const colspan = span('colspan');
+        const rowspan = span('rowspan');
+        const tag = localName(td);
+        const css = styleOf(td, tag, ctx.run.fontScale);
+        if (css?.display === 'none') continue;
+        let run = mergeRun(ctx.run, inlineDefaults(header ? 'th' : tag));
+        if (css) run = mergeRun(run, css.run);
+        const alignAttr = (td.getAttribute('align') ?? tr.getAttribute('align'))?.toLowerCase();
+        const align: BlockStyle['align'] =
+          css?.block.align ?? (alignAttr && ['left', 'right', 'center', 'justify'].includes(alignAttr) ? (alignAttr as BlockStyle['align']) : header ? 'center' : 'left');
+        const cellCtx: Ctx = {
+          ...ctx,
+          linear: false,
+          run,
+          tag: 'p',
+          inCell: true,
+          href: undefined,
+          block: { ...ctx.block, align, indent: 0, marginTop: 0, marginBottom: 0, marginLeft: ctx.block.marginLeft, pageBreakBefore: false, pageBreakAfter: false },
+        };
+        const block = ensureBlock(cellCtx);
+        block.cell = { table: id, row, col, colspan, cols: 0, header, repeat: header, border, ...box };
+        const cellId = td.getAttribute('id');
+        if (cellId) {
+          block.anchors.push({ id: cellId, index: 0 });
+          registerAnchor(cellId, block.index, 0);
+        }
+        walk(td, cellCtx);
+        flush();
+        cells.push(block);
+        for (let c = col; c < col + colspan; c++) busy[c] = Math.max(busy[c] ?? 0, rowspan);
+        col += colspan;
+      }
+      fillSpanned(busy.length); // spanned columns after the row's last cell
+      for (let c = 0; c < busy.length; c++) if (busy[c] > 0) busy[c]--;
+    });
+    const cols = cells.reduce((n, c) => Math.max(n, c.cell!.col + c.cell!.colspan), 0);
+    const lastRow = cells.length ? cells[cells.length - 1].cell!.row : -1;
+    for (const c of cells) {
+      c.cell!.cols = cols;
+      if (c.cell!.caption) c.cell!.colspan = Math.max(1, cols);
+      if (c.cell!.row === lastRow) c.marginBottom = Math.max(c.marginBottom, tableCss?.block.marginBottom ?? 0.8);
+    }
+    if (tableCss?.block.pageBreakAfter) pendingBreak = true;
   };
 
   const walkSvg = (svg: Element, ctx: Ctx) => {

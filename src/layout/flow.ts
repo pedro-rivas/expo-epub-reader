@@ -17,10 +17,18 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
   const tops: number[] = [];
   let y = 0;
   let prevMarginBottom = 0;
+  let rowTop = 0;
   blocks.forEach((b, i) => {
+    if (b.row && !b.row.start) {
+      // a table cell beside the first cell of its row
+      tops.push(rowTop);
+      prevMarginBottom = b.marginBottom;
+      return;
+    }
     const gap = i === 0 ? 0 : Math.max(prevMarginBottom, b.marginTop);
     const top = y + gap;
     tops.push(top);
+    rowTop = top;
     y = top + b.height;
     prevMarginBottom = b.marginBottom;
   });
@@ -37,6 +45,8 @@ function blockAtY(flow: Flow, y: number): number {
     if (flow.tops[mid] <= y) lo = mid;
     else hi = mid - 1;
   }
+  // table cells of a row share their top: start from the row's first cell
+  while (lo > 0 && flow.tops[lo - 1] === flow.tops[lo]) lo--;
   return lo;
 }
 
