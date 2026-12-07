@@ -761,6 +761,37 @@ async function longBook(): Promise<Book> {
     expect(ledgerOn).toBeGreaterThan(plainOn * 1.5); // monospace "i"s are much wider
   });
 
+  it('loads WOFF2 and WOFF fonts, and prefers a face\'s other sources to WOFF2', async () => {
+    const fixtures = path.join(__dirname, '..', '..', 'core', '__fixtures__', 'fonts');
+    const monoPath = ['/System/Library/Fonts/Supplemental/Courier New.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'].find((f) => fs.existsSync(f));
+    const fontBook = async (src: string, fonts: Record<string, Uint8Array>) => {
+      const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+      for (const [name, bytes] of Object.entries(fonts)) files[`OEBPS/Fonts/${name}`] = bytes;
+      files['OEBPS/Styles/style.css'] = strToU8(`@font-face { font-family: "Test"; src: ${src}; }\n.t { font-family: "Test", serif; }`);
+      files['OEBPS/Text/ch1.xhtml'] = strToU8(chapterXhtml('One', '<p class="t">AAAA</p>'));
+      const opf = Object.keys(files).find((k) => k.endsWith('.opf'))!;
+      const items = Object.keys(fonts).map((n, i) => `<item id="f${i}" href="Fonts/${n}" media-type="font/${n.split('.').pop()}"/>`).join('');
+      files[opf] = strToU8(new TextDecoder().decode(files[opf]).replace('</manifest>', `${items}</manifest>`));
+      const e = new ReaderEngine(await Book.open(zipSync(files)), { theme: lightTheme, width: 320, height: 480, fontProvider: fontProvider(), publisherFonts: true, experiments: { layoutMode: 'sync' } });
+      e.store = memoryContentStore();
+      engines.push(e);
+      const lb = (await e.layout(0)) as unknown as { blocks: import('../../layout/typesetter').LaidOutBlock[] };
+      return lb.blocks.find((b) => b.block.kind === 'text')!.paragraph!.getMaxIntrinsicWidth();
+    };
+    const woff2 = new Uint8Array(fs.readFileSync(path.join(fixtures, 'test.woff2')));
+    const woff = new Uint8Array(fs.readFileSync(path.join(fixtures, 'test.woff')));
+    // the test font's "A" is 0.72em wide
+    const want = 4 * 0.72 * lightTheme.fontSize;
+    expect(await fontBook(`url(../Fonts/test.woff2) format('woff2')`, { 'test.woff2': woff2 })).toBeCloseTo(want, 1);
+    expect(await fontBook(`url(../Fonts/test.woff) format('woff')`, { 'test.woff': woff })).toBeCloseTo(want, 1);
+    if (!monoPath) return;
+    // a face listing WOFF2 first and a TrueType font after it gets the TrueType font
+    const mono = new Uint8Array(fs.readFileSync(monoPath));
+    const both = await fontBook(`url(../Fonts/test.woff2) format('woff2'), url(../Fonts/mono.ttf) format('truetype')`, { 'test.woff2': woff2, 'mono.ttf': mono });
+    expect(both).not.toBeCloseTo(want, 1);
+    expect(both).toBeCloseTo(4 * 0.6 * lightTheme.fontSize, 0); // monospace advance 0.6em
+  });
+
   it('synthesizes small caps without changing the text', async () => {
     const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
     files['OEBPS/Text/ch1.xhtml'] = strToU8(
