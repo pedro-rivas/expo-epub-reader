@@ -227,7 +227,7 @@ reader.current?.clearSelection();
 
 - **Scope:** a selection stays within one chapter.
 - **Clearing:** theme, size and flow changes clear the selection, and so do jumps.
-- **Reanimated pager:** the opt-in UI-thread pager (`experimental={{ pager: 'reanimated' }}`) doesn't support selection yet.
+- **Reanimated pager:** the opt-in UI-thread pager (`experimental={{ pager: 'reanimated' }}`) selects the same way: a finger held still selects, and a swipe that starts moving at once turns the page.
 
 ### Read aloud
 

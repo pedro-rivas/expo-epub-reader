@@ -6,6 +6,11 @@
 
 - **Tapping a highlight:** `onHighlightPress({ highlight, text, rect })` is called when one of your `highlights` is tapped, in both flows, with the bounds of its text to place a menu. Links inside a highlight still work as links, and read-aloud marks aren't pressable.
 - **Engine:** `highlightAtPage()` and `highlightAtStrip()` find the highlight under a point.
+- **Reanimated pager:** the opt-in UI-thread pager (`experimental={{ pager: 'reanimated' }}`) now supports text selection (long-press, drag to extend, handles; a tap or a page turn clears it), like the default pager.
+
+### Fixes
+
+- **Reanimated pager:** touches are measured on a view that doesn't move with the page strip, so taps on links, footnotes and highlights use the position under the finger. Before, positions were taken on the moving strip and came out wrong; selection was off by a line or more in testing.
 
 ## 0.3.0 — 2026-12-06
 
