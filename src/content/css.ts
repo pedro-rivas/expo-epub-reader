@@ -484,7 +484,9 @@ export function readerDeclarations(declarations: string, tag: string, embeddedFo
     const prop = decl.slice(0, idx).trim().toLowerCase();
     const value = decl.slice(idx + 1).trim();
     const lower = value.toLowerCase().replace(/!important/, '').trim();
-    if (prop === 'color' || prop.startsWith('background') || prop.startsWith('border')) continue;
+    if (prop === 'color') continue;
+    // boxes (borders and backgrounds) are drawn in the theme's colours; the page itself is the theme's
+    if ((prop.startsWith('background') || prop.startsWith('border')) && root) continue;
     if (prop === 'font-family') {
       // the book's own embedded fonts are kept when publisher fonts are on
       const embedded = embeddedFonts?.size

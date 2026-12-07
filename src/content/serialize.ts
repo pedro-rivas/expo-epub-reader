@@ -4,12 +4,12 @@
  * (restored as shared objects so the typesetter's per-style caches still hit), and
  * per-character source offsets are run-length encoded.
  */
-import type { Block, ChapterContent, Run } from './htmlToBlocks';
+import type { Block, Box, ChapterContent, Run } from './htmlToBlocks';
 import type { RunStyle } from './styles';
 import type { CfiStep } from '../core/epubcfi';
 
 /** Bump when the content model or htmlToBlocks output changes. */
-export const CONTENT_FORMAT = 8;
+export const CONTENT_FORMAT = 9;
 
 type SSteps = (string | number)[]; // [type+index('e3'/'t0'), id?]…, compact
 
@@ -30,6 +30,7 @@ interface SerializedContent {
   styles: RunStyle[];
   blocks: (Omit<Block, 'node' | 'steps' | 'runs'> & { p?: SSteps; runs?: SRun[] })[];
   anchors: [string, { block: number; index: number }][];
+  boxes?: Box[];
 }
 
 function packSteps(steps: CfiStep[]): SSteps {
@@ -100,6 +101,7 @@ export function serializeContent(content: ChapterContent): string {
     return b;
   });
   const doc: SerializedContent = { v: CONTENT_FORMAT, href: content.href, styles, blocks, anchors: [...content.anchors] };
+  if (content.boxes?.length) doc.boxes = content.boxes;
   return JSON.stringify(doc);
 }
 
@@ -134,5 +136,5 @@ export function deserializeContent(json: string): ChapterContent | undefined {
     }
     return b;
   }) as Block[];
-  return { href: doc.href, blocks, anchors: new Map(doc.anchors) };
+  return doc.boxes?.length ? { href: doc.href, blocks, anchors: new Map(doc.anchors), boxes: doc.boxes } : { href: doc.href, blocks, anchors: new Map(doc.anchors) };
 }

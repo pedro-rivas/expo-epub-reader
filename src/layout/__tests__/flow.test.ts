@@ -20,6 +20,14 @@ describe('flowLayout', () => {
   });
 });
 
+describe('flowLayout with boxes', () => {
+  it('adds box space above and below blocks without collapsing it', () => {
+    const f = flowLayout([text(1, 20, { insetTop: 10 }), text(1, 20, { marginBottom: 6, insetBottom: 5 }), text(1, 20, { marginTop: 4 })]);
+    expect(f.tops).toEqual([10, 30, 30 + 20 + 5 + 6]);
+    expect(f.height).toBe(81);
+  });
+});
+
 describe('positionAtY / yForPosition', () => {
   const blocks = [text(3), text(2, 20, { marginTop: 15 }), image(100), text(2)];
   const flow = flowLayout(blocks);

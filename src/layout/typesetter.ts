@@ -30,6 +30,8 @@ import {
   blockText,
   cfiAt,
   type Block,
+  type Box,
+  type BoxBorder,
   type ChapterContent,
   type ImageBlock,
   type Run,
@@ -1053,6 +1055,106 @@ function composeDropCap(block: TextBlock, theme: ReaderTheme, ctx: TypesetContex
   return { paragraph, width: paragraph.getMaxIntrinsicWidth(), size: size || theme.fontSize };
 }
 
+// ---------------------------------------------------------------- boxes --
+
+/** Rough lightness of a Skia colour (0 black … 1 white). */
+function lightness(c: Float32Array | number[]): number {
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
+function parseColor(css: string | undefined): Float32Array | undefined {
+  if (!css) return undefined;
+  try {
+    return Skia.Color(css) as Float32Array;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A box's background as drawn: the book's colour on a light theme when it is light too
+ * (the theme's dark text reads on it); otherwise a faint wash of the theme's text colour,
+ * so a box stays visible and its text readable in dark and sepia themes alike.
+ */
+function boxFill(css: string, theme: ReaderTheme): Float32Array | undefined {
+  const c = parseColor(css);
+  if (!c || c[3] < 0.05) return undefined;
+  const page = parseColor(theme.backgroundColor) ?? Skia.Color('white');
+  if (lightness(page) > 0.6 && lightness(c) > 0.6) {
+    // (a white box on a white page: nothing to draw)
+    return Math.abs(lightness(c) - lightness(page)) < 0.01 && c[3] > 0.99 ? undefined : c;
+  }
+  const tint = new Float32Array(parseColor(theme.textColor) ?? Skia.Color('black'));
+  tint[3] = 0.1;
+  return tint;
+}
+
+/** A border's colour: the book's on a light theme when it shows there, else the theme's muted colour. */
+function borderColor(css: string | undefined, theme: ReaderTheme): Float32Array {
+  const muted = parseColor(theme.mutedColor) ?? Skia.Color('gray');
+  const c = parseColor(css);
+  const page = parseColor(theme.backgroundColor);
+  if (!c || !page || c[3] < 0.3 || lightness(page) < 0.6 || lightness(c) > 0.75) return muted;
+  return c;
+}
+
+/**
+ * Draw a box between x0 and x1, top and bottom (canvas coordinates): its background, then
+ * its borders inside its edges. `open`/`close`: the box starts/ends here (else its top or
+ * bottom side is a page break and isn't drawn).
+ */
+function drawBox(canvas: SkCanvas, box: Box, theme: ReaderTheme, x0: number, x1: number, top: number, bottom: number, open: boolean, close: boolean): void {
+  if (x1 - x0 < 1 || bottom - top < 1) return;
+  const em = theme.fontSize;
+  const radius = box.radius && open && close ? Math.min(box.radius * em, (x1 - x0) / 2, (bottom - top) / 2) : 0;
+  const rect = Skia.XYWHRect(x0, top, x1 - x0, bottom - top);
+  const fill = box.background ? boxFill(box.background, theme) : undefined;
+  if (fill) {
+    const paint = Skia.Paint();
+    paint.setAntiAlias(true);
+    paint.setColor(fill);
+    if (radius) canvas.drawRRect(Skia.RRectXY(rect, radius, radius), paint);
+    else canvas.drawRect(rect, paint);
+  }
+  const sides = (['top', 'right', 'bottom', 'left'] as const).filter((s) => box.border[s] && (s !== 'top' || open) && (s !== 'bottom' || close));
+  if (!sides.length) return;
+  const strokeFor = (b: BoxBorder, width: number) => {
+    const paint = Skia.Paint();
+    paint.setAntiAlias(true);
+    paint.setStyle(1); // stroke
+    paint.setStrokeWidth(width);
+    paint.setColor(borderColor(b.color, theme));
+    if (b.style === 'dashed') paint.setPathEffect(Skia.PathEffect.MakeDash([width * 3, width * 2], 0));
+    else if (b.style === 'dotted') {
+      paint.setStrokeCap(1); // round: zero-length dashes are dots
+      paint.setPathEffect(Skia.PathEffect.MakeDash([0.01, width * 2], 0));
+    }
+    return paint;
+  };
+  const px = (b: BoxBorder) => Math.max(1, b.width * em);
+  // one rounded outline when every side is drawn the same
+  const t = box.border.top;
+  if (radius && t && sides.length === 4 && sides.every((s) => box.border[s]!.width === t.width && box.border[s]!.style === t.style && box.border[s]!.color === t.color)) {
+    const w = px(t);
+    const r = Math.max(0, radius - w / 2);
+    canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x0 + w / 2, top + w / 2, x1 - x0 - w, bottom - top - w), r, r), strokeFor(t, w));
+    return;
+  }
+  for (const side of sides) {
+    const b = box.border[side]!;
+    const w = px(b);
+    // a double border: two lines a third as thick, at the outer and inner thirds
+    const passes = b.style === 'double' && w >= 3 ? [w / 6, (w * 5) / 6].map((o) => ({ o, w: w / 3 })) : [{ o: w / 2, w }];
+    for (const { o, w: lw } of passes) {
+      const paint = strokeFor(b, lw);
+      if (side === 'top') canvas.drawLine(x0, top + o, x1, top + o, paint);
+      else if (side === 'bottom') canvas.drawLine(x0, bottom - o, x1, bottom - o, paint);
+      else if (side === 'left') canvas.drawLine(x0 + o, top, x0 + o, bottom, paint);
+      else canvas.drawLine(x1 - o, top, x1 - o, bottom, paint);
+    }
+  }
+}
+
 /** A float takes at most this share of the column, leaving at least MIN_WRAP_EMS for text. */
 const MAX_FLOAT_SHARE = 0.6;
 const MIN_WRAP_EMS = 8;
@@ -1176,6 +1278,8 @@ export class ChapterLayout {
         height: b.height,
         marginTop: b.cell.rowStart ? b.block.marginTop * em : 0,
         marginBottom: b.block.marginBottom * em,
+        insetTop: b.cell.rowStart && b.block.insetTop ? b.block.insetTop * em : undefined,
+        insetBottom: b.block.insetBottom ? b.block.insetBottom * em : undefined,
         pageBreakBefore: b.block.pageBreakBefore,
         row: { table: b.cell.table, start: b.cell.rowStart, repeat: b.cell.repeat },
         chars: b.block.runs.reduce((n, r) => n + r.text.length, 0),
@@ -1194,6 +1298,8 @@ export class ChapterLayout {
       floatHeight: b.floatHeight,
       floatTop: b.floatPart?.top,
       clear: b.clear,
+      insetTop: b.block.insetTop ? b.block.insetTop * em : undefined,
+      insetBottom: b.block.insetBottom ? b.block.insetBottom * em : undefined,
     };
   }
 
@@ -1271,8 +1377,51 @@ export class ChapterLayout {
     const page = this.pages[pageIndex];
     if (!page) return;
     const { margins } = this.theme;
+    this.paintPageBoxes(canvas, page);
     for (const slice of page.slices) {
       this.paintBlock(canvas, slice.block, margins.top + slice.y, slice.offsetY, slice.height, this.columnX(slice));
+    }
+  }
+
+  /**
+   * The boxes (borders and backgrounds) behind a page's blocks, outermost first: the part
+   * of each box in each column. A box that started on an earlier page (or column) reaches
+   * from the top without its top border; one that goes on reaches to the bottom without
+   * its bottom border.
+   */
+  private paintPageBoxes(canvas: SkCanvas, page: Page): void {
+    const boxes = this.content.boxes;
+    if (!boxes?.length) return;
+    const em = this.theme.fontSize;
+    const parts = new Map<string, { id: number; column: number; top: number; bottom: number; open: boolean; close: boolean }>();
+    for (const slice of page.slices) {
+      const lb = this.blocks[slice.block];
+      const ids = lb?.block.boxes;
+      if (!ids) continue;
+      const column = slice.column ?? 0;
+      const lines = lb.lines;
+      const starts = !slice.repeated && (!lines.length || slice.startChar <= lines[0].start);
+      const ends = !slice.repeated && (!lines.length || slice.endChar >= lines[lines.length - 1].end);
+      for (const id of ids) {
+        const key = `${id}:${column}`;
+        let part = parts.get(key);
+        if (!part) parts.set(key, (part = { id, column, top: 0, bottom: this.contentHeight, open: false, close: false }));
+        const box = boxes[id];
+        if (starts && slice.block === box.first) {
+          part.top = slice.y - box.insetTop * em;
+          part.open = true;
+        }
+        if (ends && slice.block === box.last) {
+          part.bottom = slice.y + slice.height + box.insetBottom * em;
+          part.close = true;
+        }
+      }
+    }
+    const { margins } = this.theme;
+    for (const part of [...parts.values()].sort((a, b) => a.id - b.id)) {
+      const box = boxes[part.id];
+      const x = margins.left + this.columnX({ column: part.column } as PageSlice);
+      drawBox(canvas, box, this.theme, x + box.left * em, x + this.contentWidth - box.right * em, margins.top + part.top, margins.top + part.bottom, part.open, part.close);
     }
   }
 
@@ -1325,8 +1474,8 @@ export class ChapterLayout {
       const paint = Skia.Paint();
       paint.setColor(Skia.Color(this.theme.mutedColor));
       paint.setStrokeWidth(1);
-      const cx = margins.left + dx + this.contentWidth / 2;
-      const half = this.contentWidth * 0.2;
+      const cx = left + lb.width / 2;
+      const half = lb.width * 0.2;
       canvas.drawLine(cx - half, top + height / 2, cx + half, top + height / 2, paint);
     }
   }
@@ -1631,6 +1780,15 @@ export class ChapterLayout {
   paintRange(canvas: SkCanvas, y0: number, y1: number): void {
     const mt = this.theme.margins.top;
     const flow = this.flow;
+    const em = this.theme.fontSize;
+    for (const box of this.content.boxes ?? []) {
+      if (box.last >= this.measured.length) continue; // not laid out yet
+      const top = flow.tops[box.first] - box.insetTop * em;
+      const bottom = flow.tops[box.last] + this.measured[box.last].height + box.insetBottom * em;
+      if (bottom < y0 - mt || top > y1 - mt) continue;
+      const x = this.theme.margins.left;
+      drawBox(canvas, box, this.theme, x + box.left * em, x + this.contentWidth - box.right * em, mt + top - y0, mt + bottom - y0, true, true);
+    }
     for (const b of blocksInRange(flow, this.measured, y0 - mt, y1 - mt)) {
       this.paintBlock(canvas, b, mt + flow.tops[b] - y0, 0, this.measured[b].height);
     }
@@ -1773,8 +1931,11 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   // bottom margin (none yet: the next block is level with the group's first float)
   type Group = { cursor: number; prevMarginBottom?: number; floats: { side: 'left' | 'right'; width: number; bottom: number }[] };
   let group: Group | null = null;
-  /** Top of a block with this top margin, in the group's coordinates (as the paginator places it). */
-  const topIn = (g: Group, marginTop: number) => (g.prevMarginBottom === undefined ? g.cursor : g.cursor + Math.max(g.prevMarginBottom, marginTop * em));
+  /** Top of a block in the group's coordinates (as the paginator places it). */
+  const topIn = (g: Group, b: ChapterContent['blocks'][number] | undefined) =>
+    (g.prevMarginBottom === undefined ? g.cursor : g.cursor + Math.max(g.prevMarginBottom, (b?.marginTop ?? 0) * em)) + (b?.insetTop ?? 0) * em;
+  /** Width of the column for a block inside boxes (their borders and padding on the right). */
+  const widthFor = (b: ChapterContent['blocks'][number]) => contentWidth - (b.marginRight ?? 0) * em;
   /** The next block after `index` that is laid out in the flow (not a float or a caption). */
   const nextFlowBlock = (index: number) => {
     for (let i = index + 1; i < content.blocks.length; i++) {
@@ -1809,10 +1970,11 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
         captions.set(b, cap);
       }
       if (height > lb.height) lb.floatHeight = height;
+      // (from the column's edge; a box's right inset is taken off for the text beside it)
       const width = lb.float === 'left' ? lb.x + lb.width + FLOAT_GAP * em : contentWidth - lb.x + FLOAT_GAP * em;
       // level with the next block in the flow; beside a float on the other side if there's
       // room for text between them, else below the floats there are
-      const top = group ? topIn(group, nextFlowBlock(block.index)?.marginTop ?? 0) : 0;
+      const top = group ? topIn(group, nextFlowBlock(block.index)) : 0;
       const active = group ? group.floats.filter((f) => f.bottom > top) : [];
       // (CSS `clear` on a float puts it below the floats on that side too)
       const clears = (f: { side: 'left' | 'right' }) => f.side === lb.float || (block.clearFloats && (block.clearFloats === 'both' || block.clearFloats === f.side));
@@ -1829,7 +1991,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   const buildOne = (block: ChapterContent['blocks'][number]): LaidOutBlock => {
     // text beside the current floats wraps around them; anything else starts below them
     if (group && !(block.kind === 'image' && block.float)) {
-      const top = topIn(group, block.marginTop);
+      const top = topIn(group, block);
       const active = group.floats.filter((f) => f.bottom > top);
       if (!active.length) {
         group = null;
@@ -1843,10 +2005,11 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
         return lb;
       }
       const wrap: Wrap = {};
-      for (const f of active) wrap[f.side] = { width: f.width, until: f.bottom - top };
+      const right = (block.marginRight ?? 0) * em;
+      for (const f of active) wrap[f.side] = { width: f.side === 'right' ? Math.max(0, f.width - right) : f.width, until: f.bottom - top };
       const lb = buildText(block, wrap);
       group.floats = active;
-      group.cursor = top + lb.height;
+      group.cursor = top + lb.height + (block.insetBottom ?? 0) * em;
       group.prevMarginBottom = block.marginBottom * em;
       return lb;
     }
@@ -1861,14 +2024,15 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
         let table = tables.get(id);
         if (!table) {
           const cells = content.blocks.filter((b): b is TextBlock => b.kind === 'text' && b.cell?.table === id);
-          tables.set(id, (table = layoutTable(cells, theme, contentWidth, ctx)));
+          tables.set(id, (table = layoutTable(cells, theme, widthFor(cells[0] ?? block), ctx)));
         }
         return table.get(block)!;
       }
-      return buildTextBlock(block, theme, contentWidth, ctx, wrap);
+      return buildTextBlock(block, theme, widthFor(block), ctx, wrap);
     }
-    if (block.kind === 'image') return buildImageBlock(block, loaded.get(block) ?? null, contentWidth, contentHeight, theme);
-    return { block, x: 0, width: contentWidth, height: theme.fontSize, textOffset: 0, lines: [] };
+    if (block.kind === 'image') return buildImageBlock(block, loaded.get(block) ?? null, widthFor(block), contentHeight, theme);
+    const x = block.marginLeft * em;
+    return { block, x, width: Math.max(0, widthFor(block) - x), height: theme.fontSize, textOffset: 0, lines: [] };
   };
 
   if (flags.layoutMode !== 'sliced') {
