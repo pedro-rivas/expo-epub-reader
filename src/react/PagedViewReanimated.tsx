@@ -12,6 +12,7 @@ import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-na
 import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 
 import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRef } from './a11y';
+import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
 import type { ViewHandle, ViewProps } from './viewTypes';
 
@@ -240,6 +241,27 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
     [neighbour, translateX, animatingSV, commitFromUI, withTiming, withSpring, scheduleOnRN],
   );
 
+  /** Read aloud: show the page with `p` (the next page turns; anything else jumps). */
+  const reveal = useCallback(
+    (section: number, p: PagePosition): boolean => {
+      const current = posRef.current;
+      const layout = engine.peekPartial(section);
+      if (!current || !layout || (!layout.complete && !layout.covers(p))) return false;
+      const page = layout.pageForPosition(p);
+      if (current.section === section && current.page === page) return true;
+      const next = neighbour(current, 1);
+      if (next && next.section === section && next.page === page) {
+        turn(1);
+        return true;
+      }
+      if (animating.current) return true; // a turn is under way: the next mark retries
+      anchoredPos.current = null; // following the voice moves the reading position
+      setPos({ section, page });
+      return true;
+    },
+    [engine, neighbour, turn],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
@@ -250,8 +272,9 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
         const loc = pos && pos.page >= 0 ? engine.location(pos.section, pos.page) : undefined;
         if (loc) cb.current.report(loc, anchoredPos.current === pos);
       },
+      reveal,
     }),
-    [turn, engine, pos],
+    [turn, engine, pos, reveal],
   );
 
   // ---- screen readers -------------------------------------------------------------------

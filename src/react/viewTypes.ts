@@ -1,4 +1,5 @@
 /** Contract between the <EpubReader> shell and its paged / scrolled views. */
+import type { PagePosition } from '../layout/paginator';
 import type { ReaderTheme } from '../layout/theme';
 import type { MetricListener } from '../perf';
 import type { ReaderEngine, ReaderLocation, ResolvedTarget, TextSelection } from './engine';
@@ -50,4 +51,10 @@ export interface ViewHandle {
   getLocation(): ReaderLocation | undefined;
   /** Report the current location again (e.g. progress became exact). */
   refresh(): void;
+  /**
+   * Bring a position on screen if it isn't (read aloud follows the voice): paged views
+   * turn to the next page with the usual animation and jump anywhere else; the scrolled
+   * view scrolls. False when the view can't place the position yet.
+   */
+  reveal(section: number, pos: PagePosition): boolean;
 }

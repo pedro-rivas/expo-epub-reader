@@ -23,6 +23,7 @@ import type { ReaderLocation } from './engine';
 import type { ViewHandle, ViewProps } from './viewTypes';
 import { comparePositions } from '../content/ranges';
 import { tileCount } from '../layout/flow';
+import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
 
 interface Chapter {
@@ -310,6 +311,25 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
     [height],
   );
 
+  /** Read aloud: scroll `pos` into view when it's off screen (or about to leave it). */
+  const reveal = useCallback(
+    (section: number, pos: PagePosition): boolean => {
+      const start = startsRef.current.get(section);
+      const layout = engine.peekLayout(section);
+      if (start === undefined || !layout) return false;
+      const y = start + layout.offsetForPosition(pos);
+      const line = theme.fontSize * theme.lineHeight;
+      const top = scrollY.current;
+      if (y >= top && y + line * 2 <= top + height) return true;
+      anchored.current = false; // following the voice moves the reading position
+      const total = chaptersRef.current.reduce((a, c) => a + c.height, 0);
+      const offset = Math.max(0, Math.min(total - height, y - line));
+      listRef.current?.scrollToOffset({ offset, animated: true });
+      return true;
+    },
+    [engine, height, theme.fontSize, theme.lineHeight],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
@@ -317,8 +337,9 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       prev: () => scrollBy(-1),
       getLocation: () => lastLoc.current,
       refresh: () => reportAtRef.current(scrollY.current, true),
+      reveal,
     }),
-    [scrollBy],
+    [scrollBy, reveal],
   );
 
   // ---- taps and long-presses ------------------------------------------------------------
