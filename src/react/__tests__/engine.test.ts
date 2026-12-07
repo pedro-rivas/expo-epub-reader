@@ -299,6 +299,127 @@ async function longBook(): Promise<Book> {
     expect(e.highlightAtPage(0, page, ra.x + ra.width / 2, ra.y + ra.height / 2)).toBeUndefined();
   });
 
+  it('lays out tables as a grid: columns fill the width, cells share their row, taps find the cell', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    const rows = Array.from({ length: 30 }, (_, i) => `<tr><td>${i + 1}</td><td>Harbour ${i + 1}</td><td>A longer description of the boats in harbour number ${i + 1}.</td></tr>`).join('');
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(chapterXhtml('Tables', `<p>Intro.</p><table border="1"><thead><tr><th>#</th><th>Name</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table><p>After.</p>`));
+    const tableBook = await Book.open(zipSync(files));
+    const e = new ReaderEngine(tableBook, { theme: lightTheme, width: 320, height: 480, fontProvider: provider, experiments: { layoutMode: 'sync' } });
+    e.store = memoryContentStore();
+    engines.push(e);
+    const layout = await e.layout(0);
+    const cells = layout.blocks.filter((b) => b.cell);
+    expect(cells).toHaveLength(93);
+    const column = 320 - lightTheme.margins.left - lightTheme.margins.right;
+    // the header row: three cells side by side filling the column, the short number column narrowest
+    const [c0, c1, c2] = cells;
+    expect(c0.cell!.x).toBeCloseTo(0, 3);
+    expect(c1.cell!.x).toBeCloseTo(c0.cell!.width, 3);
+    expect(c0.cell!.width + c1.cell!.width + c2.cell!.width).toBeCloseTo(column, 3);
+    expect(c0.cell!.width).toBeLessThan(c1.cell!.width);
+    expect(c1.cell!.width).toBeLessThan(c2.cell!.width);
+    // a row is as tall as its tallest cell
+    const body = cells.slice(3, 6);
+    expect(new Set(body.map((c) => c.height)).size).toBe(1);
+    expect(body[0].height).toBeGreaterThan(body[0].paragraph!.getHeight());
+
+    // the table spans pages, and each continuation page repeats the header
+    expect(layout.pageCount).toBeGreaterThan(2);
+    const page = layout.pages[1];
+    const headerSlices = page.slices.filter((sl) => sl.repeated);
+    expect(headerSlices.map((sl) => sl.block)).toEqual([cells[0], cells[1], cells[2]].map((c) => layout.blocks.indexOf(c)));
+    // the cells of a row share a top
+    const firstRow = page.slices.filter((sl) => !sl.repeated).slice(0, 3);
+    expect(new Set(firstRow.map((sl) => sl.y)).size).toBe(1);
+
+    // a tap picks the cell under the finger
+    const { margins } = lightTheme;
+    const target = firstRow[2];
+    const tb = layout.blocks[target.block];
+    const tx = margins.left + tb.cell!.x + tb.cell!.width / 2;
+    const ty = margins.top + target.y + tb.height / 2;
+    expect(layout.hitTest(1, tx, ty)!.block).toBe(target.block);
+    expect(layout.caretAt(1, tx, ty)!.block).toBe(target.block);
+    // highlight rects of a cell stay inside its box
+    const rects = layout.rangeRectsOnPage(1, { block: target.block, index: 0 }, { block: target.block, index: 5 });
+    expect(rects.length).toBeGreaterThan(0);
+    expect(rects[0].x).toBeGreaterThanOrEqual(margins.left + tb.cell!.x);
+    expect(rects[0].y).toBeGreaterThanOrEqual(margins.top + target.y + tb.cell!.padTop - 1);
+    // the scroll strip too
+    const flowTop = layout.offsetForPosition({ block: target.block, index: 0 });
+    expect(layout.hitTestAt(tx, flowTop + tb.height / 2)!.block).toBe(target.block);
+  });
+
+  it('sets a table too wide for the page smaller instead of cutting its words', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    const head = ['Boat', 'Built', 'Length', 'Beam', 'Draught', 'Crew', 'Passengers'];
+    const row = ['Hamnavoe', '2002', '112', '19', '4.3', '36', '600'];
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(
+      chapterXhtml('Wide', `<table border="1"><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr><tr>${row.map((c) => `<td>${c}</td>`).join('')}</tr></table>`),
+    );
+    const wideBook = await Book.open(zipSync(files));
+    const e = new ReaderEngine(wideBook, { theme: lightTheme, width: 400, height: 700, fontProvider: provider, experiments: { layoutMode: 'sync' } });
+    e.store = memoryContentStore();
+    engines.push(e);
+    const layout = await e.layout(0);
+    const cells = layout.blocks.filter((b) => b.cell);
+    expect(cells).toHaveLength(14);
+    const column = 400 - lightTheme.margins.left - lightTheme.margins.right;
+    const tableWidth = cells.slice(0, 7).reduce((n, c) => n + c.cell!.width, 0);
+    expect(tableWidth).toBeLessThanOrEqual(column + 0.01);
+    expect(tableWidth).toBeGreaterThan(column * 0.9);
+    // at full size the longest words don't fit; set smaller, every single-word cell stays on one line
+    for (const c of cells) expect(c.lines.length).toBe(1);
+    // narrow columns too: each word is centered (headers) or starts (data) inside its cell
+    for (const c of cells) {
+      const line = c.paragraph!.getLineMetrics()[0];
+      expect(line.left + line.width).toBeLessThanOrEqual(c.width + 0.5);
+      if (c.cell!.header) expect(line.left).toBeCloseTo((c.width - line.width) / 2, 0);
+    }
+    const fullSize = layout.blocks.find((b) => !b.cell);
+    expect(fullSize).toBeUndefined(); // (the chapter is just the table)
+  });
+
+  it('makes a table as wide as its content unless it has a width, and centres it', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    const rows = '<tr><td>I.</td><td>Down the Rabbit-hole</td><td>1</td></tr><tr><td>II.</td><td>The Pool of Tears</td><td>13</td></tr>';
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(
+      chapterXhtml(
+        'Sizes',
+        `<table>${rows}</table><table style="margin-left: auto; margin-right: auto"><caption>A caption longer than the table is wide, so it wraps</caption>${rows}</table><table width="100%">${rows}</table><table style="width: 50%">${rows}</table>`,
+      ),
+    );
+    const sizes = await Book.open(zipSync(files));
+    const e = new ReaderEngine(sizes, { theme: lightTheme, width: 800, height: 1000, fontProvider: provider, experiments: { layoutMode: 'sync' } });
+    e.store = memoryContentStore();
+    engines.push(e);
+    const layout = await e.layout(0);
+    const column = 800 - lightTheme.margins.left - lightTheme.margins.right;
+    const isCaption = (b: (typeof layout.blocks)[0]) => b.block.kind === 'text' && !!b.block.cell?.caption;
+    const tables = [0, 1, 2, 3].map((t) => layout.blocks.filter((b) => b.cell?.table === t && !isCaption(b)).slice(0, 3));
+    const span = (cells: typeof tables[0]) => ({ x: cells[0].cell!.x, width: cells.reduce((n, c) => n + c.cell!.width, 0) });
+    const [plain, centred, full, half] = tables.map(span);
+    // as wide as its content, at the left
+    expect(plain.x).toBe(0);
+    expect(plain.width).toBeLessThan(column / 2);
+    // the same, centred
+    expect(centred.width).toBeCloseTo(plain.width, 3);
+    expect(centred.x).toBeCloseTo((column - centred.width) / 2, 3);
+    // its own width
+    expect(full.width).toBeCloseTo(column, 3);
+    expect(half.width).toBeCloseTo(column / 2, 3);
+    // the caption spans the table, wraps to its width, and sits in a row of its own above it
+    const caption = layout.blocks.find(isCaption)!;
+    expect(caption.cell!.x).toBeCloseTo(centred.x, 3);
+    expect(caption.cell!.width).toBeCloseTo(centred.width, 3);
+    expect(caption.lines.length).toBeGreaterThan(1);
+    expect(caption.cell!.rowStart).toBe(true);
+    const slices = layout.pages.flatMap((p) => p.slices);
+    const top = (b: (typeof layout.blocks)[0]) => slices.find((sl) => sl.block === layout.blocks.indexOf(b))!.y;
+    const lastOfFirst = layout.blocks.filter((b) => b.cell?.table === 0).pop()!;
+    expect(top(caption)).toBeGreaterThanOrEqual(top(lastOfFirst) + lastOfFirst.height);
+  });
+
   it('selects the word under a point and places handles around it', async () => {
     const e = make();
     const hits: SearchHit[] = [];

@@ -73,4 +73,15 @@ describe('tiles', () => {
     expect(blocksInRange(flow, blocks, 150, 300)).toEqual([0]);
     expect(blocksInRange(flow, blocks, 200, 300)).toEqual([]);
   });
+
+  it('puts the cells of a table row at the same top and finds them all by position', () => {
+    const cell = (start: boolean, h: number): MeasuredBlock => ({ kind: 'cell', height: h, marginTop: 0, marginBottom: 0, row: { table: 0, start, repeat: false } });
+    const blocks = [text(2), cell(true, 30), cell(false, 30), cell(false, 30), cell(true, 25), cell(false, 25), text(1)];
+    const f = flowLayout(blocks);
+    expect(f.tops).toEqual([0, 40, 40, 40, 70, 70, 95]);
+    expect(f.height).toBe(115);
+    // a point inside the first row reaches every cell of it
+    expect(blocksInRange(f, blocks, 50, 51)).toEqual([1, 2, 3]);
+    expect(blocksInRange(f, blocks, 72, 100)).toEqual([4, 5, 6]);
+  });
 });

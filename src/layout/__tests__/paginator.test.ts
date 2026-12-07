@@ -149,4 +149,60 @@ describe('Paginator (incremental)', () => {
     expect(p.finish()).toHaveLength(1);
     expect(() => p.push([heading])).toThrow();
   });
+
+  describe('table rows', () => {
+    /** A row of `n` cells, `h` px tall; the first cell starts the row. */
+    const row = (n: number, h: number, extra: { repeat?: boolean; table?: number } = {}): MeasuredBlock[] =>
+      Array.from({ length: n }, (_, i) => ({
+        kind: 'cell' as const,
+        height: h,
+        marginTop: 0,
+        marginBottom: 0,
+        chars: 5,
+        row: { table: extra.table ?? 0, start: i === 0, repeat: !!extra.repeat },
+      }));
+
+    it('places the cells of a row side by side and keeps rows whole', () => {
+      const blocks = [text(2), ...row(3, 35), ...row(3, 35), text(1)];
+      const pages = paginate(blocks, 100);
+      // page 1: text (40) + row (35); the second row (35) doesn't fit
+      expect(pages[0].slices.map((s) => [s.block, s.y, s.height])).toEqual([
+        [0, 0, 40],
+        [1, 40, 35],
+        [2, 40, 35],
+        [3, 40, 35],
+      ]);
+      expect(pages[1].slices.map((s) => [s.block, s.y])).toEqual([
+        [4, 0],
+        [5, 0],
+        [6, 0],
+        [7, 35],
+      ]);
+      // a cell slice ends at its last character
+      expect(pages[0].end).toEqual({ block: 3, index: 5 });
+    });
+
+    it('repeats header rows at the top of each page the table continues on', () => {
+      const blocks = [...row(2, 30, { repeat: true }), ...row(2, 40), ...row(2, 40), ...row(2, 40)];
+      const pages = paginate(blocks, 120); // header + two rows fit; the third moves on
+      expect(pages).toHaveLength(2);
+      // page 2: the header again (marked), then the third body row under it
+      expect(pages[1].slices.map((s) => [s.block, s.y, !!s.repeated])).toEqual([
+        [0, 0, true],
+        [1, 0, true],
+        [6, 30, false],
+        [7, 30, false],
+      ]);
+      // the page's own range starts after the repeated header
+      expect(pages[1].start).toEqual({ block: 6, index: 0 });
+      expect(pageForPosition(pages, { block: 1, index: 2 })).toBe(0);
+      expect(pageForPosition(pages, { block: 7, index: 0 })).toBe(1);
+    });
+
+    it('stops repeating a header after its table ends', () => {
+      const blocks = [...row(1, 30, { repeat: true }), ...row(1, 60), text(4)];
+      const pages = paginate(blocks, 100);
+      expect(pages[1].slices.some((s) => s.repeated)).toBe(false);
+    });
+  });
 });

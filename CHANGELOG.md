@@ -5,6 +5,12 @@
 ### Rendering
 
 - **SVG images:** `<img src="….svg">` and inline `<svg>` drawings are drawn as vector images instead of an empty box. Pictures an SVG references are loaded from the book, and SVG text uses the system fonts. An `<svg>` that only frames an `<image>` (the usual cover page) still shows that image.
+- **Tables:** tables are laid out as a grid instead of one line of text per row.
+  - Column widths follow the cells' content, and a table is as wide as its content (as in browsers) unless the book gives it a width (`width` attribute or CSS, in % or a length). `margin: auto` or `align="center"` centres it. A table too wide even at its narrowest is set smaller (down to 55%), then squeezed.
+  - Rows stay whole across page breaks, and header rows (`<thead>`, or a first row of `<th>`) repeat at the top of each page the table continues on.
+  - `border="1"` tables get cell borders; others get a rule under the header. `colspan` and `rowspan` are supported, and a caption is centred over its table.
+  - Tables used for page layout are read in order as ordinary paragraphs and pictures, as reading systems do: tables with a picture beside text in one or two columns (Gutenberg's illustration plates), nested tables, cells of prose, a single cell, or `role="presentation"`. A data table nested in one (Alice's contents beside the book's spine) is still a grid.
+  - Cells work like other text: search, selection, highlights, links, footnotes, read aloud and screen readers, in both flows.
 - Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
 
 ## 0.4.0 — 2026-12-06

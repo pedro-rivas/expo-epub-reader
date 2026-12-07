@@ -17,7 +17,8 @@ export interface MeasuredLine {
 }
 
 export interface MeasuredBlock {
-  kind: 'text' | 'image' | 'rule';
+  kind: 'text' | 'image' | 'rule' | 'cell';
+  /** For table cells: the whole row's height (cells of a row share it). */
   height: number;
   marginTop: number;
   marginBottom: number;
@@ -27,6 +28,18 @@ export interface MeasuredBlock {
   pageBreakBefore?: boolean;
   /** Atomic block that should occupy a page on its own (cover images). */
   fullPage?: boolean;
+  /** Table cells: the row they belong to. A row is placed as a unit at its first cell. */
+  row?: MeasuredRow;
+  /** Characters in the block (a cell slice ends at its last character). */
+  chars?: number;
+}
+
+export interface MeasuredRow {
+  table: number;
+  /** First cell of the row (the others are placed beside it). */
+  start: boolean;
+  /** A header row repeated at the top of each page the table continues on. */
+  repeat: boolean;
 }
 
 export interface PageSlice {
@@ -39,6 +52,8 @@ export interface PageSlice {
   height: number;
   startChar: number;
   endChar: number;
+  /** A table header row repeated on this page (not part of the page's own text range). */
+  repeated?: boolean;
 }
 
 export interface PagePosition {
@@ -85,6 +100,10 @@ export class Paginator {
   private y = 0;
   private prevMarginBottom = 0;
   private next = 0;
+  /** Top of the table row being placed (its other cells go beside the first). */
+  private rowTop = 0;
+  /** The current table's repeating header rows: their cells and height. */
+  private header: { table: number; cells: number[]; height: number } | null = null;
 
   constructor(
     private readonly pageHeight: number,
@@ -134,6 +153,11 @@ export class Paginator {
   private place(i: number): void {
     const { pageHeight, orphans, widows } = this;
     const b = this.blocks[i];
+    if (b.row) {
+      this.placeCell(i, b, b.row);
+      return;
+    }
+    this.header = null;
     if ((b.pageBreakBefore || b.fullPage) && this.y > 0) this.newPage();
 
     const gap = this.y === 0 ? 0 : Math.max(this.prevMarginBottom, b.marginTop);
@@ -209,11 +233,54 @@ export class Paginator {
     }
     this.prevMarginBottom = b.marginBottom;
   }
+
+  /**
+   * A table cell. The first cell of a row places the whole row (rows aren't split; a row
+   * taller than the page is cut), the others go beside it. A row that moves to a new page
+   * brings the table's repeating header rows with it.
+   */
+  private placeCell(i: number, b: MeasuredBlock, row: MeasuredRow): void {
+    const slice = (block: number, y: number, height: number, repeated = false): PageSlice => ({
+      block,
+      y,
+      offsetY: 0,
+      height,
+      startChar: 0,
+      endChar: this.blocks[block].chars ?? 0,
+      repeated: repeated || undefined,
+    });
+    if (this.header && this.header.table !== row.table) this.header = null;
+    const h = Math.min(b.height, this.pageHeight);
+    if (row.start) {
+      if (b.pageBreakBefore && this.y > 0) this.newPage();
+      const gap = this.y === 0 ? 0 : Math.max(this.prevMarginBottom, b.marginTop);
+      if (this.y > 0 && this.y + gap + h > this.pageHeight) {
+        this.newPage();
+        // continue the table under its header (unless this row is part of the header)
+        if (this.header && !row.repeat && this.header.height + h <= this.pageHeight) {
+          const top = this.y;
+          for (const c of this.header.cells) this.slices.push(slice(c, top, Math.min(this.blocks[c].height, this.pageHeight), true));
+          this.y = top + this.header.height;
+        }
+      }
+      this.rowTop = this.y === 0 ? 0 : this.y + (this.y > 0 && this.slices.length && !this.slices[this.slices.length - 1].repeated ? gap : 0);
+      this.y = this.rowTop + h;
+      if (row.repeat) {
+        if (!this.header) this.header = { table: row.table, cells: [], height: 0 };
+        this.header.height += h;
+      }
+    }
+    this.slices.push(slice(i, this.rowTop, h));
+    if (row.repeat && this.header) this.header.cells.push(i);
+    this.prevMarginBottom = b.marginBottom;
+  }
 }
 
 function makePage(index: number, slices: PageSlice[]): Page {
-  const first = slices[0];
-  const last = slices[slices.length - 1];
+  // repeated table headers are not part of the page's own range
+  const own = slices.filter((s) => !s.repeated);
+  const first = own[0] ?? slices[0];
+  const last = own[own.length - 1] ?? slices[slices.length - 1];
   return {
     index,
     slices,

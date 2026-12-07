@@ -146,6 +146,10 @@ export interface InlineCss {
   run: Partial<RunStyle>;
   block: Partial<BlockStyle>;
   display?: string;
+  /** `margin-left` and `margin-right` are both `auto` (a centred box, e.g. a table). */
+  centered?: boolean;
+  /** `width`: a percentage of the containing block, or a length in em. */
+  width?: { pct: number } | { em: number };
 }
 
 /**
@@ -154,6 +158,8 @@ export interface InlineCss {
  */
 export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): InlineCss {
   const out: InlineCss = { run: {}, block: {} };
+  let autoLeft = false;
+  let autoRight = false;
   for (const decl of style.split(';')) {
     const idx = decl.indexOf(':');
     if (idx === -1) continue;
@@ -229,15 +235,32 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
         if (v !== undefined) out.block.marginBottom = v;
         break;
       }
+      case 'margin-right':
+        autoRight = lower === 'auto';
+        break;
+      case 'width': {
+        const n = parseFloat(lower);
+        if (lower.endsWith('%') && n > 0) out.width = { pct: Math.min(100, n) };
+        else {
+          const v = lower === 'auto' ? undefined : parseLength(lower, parentScale, basePx);
+          out.width = v ? { em: v } : undefined;
+        }
+        break;
+      }
       case 'margin-left':
       case 'padding-left': {
+        if (prop === 'margin-left') autoLeft = lower === 'auto';
         const v = parseLength(lower, parentScale, basePx);
         if (v !== undefined) out.block.marginLeft = v;
         break;
       }
       case 'margin': {
-        const parts = lower.split(/\s+/).map((p) => parseLength(p, parentScale, basePx));
+        const raw = lower.split(/\s+/);
+        const parts = raw.map((p) => parseLength(p, parentScale, basePx));
         const [t, r = t, b = t, l = r] = parts;
+        const [rt, rr = rt, , rl = rr] = raw;
+        autoLeft = rl === 'auto';
+        autoRight = rr === 'auto';
         if (t !== undefined) out.block.marginTop = t;
         if (b !== undefined) out.block.marginBottom = b;
         if (l !== undefined) out.block.marginLeft = l;
@@ -265,6 +288,7 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
         break;
     }
   }
+  if (autoLeft && autoRight) out.centered = true;
   return out;
 }
 
