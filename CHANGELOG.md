@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Rendering
+
+- **Pictures side by side:** a picture floated left and one floated right can both be beside the same text, which runs between them; where one ends, the lines beside it widen while the other continues. A float only starts below another when it is on the same side, when the two would leave less than 8em for the text between them, or when its CSS `clear` says so.
+- **CSS `clear`:** a paragraph (or a floated picture) with `clear: left | right | both` starts below the floated pictures on that side.
+- Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
+
 ## 0.6.1 — 2026-12-07
 
 ### Reading

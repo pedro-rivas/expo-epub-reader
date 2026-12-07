@@ -300,9 +300,9 @@ export class Paginator {
    * new page if it doesn't fit. The column's `y` doesn't move.
    */
   private placeFloat(i: number, b: MeasuredBlock): void {
-    // (the block after a float and its caption is the first one beside it)
+    // (the first block beside it is the next in the flow: not a caption, nor another float)
     let n = i + 1;
-    while (this.blocks[n]?.floatTop !== undefined) n++;
+    while (this.blocks[n] && (this.blocks[n].floatTop !== undefined || (this.blocks[n].float && !this.blocks[n].clear))) n++;
     const next = this.blocks[n];
     const h = Math.min(b.floatHeight ?? b.height, this.pageHeight);
     const marginTop = next && !next.clear && !next.float ? next.marginTop : b.marginTop;
@@ -314,8 +314,11 @@ export class Paginator {
     const top = this.y === 0 ? 0 : this.y + gap;
     this.addSlice({ block: i, y: top, offsetY: 0, height: Math.min(b.height, this.pageHeight), startChar: 0, endChar: 0 });
     this.floatTop = top;
-    this.floatBottom = top + h;
-    this.floatMarginBottom = b.marginBottom;
+    // (a float on the other side may still be beside the text: the lower one ends the floats)
+    if (top + h >= this.floatBottom) {
+      this.floatBottom = top + h;
+      this.floatMarginBottom = b.marginBottom;
+    }
   }
 
   /** A floated picture's caption, under the picture (whole; cut at the page bottom). */

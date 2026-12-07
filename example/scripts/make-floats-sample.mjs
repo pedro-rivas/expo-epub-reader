@@ -6,6 +6,7 @@
  *   2. a drop cap from a floated <span>, with an opening quote
  *   3. a picture floated right and one floated left, with text wrapping beside them
  *   4. a floated picture with a caption under it
+ *   5. pictures floated left and right, side by side, and a paragraph that clears them
  *
  * Run from the repo root: node example/scripts/make-floats-sample.mjs
  */
@@ -36,6 +37,9 @@ span.dropcap { float: left; font-size: 3em; line-height: 0.85; }
 .right { float: right; width: 35%; margin-left: 1em; }
 .left { float: left; width: 30%; margin-right: 1em; }
 .figure { float: left; width: 40%; margin-right: 1em; }
+.pair-left { float: left; width: 22%; }
+.pair-right { float: right; width: 28%; }
+.clear { clear: both; text-indent: 0; margin-top: 1em; font-style: italic; }
 p.caption { text-indent: 0; text-align: center; font-size: 85%; font-style: italic; }
 `;
 
@@ -84,9 +88,20 @@ const ch2 = xhtml(
 <p>${prose[2]} ${prose[3]}</p>`,
 );
 
+const ch3 = xhtml(
+  'Side by side',
+  `<h1>Side by Side</h1>
+<img class="pair-left" src="lighthouse.svg" alt="A lighthouse"/>
+<img class="pair-right" src="boat.svg" alt="A sailing boat"/>
+<p>${prose[1]} ${prose[2]}</p>
+<p>${prose[3]}</p>
+<p class="clear">This paragraph clears both pictures (clear: both) and starts below them.</p>
+<p>${prose[0]}</p>`,
+);
+
 const nav = xhtml(
   'Contents',
-  '<nav epub:type="toc"><h1>Contents</h1><ol><li><a href="ch1.xhtml">Drop caps</a></li><li><a href="ch2.xhtml">Floats</a></li></ol></nav>',
+  '<nav epub:type="toc"><h1>Contents</h1><ol><li><a href="ch1.xhtml">Drop caps</a></li><li><a href="ch2.xhtml">Floats</a></li><li><a href="ch3.xhtml">Side by side</a></li></ol></nav>',
 );
 
 const opf = `<?xml version="1.0" encoding="UTF-8"?>
@@ -102,6 +117,7 @@ const opf = `<?xml version="1.0" encoding="UTF-8"?>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
     <item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch3" href="ch3.xhtml" media-type="application/xhtml+xml"/>
     <item id="css" href="style.css" media-type="text/css"/>
     <item id="lighthouse" href="lighthouse.svg" media-type="image/svg+xml"/>
     <item id="boat" href="boat.svg" media-type="image/svg+xml"/>
@@ -109,6 +125,7 @@ const opf = `<?xml version="1.0" encoding="UTF-8"?>
   <spine>
     <itemref idref="ch1"/>
     <itemref idref="ch2"/>
+    <itemref idref="ch3"/>
   </spine>
 </package>`;
 
@@ -122,6 +139,7 @@ const files = {
   'OEBPS/nav.xhtml': strToU8(nav),
   'OEBPS/ch1.xhtml': strToU8(ch1),
   'OEBPS/ch2.xhtml': strToU8(ch2),
+  'OEBPS/ch3.xhtml': strToU8(ch3),
   'OEBPS/style.css': strToU8(css),
   'OEBPS/lighthouse.svg': strToU8(lighthouse),
   'OEBPS/boat.svg': strToU8(boat),

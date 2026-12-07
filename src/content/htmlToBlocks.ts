@@ -64,6 +64,8 @@ interface BlockBase {
   /** ids of elements that start inside this block (for #fragment navigation). */
   anchors: Anchor[];
   pageBreakBefore?: boolean;
+  /** CSS `clear`: start below the floated pictures before it on that side (or both). */
+  clearFloats?: 'left' | 'right' | 'both';
 }
 
 export interface TextBlock extends BlockBase {
@@ -281,6 +283,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
   let pendingMarginTop = 0;
   let pendingAnchors: string[] = [];
   let pendingBreak = false;
+  let pendingClear: 'left' | 'right' | 'both' | null = null;
 
   // The text block being filled
   let cur: TextBlock | null = null;
@@ -309,6 +312,10 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     if (pendingBreak) {
       b.pageBreakBefore = true;
       pendingBreak = false;
+    }
+    if (pendingClear) {
+      b.clearFloats = pendingClear;
+      pendingClear = null;
     }
     for (const id of pendingAnchors) {
       b.anchors.push({ id, index: 0 });
@@ -615,6 +622,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         if (b.pageBreakAfter) blockStyle.pageBreakAfter = true;
       }
       if (blockStyle.pageBreakBefore && blocks.length) pendingBreak = true;
+      if (css?.block.clear) pendingClear = css.block.clear;
       if (id) pendingAnchors.push(id);
       // `::first-letter { float: left }`: a drop cap
       const letterDecls = styles && !ctx.inCell ? styles.firstLetterFor(el) : '';

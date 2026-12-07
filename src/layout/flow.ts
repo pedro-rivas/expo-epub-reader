@@ -55,7 +55,7 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
     if (b.float && !b.fullPage) {
       // level with the next block's top; the blocks after it don't move down
       let n = i + 1;
-      while (blocks[n]?.floatTop !== undefined) n++;
+      while (blocks[n] && (blocks[n].floatTop !== undefined || (blocks[n].float && !blocks[n].clear))) n++;
       const next = blocks[n];
       const marginTop = next && !next.clear && !next.float ? next.marginTop : b.marginTop;
       const top = placed ? y + Math.max(prevMarginBottom, marginTop) : 0;
@@ -63,8 +63,10 @@ export function flowLayout(blocks: MeasuredBlock[]): Flow {
       keys.push(top);
       floats.push(i);
       groupTop = top;
-      floatBottom = top + (b.floatHeight ?? b.height);
-      floatMarginBottom = b.marginBottom;
+      if (top + (b.floatHeight ?? b.height) >= floatBottom) {
+        floatBottom = top + (b.floatHeight ?? b.height);
+        floatMarginBottom = b.marginBottom;
+      }
       return;
     }
     const gap = placed ? Math.max(prevMarginBottom, b.marginTop) : 0;

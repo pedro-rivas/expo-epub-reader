@@ -168,6 +168,19 @@ describe('floats', () => {
     expect(blocksInRange(f, [text(2), ...group], 50, 60)).toEqual([1, 3]);
   });
 
+  it('places a left and a right float side by side, ending the floats at the lower one', () => {
+    const blocks = [text(1, 20, { marginBottom: 10 }), float(100), float(60), text(2, 20, { marginTop: 4 }), { kind: 'image' as const, height: 30, marginTop: 0, marginBottom: 0, clear: true }];
+    const [page] = paginate(blocks, 500);
+    expect(page.slices.map((s) => [s.block, s.y])).toEqual([
+      [0, 0],
+      [1, 30], // both level with the paragraph after them
+      [2, 30],
+      [3, 30],
+      [4, 138], // below the taller one (30 + 100) and its margin
+    ]);
+    expect(flowLayout(blocks).tops).toEqual([0, 30, 30, 30, 138]);
+  });
+
   it('starts a float that comes while another is beside the text below that one', () => {
     const blocks = [float(100), text(1), float(50, { clear: true }), text(1)];
     const [page] = paginate(blocks, 500);

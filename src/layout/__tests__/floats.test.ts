@@ -199,6 +199,62 @@ async function book(body: string): Promise<Book> {
     expect(flow.tops[2]).toBeCloseTo(flow.tops[0], 3);
   });
 
+  it('wraps text between a left and a right float, then beside the taller one', async () => {
+    const { layout } = await lay(
+      `<div style="float: left; width: 6em"><img src="../Images/pic.png" alt=""/></div><img src="../Images/pic.png" style="float: right; width: 4em" alt=""/><p>${TEXT} ${TEXT}</p>`,
+    );
+    const [leftPic, rightPic, para] = layout.blocks;
+    expect(leftPic.float).toBe('left');
+    expect(rightPic.float).toBe('right');
+    expect(rightPic.clear).toBeUndefined(); // beside the left one, not below it
+    expect(rightPic.height).toBeLessThan(leftPic.height);
+    const spans = para.lineSpans!;
+    const both = spans.filter((l) => l.top < rightPic.height - 1);
+    const leftOnly = spans.filter((l) => l.top >= rightPic.height + 1 && l.top < leftPic.height - 1);
+    const below = spans.filter((l) => l.top >= leftPic.height + 1);
+    expect(both.length).toBeGreaterThan(1);
+    expect(leftOnly.length).toBeGreaterThan(0);
+    expect(below.length).toBeGreaterThan(0);
+    for (const l of both) {
+      expect(l.left).toBeGreaterThanOrEqual(leftPic.width);
+      expect(l.right).toBeLessThanOrEqual(rightPic.x + 0.5);
+    }
+    // beside the left one only: the lines reach past where the right one was
+    expect(Math.max(...leftOnly.map((l) => l.right))).toBeGreaterThan(rightPic.x + 1);
+    for (const l of leftOnly) expect(l.left).toBeGreaterThanOrEqual(leftPic.width);
+    for (const l of below) expect(l.left).toBeLessThan(1);
+    expect(blockText(para.block as TextBlock)).toBe(`${TEXT} ${TEXT}`);
+    // both level with the paragraph, on the page and in the scrolled strip
+    const slices = layout.pages[0].slices;
+    const at = (b: number) => slices.find((sl) => sl.block === b)!;
+    expect(at(0).y).toBeCloseTo(at(2).y, 3);
+    expect(at(1).y).toBeCloseTo(at(2).y, 3);
+    expect(layout.flow.tops[1]).toBeCloseTo(layout.flow.tops[2], 3);
+  });
+
+  it('starts a float below one on the same side, or when two would leave no room for text', async () => {
+    const { layout } = await lay(
+      `<img src="../Images/pic.png" style="float: left; width: 6em" alt=""/><p>Short.</p><img src="../Images/pic.png" style="float: left; width: 6em" alt=""/><p>${TEXT}</p>` +
+        `<p style="clear: both">.</p>` +
+        `<img src="../Images/pic.png" style="float: left; width: 40%" alt=""/><img src="../Images/pic.png" style="float: right; width: 40%" alt=""/><p>${TEXT}</p>`,
+    );
+    const floats = layout.blocks.filter((b) => b.float);
+    expect(floats[1].clear).toBe(true); // a second left float: below the first
+    expect(floats[3].clear).toBe(true); // 40% + 40% leaves under 8em between them
+  });
+
+  it('starts a paragraph with CSS clear below the floats, and keeps a float beside one on the side it does not clear', async () => {
+    const { layout } = await lay(
+      `<img src="../Images/pic.png" style="float: left; width: 6em" alt=""/><p>Beside.</p><p style="clear: both">Below.</p>` +
+        `<img src="../Images/pic.png" style="float: left; width: 6em" alt=""/><img src="../Images/pic.png" style="float: right; width: 4em; clear: right" alt=""/><p>${TEXT}</p>`,
+    );
+    const below = layout.blocks.find((b) => b.block.kind === 'text' && blockText(b.block as TextBlock) === 'Below.')!;
+    expect(below.clear).toBe(true);
+    expect(below.lineSpans![0].left).toBeLessThan(1);
+    const floats = layout.blocks.filter((b) => b.float);
+    expect(floats[2].clear).toBeUndefined(); // clear: right, with only a left float active
+  });
+
   it('sets a drop cap large at the left, with the first lines beside it, keeping the text', async () => {
     const { layout } = await lay(`<p><span style="float: left; font-size: 3.5em">I</span>t was ${TEXT}</p><p>Short.</p><p><span style="float: left; font-size: 4em">W</span>e.</p>`);
     const [para, , short] = layout.blocks;

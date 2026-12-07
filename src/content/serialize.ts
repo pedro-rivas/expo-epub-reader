@@ -9,7 +9,7 @@ import type { RunStyle } from './styles';
 import type { CfiStep } from '../core/epubcfi';
 
 /** Bump when the content model or htmlToBlocks output changes. */
-export const CONTENT_FORMAT = 6;
+export const CONTENT_FORMAT = 7;
 
 type SSteps = (string | number)[]; // [type+index('e3'/'t0'), id?]…, compact
 
