@@ -1,16 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-06
 
 ### Reading
 
-- **Read aloud:** `ref.readAloud` reads the book with the system voice (`expo-speech`, a new optional peer dependency).
+- **Read aloud:** `ref.readAloud` reads the book with the system voice (`expo-speech`, a new optional peer dependency: `npx expo install expo-speech`, then a new development build).
   - Starts from the selection, the top of the page or a CFI, and goes on through the following chapters.
   - The sentence and the word being spoken are highlighted (`readAloudColors`), and the page follows the voice.
   - `pause()` / `resume()` (from the current word), `skip(±n)` sentences, `stop()`, and `setOptions({ rate, pitch, voice, language })`.
   - `onReadAloudChange` reports the status and the sentence being read.
   - `speechSynthesizer` plugs in another speech engine with the same API.
 - **Sentences:** `sentencesOf(content)` splits a chapter into sentences with their positions (used by read aloud; also exported).
+- **Word alignment:** word positions reported by the speech engine are snapped to the text, so the highlighted word stays right after URLs, where iOS reports positions a few characters off.
+
+### Upgrading from 0.2.x
+
+- Nothing changes unless you call `ref.readAloud`; `expo-speech` is only needed for that.
 
 ## 0.2.1 — 2026-12-06
 
