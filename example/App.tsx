@@ -14,6 +14,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hyphenateSync } from 'hyphen/en-us';
@@ -152,7 +153,7 @@ function LibraryScreen({
   }, [onOpen]);
 
   return (
-    <View style={[styles.flex, { paddingTop: insets.top, backgroundColor: '#f6f6f6' }]}>
+    <View style={[styles.flex, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: '#f6f6f6' }]}>
       <StatusBar style="dark" />
       <Text style={styles.h1}>Library</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -247,6 +248,13 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   /** A tapped highlight, for its little menu. */
   const [pressed, setPressed] = useState<HighlightPress | null>(null);
   const readerTop = insets.top + 36;
+  // with two pages, the larger side inset on both sides: the reader is centred on the screen,
+  // so on a foldable (the iPhone Duo, its camera inset on one side) the gap is on the fold
+  const window = useWindowDimensions();
+  const side = Math.max(insets.left, insets.right);
+  const centred = twoPages && spreadColumns('auto', flow, window.width - 2 * side, window.height - readerTop - insets.bottom - 28) === 2;
+  const padLeft = centred ? side : insets.left;
+  const padRight = centred ? side : insets.right;
   // the menu belongs to what's on screen: a page turn or scroll closes it
   useEffect(() => setPressed(null), [location?.cfi]);
   const highlights = useMemo(() => [...marks, ...search.highlights], [marks, search.highlights]);
@@ -275,7 +283,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
     <View style={[styles.flex, { backgroundColor: bg }]}>
       <StatusBar style={themeIndex === 2 ? 'light' : 'dark'} hidden={!chrome} />
       {/* the reader keeps out of the safe-area insets on every side (the Duo's camera sits in a corner) */}
-      <View style={[styles.flex, { paddingTop: readerTop, paddingBottom: insets.bottom + 28, paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={[styles.flex, { paddingTop: readerTop, paddingBottom: insets.bottom + 28, paddingLeft: padLeft, paddingRight: padRight }]}>
         {loading ? <ActivityIndicator style={{ marginTop: 40 }} /> : null}
         {error ? <Text style={styles.error}>{error.message}</Text> : null}
         {readerError ? <Text style={styles.error}>{readerError}</Text> : null}
