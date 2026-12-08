@@ -30,11 +30,3 @@ const TABLE: Record<string, string> = {
 export function lookupMime(path: string, fallback = 'application/octet-stream'): string {
   return TABLE[extension(path)] ?? fallback;
 }
-
-export function isHtmlMime(mime: string): boolean {
-  return mime === 'application/xhtml+xml' || mime === 'text/html';
-}
-
-export function isImageMime(mime: string): boolean {
-  return mime.startsWith('image/');
-}

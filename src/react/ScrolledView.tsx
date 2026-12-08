@@ -4,7 +4,7 @@
  * the tiles, each a Skia canvas with a recorded picture. Neighbouring chapters are
  * appended / prepended as the reader approaches them.
  */
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -20,7 +20,7 @@ import { Canvas, Path, Picture } from 'react-native-skia';
 import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import { AccessibilityLayer, useAccessibilityLayer } from './a11y';
 import type { ReaderLocation } from './engine';
-import { boundsOf, type ViewHandle, type ViewProps } from './viewTypes';
+import { boundsOf, LONG_PRESS_MS, type ViewHandle, type ViewProps } from './viewTypes';
 import { comparePositions } from '../content/ranges';
 import { tileCount } from '../layout/flow';
 import type { PagePosition } from '../layout/paginator';
@@ -46,7 +46,6 @@ interface PendingScroll {
 }
 
 const TAP_SLOP = 10;
-const LONG_PRESS_MS = 420;
 const REPORT_INTERVAL_MS = 80;
 
 export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledView(props, ref) {
@@ -292,7 +291,8 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
 
   const onUserScroll = useCallback(() => {
     anchored.current = false; // the reader moved: the anchor follows them again
-    // a drag is not a long-press (programmatic scrolls, e.g. settling after a jump, are)
+    // a drag is not a long-press (programmatic scrolls, e.g. settling after a jump, don't
+    // fire onScrollBeginDrag, so they don't cancel one)
     cancelLongPress();
   }, []);
 
@@ -480,7 +480,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
     ({ item }: { item: Item }) => {
       const selPath =
         selection && selection.section === item.section ? engine.rangePathInTile(item.section, item.tile, tileHeight, selection.range) : null;
-      let picture = engine.tile(item.section, item.tile, tileHeight);
+      const picture = engine.tile(item.section, item.tile, tileHeight);
       if (!picture && !relayoutRequested.current.has(item.section)) {
         // layout was evicted while the chapter was off screen: lay it out again
         relayoutRequested.current.add(item.section);
@@ -491,7 +491,6 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
             bump();
           })
           .catch((e) => cb.current.onError(e));
-        picture = undefined;
       }
       return (
         <View
@@ -519,7 +518,6 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
         </View>
       );
     },
-     
     [engine, tileHeight, width, theme.backgroundColor, tick, bump, onRowTouchMove, highlightsVersion, selection, props.selectionColor, screenReader, a11yLink, a11yPress, a11yNext, a11yPrev],
   );
 

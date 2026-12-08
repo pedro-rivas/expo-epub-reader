@@ -57,7 +57,6 @@ switch (process.platform) {
         '/usr/local/android-studio/bin/studio.sh',
         // snap
         '/snap/android-studio/current/bin/studio.sh',
-        // TODO @behenate Install toolbox on Linux and check which is the correct path
         // JetBrains Toolbox 2.x (flat layout)
         `${home}/.local/share/JetBrains/Toolbox/apps/android-studio/bin/studio.sh`,
         // JetBrains Toolbox 2.x (with channel subdirectory still present)
@@ -103,7 +102,7 @@ switch (process.platform) {
     const studioExe = process.env.ANDROID_STUDIO
       ? path.join(process.env.ANDROID_STUDIO, 'bin', 'studio64.exe')
       : path.join('C:', 'Program Files', 'Android', 'Android Studio', 'bin', 'studio64.exe');
-    if (!require('fs').existsSync(studioExe)) {
+    if (!fs.existsSync(studioExe)) {
       console.error(
         `Error: Android Studio not found at ${studioExe}.\n` +
           `Set the ANDROID_STUDIO environment variable to your Android Studio installation directory, ` +

@@ -81,6 +81,9 @@ export interface HighlightPressHandler {
   press: (highlight: Highlight, text: string, rect: ViewRect) => void;
 }
 
+/** How long a press must last to select a word (all views). */
+export const LONG_PRESS_MS = 420;
+
 /** Bounding box of rectangles (offset by dy), e.g. a highlight's lines. */
 export function boundsOf(rects: readonly { x: number; y: number; width: number; height: number }[], dy = 0): ViewRect {
   let x0 = Infinity;

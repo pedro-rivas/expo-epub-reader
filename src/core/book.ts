@@ -67,7 +67,7 @@ export class Book {
     }
   }
 
-  /** Open a zipped .epub from bytes. */
+  /** Open a zipped .epub from bytes, or a book from any `ResourceProvider` (e.g. unzipped files). */
   static async open(
     input: Uint8Array | ArrayBuffer | ResourceProvider,
     options: BookOpenOptions = {},
@@ -165,7 +165,7 @@ export class Book {
         if (ref) this.obfuscatedFonts.set(resolve('', ref), obfuscation);
       } else drm = true;
     }
-    // methods outside EncryptedData (unusual): judge by algorithm alone
+    // every EncryptionMethod (also any outside EncryptedData): anything but font obfuscation is DRM
     const methods = doc.getElementsByTagNameNS('*', 'EncryptionMethod');
     for (let i = 0; i < methods.length; i++) {
       if (!OBFUSCATION_ALGORITHMS[methods[i].getAttribute('Algorithm') ?? '']) drm = true;
@@ -246,7 +246,8 @@ export class Book {
   async fontBytes(path: string): Promise<Uint8Array> {
     const bytes = await this.getBytes(path);
     const scheme = this.obfuscatedFonts.get(path);
-    return scheme ? deobfuscateFont(bytes, scheme, this.packaging.uniqueIdentifier) : bytes;
+    // the key comes from the package's unique identifier (the first identifier without one)
+    return scheme ? deobfuscateFont(bytes, scheme, this.packaging.uniqueIdentifier || this.metadata.identifier) : bytes;
   }
 
   /** Cover image bytes, or null when the book has none. */
@@ -270,7 +271,8 @@ export class Book {
   percentageFromCfi(cfi: string, withinSection = 0): number {
     const parsed = new EpubCFI(cfi);
     if (!this.spine.length) return 0;
-    return Math.min(1, Math.max(0, (parsed.spinePos + withinSection) / this.spine.length));
+    const index = this.spine.atCfiPosition(parsed.spinePos)?.index ?? parsed.spinePos;
+    return Math.min(1, Math.max(0, (index + withinSection) / this.spine.length));
   }
 
   destroy(): void {

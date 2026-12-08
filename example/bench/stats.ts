@@ -10,7 +10,6 @@ export function quantile(a: number[], q: number): number {
 }
 
 export const median = (a: number[]) => quantile(a, 0.5);
-export const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** djb2 string hash → base36, for layout fingerprints. */
 export function hash(s: string): string {
@@ -58,7 +57,6 @@ export function frameMonitor() {
         max: f.length ? Math.max(...f) : 0,
         over16pct: f.length ? (100 * f.filter((x) => x > 17.5).length) / f.length : 0,
         over33pct: f.length ? (100 * f.filter((x) => x > 34).length) / f.length : 0,
-        count: f.length,
       };
     },
   };
@@ -86,7 +84,6 @@ export function taskMonitor(intervalMs = 10) {
       return {
         max: gaps.length ? Math.max(...gaps) : 0,
         p99: quantile(gaps, 0.99),
-        over16: gaps.filter((g) => g > 16).length,
         over50: gaps.filter((g) => g > 50).length,
         blockedMs: gaps.reduce((a, g) => a + (g > 16 ? g : 0), 0),
       };

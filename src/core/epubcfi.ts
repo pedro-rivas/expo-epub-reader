@@ -345,8 +345,8 @@ export class EpubCFI {
 
   /**
    * Find the node + character offset this CFI points to inside a chapter document.
-   * For ranges, returns the start point. Falls back to `[id]` assertions when the
-   * structural path doesn't match (epub.js `fixMiss` behaviour).
+   * For ranges, returns the start point. A step with an `[id]` assertion goes to that
+   * element when it exists, else follows the structural index (epub.js `fixMiss`).
    */
   resolve(doc: Document): { node: Node; offset: number } | null {
     const steps = this.range && this.start ? [...this.path.steps, ...this.start.steps] : this.path.steps;
@@ -381,5 +381,3 @@ function equalStep(a?: CfiStep, b?: CfiStep): boolean {
   if (!a || !b) return false;
   return a.index === b.index && (a.id ?? null) === (b.id ?? null) && a.type === b.type;
 }
-
-export default EpubCFI;

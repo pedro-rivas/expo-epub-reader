@@ -1,6 +1,6 @@
 /**
- * Minimal style model for the Skia renderer: built-in per-tag defaults + inline
- * `style=""` attributes. Sizes are stored in `em` relative to the theme's base font size
+ * Minimal style model for the Skia renderer: built-in per-tag defaults, the book's CSS
+ * (matched by css.ts) and inline `style=""` attributes. Sizes are stored in `em` relative to the theme's base font size
  * so a font-size change only needs re-layout, not re-parsing.
  */
 
@@ -456,7 +456,7 @@ const BACKGROUND_WORDS = new Set([
 /** The colour of a `background`/`background-color` value: null for none/transparent, undefined if there is none. */
 function backgroundColor(value: string): string | null | undefined {
   let color: string | null | undefined;
-  for (const t of splitValue(value.replace(/!important/i, ''))) {
+  for (const t of splitValue(value)) {
     const lower = t.toLowerCase();
     if (lower === 'none' || lower === 'transparent') color = null;
     else if (/^(url|linear-gradient|radial-gradient|conic-gradient|repeating-|image-set|var)\(/.test(lower) || t.includes('/')) continue;

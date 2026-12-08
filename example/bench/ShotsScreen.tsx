@@ -4,9 +4,9 @@
  * the screen each time a `shot` marker is logged. The status bar is hidden so the clock
  * doesn't differ between runs.
  */
+import { Book, EpubReader, type EpubReaderRef, type ReaderLocation } from 'expo-epub-reader';
 import React, { useEffect, useRef, useState } from 'react';
 import { StatusBar, View, useWindowDimensions } from 'react-native';
-import { Book, EpubReader, type EpubReaderRef, type ReaderLocation } from 'expo-epub-reader';
 
 import { bookBytes } from './compute';
 import { flagsFor, type VariantFlags } from './variants';
@@ -20,7 +20,7 @@ interface Shot {
   flow: 'paginated' | 'scrolled';
 }
 
-export const SHOTS: Shot[] = [
+const SHOTS: Shot[] = [
   { book: 'wuthering', name: 'wh-ch1', match: '768-h-1.htm', pages: 3, flow: 'paginated' },
   { book: 'alice', name: 'alice-ch2', match: '28885-h-2.htm', pages: 3, flow: 'paginated' },
   { book: 'crime', name: 'crime-p1c1', match: '2554-h-3.htm', pages: 2, flow: 'paginated' },
@@ -28,7 +28,7 @@ export const SHOTS: Shot[] = [
 ];
 
 function log(tag: string, data: object = {}) {
-  // eslint-disable-next-line no-console
+   
   console.log(`[perf] ${JSON.stringify({ tag, ...data })}`);
 }
 
@@ -80,7 +80,7 @@ export default function ShotsScreen({ variant, onClose }: { variant: string; onC
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   return (

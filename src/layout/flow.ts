@@ -166,7 +166,7 @@ export function blocksInRange(flow: Flow, blocks: MeasuredBlock[], y0: number, y
   // a float that starts above reaches down beside the blocks after it
   for (const f of flow.floats ?? []) {
     const top = flow.tops[f];
-    if (top < y1 && top + blocks[f].height > y0 && !out.includes(f)) out.push(f);
+    if (top < y1 && top + blocks[f].height > y0) out.push(f);
   }
   return out.length > 1 && flow.floats ? out.sort((a, c) => a - c) : out;
 }

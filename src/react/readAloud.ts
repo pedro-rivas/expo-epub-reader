@@ -226,7 +226,11 @@ export class ReadAloud {
     this.options = { ...options };
     if (same || this.status !== 'playing') return;
     const from = this.wordStart;
-    this.halt().then(() => this.speakFrom(from));
+    const halted = this.halt();
+    const token = this.token; // a pause or stop before the old voice stops wins
+    halted.then(() => {
+      if (token === this.token && !this.disposed) this.speakFrom(from);
+    });
   }
 
   /** Content changed (new layout options): forget the parsed sentences. */

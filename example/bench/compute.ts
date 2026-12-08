@@ -19,7 +19,6 @@ export const BOOKS = [
   { id: 'crime', module: require('../assets/books/crime-and-punishment.epub') },
 ] as const;
 
-export type BookId = (typeof BOOKS)[number]['id'];
 export type Metrics = Record<string, number>;
 
 const bytesCache = new Map<string, Uint8Array>();

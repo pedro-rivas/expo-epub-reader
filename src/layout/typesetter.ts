@@ -84,7 +84,7 @@ export interface LaidOutBlock {
    * is `imageHeight` wide and `imageWidth` tall on the page).
    */
   turned?: boolean;
-  /** A vertical chapter's text block: each run's style (its upright characters are drawn apart). */
+  /** Each run's style, in a vertical chapter (its upright characters are drawn apart) or with ruby. */
   runStyles?: SkTextStyle[];
 }
 
@@ -95,7 +95,6 @@ export interface CellBox {
   table: number;
   /** First cell of its row. */
   rowStart: boolean;
-  header: boolean;
   repeat: boolean;
   border: boolean;
   /** The last header row (a rule is drawn under it in tables without borders). */
@@ -176,7 +175,6 @@ function layoutTable(
     // to 55%) rather than cutting words; bold or short words don't shrink exactly in
     // proportion, so try again at the new size
     const fontSize = Math.max(minFontSize, theme.fontSize * (avail / sumMin) * 0.98);
-    parentCtx.paragraphs = ctx.paragraphs;
     return layoutTable(cells, { ...theme, fontSize }, contentWidth, parentCtx, baseFontSize, shrinkPasses - 1);
   }
   // the table's width: its own (CSS / attribute), else as wide as its content (CSS auto
@@ -229,7 +227,6 @@ function layoutTable(
       padTop: padY,
       table: cell.table,
       rowStart: cell.row !== prevRow,
-      header: cell.header,
       repeat: cell.repeat,
       border: cell.border,
       headerEnd: cell.header && cell.row === lastHeaderRow,
@@ -237,7 +234,6 @@ function layoutTable(
     prevRow = cell.row;
     out.set(cells[i], lb);
   });
-  parentCtx.paragraphs = ctx.paragraphs;
   return out;
 }
 
@@ -297,7 +293,7 @@ export interface TypesetOptions {
 }
 
 /** Width of one column of text: the page split into `columns` halves, each with the margins. */
-export function columnWidth(width: number, theme: ReaderTheme, columns = 1): number {
+function columnWidth(width: number, theme: ReaderTheme, columns = 1): number {
   const n = Math.max(1, Math.floor(columns));
   return (width - n * (theme.margins.left + theme.margins.right)) / n;
 }
@@ -310,7 +306,6 @@ interface TypesetContext {
   hyphenate?: Hyphenator | null;
   builders: Map<TextAlign, SkParagraphBuilder>;
   styles: WeakMap<RunStyle, Map<string, SkTextStyle>>;
-  paragraphs: number;
   /** A vertical chapter: upright characters are laid out invisibly (drawn one by one, upright). */
   vertical?: boolean;
   /** The chapter has ruby: extra line height (em) for the readings above the lines. */
@@ -341,7 +336,6 @@ function detectIndexUnits(): 'utf16' | 'utf8' {
 
 function utf8ToUtf16Mapper(text: string): (i: number) => number {
   // byte offset → utf16 offset; built lazily only for non-ASCII text
-   
   if (!/[^\x00-\x7f]/.test(text)) return (i) => i;
   const map: number[] = [];
   for (let i = 0; i < text.length; i++) {
@@ -585,15 +579,16 @@ function skiaDrawsSoftHyphens(ctx: TypesetContext): boolean {
     const make = (text: string) => {
       const b = ctx.fontProvider ? Skia.ParagraphBuilder.Make({}, ctx.fontProvider) : Skia.ParagraphBuilder.Make({});
       b.pushStyle({ fontSize: 20, fontFamilies: ['serif', 'sans-serif'] }).addText(text).pop();
-      const p = b.build();
-      return p;
+      return b.build();
     };
     const plain = make('aaaa');
     plain.layout(1000);
     const broken = make('aaaa\u00adaaaa');
     broken.layout(plain.getMaxIntrinsicWidth() + 2);
-    const first = broken.getLineMetrics()[0];
-    shyRendered = !!first && broken.getLineMetrics().length > 1 && first.width > plain.getMaxIntrinsicWidth() + 1;
+    const lines = broken.getLineMetrics();
+    shyRendered = lines.length > 1 && lines[0].width > plain.getMaxIntrinsicWidth() + 1;
+    plain.dispose?.();
+    broken.dispose?.();
   } catch {
     shyRendered = false;
   }
@@ -616,7 +611,7 @@ function scaledStyle(style: SkTextStyle, scale: number): SkTextStyle {
  * (px from the block's top) are shortened by `width` (the float and its gap, from the
  * content area's edge). A left and a right float can both be beside the same lines.
  */
-export interface Wrap {
+interface Wrap {
   left?: { width: number; until: number };
   right?: { width: number; until: number };
 }
@@ -639,7 +634,7 @@ interface Composed {
   paraText: string;
   runStyles: SkTextStyle[];
   textOffset: number;
-  /** Block index each inserted code unit (soft hyphen, float spacer) precedes, in order. */
+  /** Block index each inserted code unit (soft hyphen, float spacer, CJK joiner) precedes, in order. */
   inserted: number[];
   /** Some soft hyphens were inserted. */
   hyphenated: boolean;
@@ -772,7 +767,6 @@ function composeParagraph(
   while (nextSpacer < spacers.length) addSpacer();
   const paragraph = builder.build();
   if (ctx.reuseBuilders) builder.reset();
-  ctx.paragraphs++;
   const spacerWidths = typeof spacerWidth === 'number' ? spacers.map(() => spacerWidth) : spacerWidth;
   return { paragraph, paraText, runStyles, textOffset, inserted, hyphenated, spacerAt: spacers, spacerWidths };
 }
@@ -1026,14 +1020,15 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   const metrics = paragraph.getLineMetrics();
   const lines: MeasuredLine[] = [];
   // a line's text extent leaves out its float spacer
-  const spacerAt = (i: number) => paraText[fromSkia(i)] === OBJECT && fromSkia(i) >= textOffset;
+  const spacerAtPara = (k: number) => paraText[k] === OBJECT && k >= textOffset;
+  const spacerAt = (i: number) => spacerAtPara(fromSkia(i));
   const lineSpans = metrics.map((m, li) => {
     let left = m.left;
     let right = m.left + m.width;
     const beside = besides[li];
     if (beside) {
       const end = m.endExcludingWhitespaces ?? m.endIndex;
-      if (beside.left !== undefined && (spacerAt(m.startIndex) || (m.startIndex === 0 && textOffset && spacerAt(1)))) left += beside.left;
+      if (beside.left !== undefined && (spacerAt(m.startIndex) || (m.startIndex === 0 && textOffset && spacerAtPara(textOffset)))) left += beside.left;
       if (beside.right !== undefined && end > 0 && spacerAt(end - 1)) right -= beside.right;
     }
     return { top: m.baseline - m.ascent, bottom: m.baseline + m.descent, left, right };
@@ -1228,7 +1223,7 @@ function buildImageBlock(block: ImageBlock, image: PageImage | null, width: numb
     return { block, x, width: avail, height: h, image: null, imageWidth: avail, imageHeight: h, textOffset: 0, lines: [] };
   }
   const natural = pageImageSize(image);
-  if (block.float && !block.fullPage && !turned) {
+  if (block.float && !block.fullPage) {
     // its box's CSS width (Gutenberg sizes the box, not the picture), else its own size
     const fw = block.float.width;
     let fwPx = fw ? ('pct' in fw ? (avail * fw.pct) / 100 : fw.em * theme.fontSize) : (block.width ?? natural.width);
@@ -1300,7 +1295,7 @@ export class ChapterLayout {
   readonly turned?: { width: number; height: number };
   /** Pages progress right to left (a spread's first column is its right half). */
   readonly rtl: boolean;
-  /** Font provider for the upright characters of a vertical chapter. */
+  /** Font provider for the upright characters of a vertical chapter and for ruby. */
   private readonly fontProvider?: SkTypefaceFontProvider | null;
   /** Upright characters by style (vertical chapters), laid out once each. */
   private glyphs = new Map<SkTextStyle, Map<string, { paragraph: SkParagraph; width: number; height: number }>>();
@@ -1772,8 +1767,11 @@ export class ChapterLayout {
       canvas.save();
       canvas.clipRect(Skia.XYWHRect(boxLeft, top - 0.5, cell.width, height + 1), 1, true);
       const ty = top - offsetY + cell.padTop;
-      lb.paragraph.paint(canvas, margins.left + dx + lb.x, ty);
-      for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, margins.left + dx + lb.x + m.x, ty + m.y);
+      const left = margins.left + dx + lb.x;
+      lb.paragraph.paint(canvas, left, ty);
+      for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, left + m.x, ty + m.y);
+      // (the text sits padTop below the row's top; cells have no ruby)
+      if (this.turned) this.paintUpright(canvas, lb, left, top, offsetY - cell.padTop, height);
       canvas.restore();
     }
     const paint = Skia.Paint();
@@ -2179,14 +2177,10 @@ export class ChapterLayout {
     }
     this.rubies.clear();
     for (const b of this.blocks) {
-      try {
-        b.paragraph?.dispose?.();
-        for (const m of b.hyphenMarks ?? []) m.paragraph.dispose?.();
-      } catch {
-        // already released
-      }
+      disposeLaidOut(b);
       b.paragraph = undefined;
       b.hyphenMarks = undefined;
+      b.dropCap = undefined;
     }
   }
 }
@@ -2241,7 +2235,6 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
     hyphenate: opts.hyphenate,
     builders: new Map(),
     styles: new WeakMap(),
-    paragraphs: 0,
     vertical,
     // ruby goes in the leading: a chapter with ruby gets the room on every line (even spacing)
     rubyRoom: content.blocks.some((b) => b.kind === 'text' && b.ruby?.length) ? RUBY_SCALE : 0,

@@ -2,7 +2,7 @@
  * Paginated flow: a horizontal pager of three reused Skia canvases (previous, current,
  * next page). Page turns by swipe or by tapping the left/right zones.
  */
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -17,7 +17,7 @@ import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
 
 import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRef } from './a11y';
-import { boundsOf, type ViewHandle, type ViewProps } from './viewTypes';
+import { boundsOf, LONG_PRESS_MS, type ViewHandle, type ViewProps } from './viewTypes';
 import { comparePositions, unionRanges, type ContentRange } from '../content/ranges';
 import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
@@ -40,7 +40,6 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   /** Position produced by an anchored jump: reported as anchored until the user moves. */
   const anchoredPos = useRef<Pos | null>(null);
   const readyFired = useRef(false);
-
 
   // layouts invalidated without a jump (e.g. before the first location): just redraw
   useEffect(() => {
@@ -123,10 +122,11 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   );
 
   // ---- pager animation ----------------------------------------------------------------
-  // Pages sit on an endless horizontal strip: the slot for strip index i is at x = i·width,
-  // and the current page is strip index `slotBase`. A turn slides the strip by one width
-  // and bumps `slotBase`; the page that slid in stays exactly where it is, and only the
-  // off-screen slot is moved to the far side. Nothing visible moves or remounts when the
+  // Pages sit on an endless horizontal strip: the slot for strip index i is at
+  // x = sign·i·width (sign: -1 when pages turn right to left), and the current page is strip
+  // index `slotBase`. A turn slides the strip by one width and bumps `slotBase`; the page
+  // that slid in stays exactly where it is, and only the off-screen slot is moved to the far
+  // side. Nothing visible moves or remounts when the
   // turn is committed (resetting the offset and repositioning slots instead reached the
   // screen on different frames on Android, flashing a blank page after each turn).
   const translateX = useRef(new Animated.Value(0)).current;
@@ -151,10 +151,10 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   /** translateX when the current page is at rest. */
   const rest = useCallback(() => -signRef.current * slotBase.current * widthRef.current, []);
 
-  // a new width moves every slot: re-centre the strip on the current page
+  // a new width (or direction) moves every slot: re-centre the strip on the current page
   useLayoutEffect(() => {
     if (!animating.current) translateX.setValue(rest());
-  }, [width, translateX, rest]);
+  }, [width, sign, translateX, rest]);
 
   // ---- jumps from the shell (initial location, display(), relayout, mode switch) -----
   useEffect(() => {
@@ -226,7 +226,6 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   // ---- text selection -------------------------------------------------------------------
   // Long-press selects the word under the finger; moving without lifting extends the
   // selection; the handles adjust either end; a tap or a page swipe clears it.
-  const LONG_PRESS_MS = 420;
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
   const grant = useRef({ x: 0, y: 0 });
   /** Set while a long-press drag is extending the selection from this word. */

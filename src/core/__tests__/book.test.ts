@@ -1,6 +1,6 @@
 import { strToU8, unzipSync, zipSync } from 'fflate';
 
-import { makeEpub } from '../__fixtures__/makeEpub';
+import { chapterXhtml, makeEpub } from '../__fixtures__/makeEpub';
 import { ResourceNotFoundError } from '../archive';
 import { Book } from '../book';
 import { EpubError, isEpubError } from '../errors';
@@ -95,6 +95,16 @@ describe('Book (EPUB3 with nav)', () => {
     expect(results[0].cfi.startsWith('epubcfi(/6/2[ch1]!/4/')).toBe(true);
     expect(results[0].excerpt).toContain('needle');
   });
+
+  it('finds matches at their place after letters that grow when lower-cased', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(chapterXhtml('One', '<p>İİ Needle (a+b)</p>'));
+    const section = (await Book.open(zipSync(files))).spine.get(0)!;
+    const [hit] = await section.find('needle');
+    // "Needle" is at 3..9 (after "İİ "), not shifted by the two extra code units of "i̇i̇"
+    expect(hit.cfi).toMatch(/,\/1:3,\/1:9\)$/);
+    expect((await section.find('(A+B)')).length).toBe(1); // query characters are literal
+  });
 });
 
 describe('Book (EPUB2 with NCX only)', () => {
@@ -118,6 +128,31 @@ describe('Book (EPUB2 with NCX only)', () => {
     // non-linear item is skipped by next()
     expect(ch2.next()).toBeUndefined();
     expect(book.spine.last()!.index).toBe(1);
+  });
+
+  it('reads a unique identifier written without the dc prefix', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    const opf = new TextDecoder().decode(files['OEBPS/content.opf']);
+    files['OEBPS/content.opf'] = strToU8(opf.replace('<dc:identifier id="bookid">urn:uuid:1234</dc:identifier>', '<identifier id="bookid">urn:uuid:1234</identifier>'));
+    const bare = await Book.open(zipSync(files));
+    expect(bare.packaging.uniqueIdentifier).toBe('urn:uuid:1234');
+  });
+
+  it('finds a section by CFI when a broken spine entry comes before it', async () => {
+    // the CFI's spine step is the itemref's place in the spine, broken entries included
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    const opf = new TextDecoder().decode(files['OEBPS/content.opf']);
+    files['OEBPS/content.opf'] = strToU8(opf.replace('<itemref idref="ch1"/>', '<itemref idref="ch1"/><itemref idref="missing"/>'));
+    const broken = await Book.open(zipSync(files));
+    expect(broken.spine.length).toBe(3);
+    const ch2 = broken.spine.get('#ch2')!;
+    expect(ch2.index).toBe(1);
+    expect(ch2.cfiBase).toBe('/6/6[ch2]');
+    const cfi = 'epubcfi(/6/6[ch2]!/4/2/1:0)';
+    expect(broken.spine.get(cfi)).toBe(ch2);
+    expect(broken.spine.atCfiPosition(2)).toBe(ch2);
+    expect(broken.spine.atCfiPosition(1)).toBeUndefined();
+    expect(broken.percentageFromCfi(cfi)).toBeCloseTo(1 / 3);
   });
 
   it('works with the OPF at the container root and no cover', async () => {
@@ -206,5 +241,24 @@ describe('Book errors', () => {
     const err = await book.getText('nope.xhtml').catch((e) => e);
     expect(err).toBeInstanceOf(ResourceNotFoundError);
     expect(isEpubError(err, 'RESOURCE_NOT_FOUND')).toBe(true);
+  });
+
+  it('reports a corrupt chapter as an EpubError', async () => {
+    const files = base();
+    files['OEBPS/Text/ch2.xhtml'] = strToU8('<html>' + 'compressible text '.repeat(200) + '</html>');
+    const zip = zipSync(files, { level: 6 });
+    // garble the start of ch2's deflate stream (just after its local header)
+    const name = strToU8('OEBPS/Text/ch2.xhtml');
+    let at = -1;
+    for (let i = 0; i < zip.length - 4 && at < 0; i++) {
+      if (zip[i] === 0x50 && zip[i + 1] === 0x4b && zip[i + 2] === 3 && zip[i + 3] === 4 && name.every((c, k) => zip[i + 30 + k] === c)) at = i;
+    }
+    const data = at + 30 + name.length + (zip[at + 28] | (zip[at + 29] << 8));
+    zip.fill(0xff, data, data + 8);
+    for (const archiveIndex of ['centralDir', 'unzipFilter'] as const) {
+      const book = await Book.open(zip.slice(), { experiments: { archiveIndex } });
+      const err = await book.getText('OEBPS/Text/ch2.xhtml').catch((e) => e);
+      expect([archiveIndex, isEpubError(err, 'INVALID_ARCHIVE')]).toEqual([archiveIndex, true]);
+    }
   });
 });

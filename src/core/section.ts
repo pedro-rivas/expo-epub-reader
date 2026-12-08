@@ -92,29 +92,24 @@ export class Section implements SectionInit {
   async find(query: string, excerptLimit = 150): Promise<SearchResult[]> {
     const doc = await this.load();
     const results: SearchResult[] = [];
-    const q = query.toLowerCase();
-    if (!q) return results;
+    if (!query) return results;
+    // matched in the text itself: lower-casing can change a string's length ('İ' → 'i̇'),
+    // which would shift every offset after it
+    const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
     const walk = (node: Node) => {
       const kids = node.childNodes;
       for (let i = 0; i < kids.length; i++) {
         const k = kids[i];
         if (isText(k)) {
           const text = k.nodeValue ?? '';
-          const lower = text.toLowerCase();
-          let pos = lower.indexOf(q);
-          while (pos !== -1) {
-            const cfi = EpubCFI.fromRange(
-              { startContainer: k, startOffset: pos, endContainer: k, endOffset: pos + q.length },
-              this.cfiBase,
-            ).toString();
+          for (const m of text.matchAll(pattern)) {
+            const pos = m.index;
+            const end = pos + m[0].length;
+            const cfi = EpubCFI.fromRange({ startContainer: k, startOffset: pos, endContainer: k, endOffset: end }, this.cfiBase).toString();
             const half = Math.floor(excerptLimit / 2);
             const start = Math.max(0, pos - half);
-            const excerpt =
-              (start > 0 ? '…' : '') +
-              text.slice(start, pos + q.length + half).trim() +
-              (pos + q.length + half < text.length ? '…' : '');
+            const excerpt = (start > 0 ? '…' : '') + text.slice(start, end + half).trim() + (end + half < text.length ? '…' : '');
             results.push({ cfi, excerpt });
-            pos = lower.indexOf(q, pos + q.length);
           }
         } else if (k.childNodes && k.childNodes.length) {
           walk(k);

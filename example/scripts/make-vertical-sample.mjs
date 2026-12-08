@@ -6,8 +6,8 @@
  *   1. a horizontal title page
  *   2. Japanese (the opening of Natsume Sōseki's "I Am a Cat", 1905, public domain), with
  *      Latin words and numbers (sideways), brackets, commas, stops, the long vowel mark and
- *      an ellipsis (vertical forms), a rule and a picture (upright)
- *      Ruby (furigana) on some words, beside the kanji.
+ *      an ellipsis (vertical forms), a rule and a picture (upright). Ruby (furigana) on
+ *      some words, beside the kanji.
  *   3. Chinese (the opening of "Romance of the Three Kingdoms", public domain)
  *
  * Run from the repo root: node example/scripts/make-vertical-sample.mjs

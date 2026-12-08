@@ -9,6 +9,11 @@ export class Spine {
   spineItems: Section[] = [];
   private byHref = new Map<string, number>();
   private byIdref = new Map<string, number>();
+  /**
+   * Section index by CFI spine position: a CFI's spine step is the itemref's place in the
+   * OPF spine, which differs from the section index once a broken entry is skipped.
+   */
+  private byCfiPos = new Map<number, number>();
 
   get length(): number {
     return this.spineItems.length;
@@ -37,6 +42,7 @@ export class Spine {
         },
         loader,
       );
+      this.byCfiPos.set(index, this.spineItems.length);
       this.append(section);
     });
 
@@ -69,8 +75,7 @@ export class Spine {
     if (target === undefined || target === null) return this.first();
     if (typeof target === 'number') return this.spineItems[target];
     if (EpubCFI.isCfiString(target)) {
-      const cfi = new EpubCFI(target);
-      return this.spineItems[cfi.spinePos];
+      return this.atCfiPosition(new EpubCFI(target).spinePos);
     }
     if (target.startsWith('#')) {
       const idx = this.byIdref.get(target.slice(1));
@@ -82,6 +87,12 @@ export class Spine {
     // last resort: numeric strings
     if (/^\d+$/.test(target)) return this.spineItems[parseInt(target, 10)];
     return undefined;
+  }
+
+  /** The section a CFI's spine position (`EpubCFI.spinePos`) points at. */
+  atCfiPosition(spinePos: number): Section | undefined {
+    const idx = this.byCfiPos.get(spinePos);
+    return idx === undefined ? undefined : this.spineItems[idx];
   }
 
   first(): Section | undefined {

@@ -1,7 +1,7 @@
 /**
  * Background worklet runtime for off-thread chapter parsing (experiment
  * `parseThread: 'worklet'`). Needs react-native-worklets in bundle mode; if the runtime
- * can't run the parser, `run` rejects and the engine falls back to the JS thread.
+ * can't run the parser, `runParseJob` rejects and the engine falls back to the JS thread.
  */
 import { parseChapterJob, type ParseJob } from '../content/parseWorker';
 

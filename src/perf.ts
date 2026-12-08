@@ -11,7 +11,7 @@ export type MetricName =
   | 'read'
   /** XHTML text → DOM for one chapter. */
   | 'parse'
-  /** React commit duration of <EpubReader> (React.Profiler actualDuration). */
+  /** Render + commit duration of the paged or scrolled view (measured in useLayoutEffect). */
   | 'commit'
   /** Reader mount → first page ready. */
   | 'firstPage'

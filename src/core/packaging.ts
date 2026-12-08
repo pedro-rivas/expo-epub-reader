@@ -3,9 +3,7 @@ import { EpubError } from './errors';
 import {
   NS,
   cleanText,
-  epubType,
   getElementById,
-  hasToken,
   indexOfElementNode,
   qs,
   qsa,
@@ -153,11 +151,10 @@ export class Packaging {
     if (!id) return '';
     const el = getElementById(packageXml, id);
     if (!el) return '';
+    // `<dc:identifier>`, or a bare `<identifier>` from a book that forgot the dc namespace
+    // (accepted for the metadata too, see dcElements)
     const name = (el.localName || el.nodeName).replace(/^.*:/, '');
-    if (name === 'identifier' && (el.namespaceURI === NS.DC || el.nodeName.startsWith('dc:'))) {
-      return cleanText(el);
-    }
-    return '';
+    return name === 'identifier' ? cleanText(el) : '';
   }
 
   /** EPUB3: manifest item with the `nav` property. */
@@ -232,7 +229,7 @@ export class Packaging {
   }
 }
 
-export function emptyMetadata(): Metadata {
+function emptyMetadata(): Metadata {
   return {
     title: '',
     creator: '',
@@ -256,6 +253,3 @@ export function emptyMetadata(): Metadata {
     version: '',
   };
 }
-
-// re-export for consumers that inspect epub:type on nav docs
-export { epubType, hasToken };

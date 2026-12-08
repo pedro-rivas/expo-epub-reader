@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+A line-by-line review of the whole codebase before the public release. Every fix below has a test.
+
+### Fixes
+
+- **Book CSS:** when two rules have the same specificity, the later one in the chapter now wins. The order used to depend on which chapter first loaded each stylesheet, so a shared stylesheet could override a chapter's own rules.
+- **Vertical books:** Japanese and Chinese text inside table cells is drawn. It used to be invisible in vertical chapters.
+- **Saved positions:** CFIs point at the right chapter in books whose spine lists a file that's missing from the manifest. Chapters after the broken entry used to resolve to the wrong chapter or to nothing.
+- **Footnote popups:** turning `onFootnote` on or off re-reads the chapters, so notes move between the text and the popup straight away.
+- **Theme:** changing only `sansSerifFamilies`, `monospaceFamilies` or `backgroundColor` now lays the book out again.
+- **Read aloud:** pausing right after changing the rate or voice stays paused; the voice used to start again. In the UI-thread pager, a read-aloud page change during a swipe no longer lands one page off.
+- **Right-to-left books:** opening a right-to-left book in a reader that was showing a left-to-right one no longer shows a blank page until the first turn.
+- **Switching views:** switching flow or page turn and back quickly no longer flashes the wrong view, and a jump made during a switch no longer leaves the old view on screen.
+- **Damaged books:** a corrupt file inside the EPUB fails with an `EpubError` (`INVALID_ARCHIVE`) instead of a raw zip error.
+- **Fonts:** obfuscated fonts in books whose unique identifier lacks the `dc:` prefix (or has no `unique-identifier`) are now de-obfuscated with the right key.
+- **Images:** gzipped SVG (`.svgz`) pictures are shown. A picture cut by a page break is cropped instead of squeezed.
+- **`Section.find`:** match positions are right after characters that grow when lower-cased (such as `İ`), and the query is matched literally.
+- **`PageList`:** `pageFromCfi` and `cfiFromPage` work when only some pages have a CFI, and `pageFromPercentage` counts from the first page.
+- **Memory:** drop-cap paragraphs, image decodes finishing after a reader closes, and engines disposed under React StrictMode are released. A disposed engine no longer receives the book's timing metrics.
+
+### Other
+
+- `Container.encoding` is deprecated: it was always `''`.
+- New exported types: `MeasuredRow`, `PaginateOptions`.
+- `npm test` and `npm run build` run once instead of watching when run in a terminal; `npm run lint` checks the same files as CI.
+- Removed dead code, stale comments and template leftovers.
+
 ## 0.11.1 — 2026-12-08
 
 ### Documentation

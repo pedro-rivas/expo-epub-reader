@@ -7,17 +7,15 @@
  * Supported selectors: type, `*`, `.class`, `#id`, `[attr]`, `[attr=v]`, `[attr~=v]`,
  * `[attr|=v]`, `[attr^=v]`, `[attr$=v]`, `[attr*=v]`, compounds, the descendant, child
  * (`>`), adjacent (`+`) and sibling (`~`) combinators, `:first-child`, `:last-child`,
- * `:link`/`:visited` (as `a[href]`), `:root`, and `::first-letter` (matched apart, for drop
+ * `:link`/`:visited`/`:any-link` (as `a[href]`), `:root`, and `::first-letter` (matched apart, for drop
  * caps: `firstLetterFor`). A rule with anything else (other pseudo-elements,
  * `:hover`, `:not(...)`, …) is skipped: only that rule, not the stylesheet.
  *
- * At-rules: `@media` blocks apply when the query mentions `screen`/`all` or is empty
- * (not `print`, not negated); `@font-face` rules are collected (`StyleSheet.fontFaces`);
+ * At-rules: `@media` blocks apply when the query mentions `screen`/`all`, is a bare feature
+ * query (`(min-width: …)`) or is empty (not `print` or `speech`, not negated); `@font-face` rules are collected (`StyleSheet.fontFaces`);
  * `@import`, `@page`, `@namespace`, … are ignored.
  */
-import { localName, type Element, type Node } from '../core/utils/xml';
-
-const ELEMENT = 1;
+import { ELEMENT_NODE, localName, type Element, type Node } from '../core/utils/xml';
 
 type AttrOp = '' | '=' | '~=' | '|=' | '^=' | '$=' | '*=';
 
@@ -45,7 +43,6 @@ export interface CssRule {
   selector: Selector;
   /** Raw declarations, `prop: value; …`. */
   declarations: string;
-  order: number;
 }
 
 /** An `@font-face` rule: an embedded font for a family. */
@@ -238,8 +235,6 @@ function splitList(prelude: string): string[] {
   return out;
 }
 
-let orderCounter = 0;
-
 /** Parse the declarations of an `@font-face` rule. */
 function parseFontFace(body: string): FontFace | null {
   let family = '';
@@ -272,10 +267,9 @@ export function parseStyleSheet(css: string): StyleSheet {
     }
     const declarations = body.trim();
     if (!declarations) return;
-    const order = orderCounter++;
     for (const sel of splitList(prelude)) {
       const selector = parseSelector(sel);
-      if (selector) rules.push({ selector, declarations, order });
+      if (selector) rules.push({ selector, declarations });
     }
   });
   return { rules, fontFaces };
@@ -285,18 +279,18 @@ export function parseStyleSheet(css: string): StyleSheet {
 
 const parentElement = (el: Element): Element | null => {
   const p = el.parentNode as Node | null;
-  return p && p.nodeType === ELEMENT ? (p as Element) : null;
+  return p && p.nodeType === ELEMENT_NODE ? (p as Element) : null;
 };
 
 const prevElement = (el: Element): Element | null => {
   let n = el.previousSibling as Node | null;
-  while (n && n.nodeType !== ELEMENT) n = n.previousSibling as Node | null;
+  while (n && n.nodeType !== ELEMENT_NODE) n = n.previousSibling as Node | null;
   return n as Element | null;
 };
 
 const nextElement = (el: Element): Element | null => {
   let n = el.nextSibling as Node | null;
-  while (n && n.nodeType !== ELEMENT) n = n.nextSibling as Node | null;
+  while (n && n.nodeType !== ELEMENT_NODE) n = n.nextSibling as Node | null;
   return n as Element | null;
 };
 
@@ -382,6 +376,12 @@ export class StyleResolver {
   readonly memo = new Map<string, unknown>();
   /** `::first-letter` rules, matched separately (`firstLetterFor`). */
   private letters: StyleResolver | null = null;
+  /**
+   * Source order of each rule among these sheets, in the order given. (A sheet is parsed
+   * once and shared by every chapter that links it, so its own rule numbers say nothing
+   * about where it comes in this chapter.)
+   */
+  private rank = new Map<CssRule, number>();
 
   constructor(sheets: StyleSheet[]) {
     let size = 0;
@@ -393,7 +393,7 @@ export class StyleResolver {
     };
     for (const sheet of sheets) {
       for (const r of sheet.rules) {
-        size++;
+        this.rank.set(r, size++);
         if (r.selector.firstLetter) {
           letterRules.push(r);
           continue;
@@ -432,7 +432,7 @@ export class StyleResolver {
     const hits: CssRule[] = [];
     for (const r of candidates) if (matches(el, r.selector)) hits.push(r);
     if (!hits.length) return '';
-    hits.sort((a, b) => a.selector.specificity - b.selector.specificity || a.order - b.order);
+    hits.sort((a, b) => a.selector.specificity - b.selector.specificity || this.rank.get(a)! - this.rank.get(b)!);
     return hits.map((r) => r.declarations).join(';');
   }
 }
@@ -444,7 +444,7 @@ export function stylesheetRefs(doc: { getElementsByTagName(name: string): ArrayL
   if (!head) return out;
   const walk = (n: Node) => {
     for (let c = n.firstChild as Node | null; c; c = c.nextSibling as Node | null) {
-      if (c.nodeType !== ELEMENT) continue;
+      if (c.nodeType !== ELEMENT_NODE) continue;
       const el = c as Element;
       const name = localName(el).toLowerCase();
       if (name === 'link') {
@@ -469,11 +469,11 @@ const ROOT_TAGS = new Set(['html', 'body']);
 
 /**
  * Keep the parts of a book's CSS that describe the text, drop the parts the reader
- * (and the person reading) control: colours and backgrounds (themes, dark mode),
- * specific font families (the reader's font; generic `monospace` is kept for code, and
- * the book's embedded fonts when `embeddedFonts` lists them),
- * page-level margins/padding/line-height/absolute font size on `html`/`body`, and
- * `text-align: justify` (the theme's `textAlign` decides; other alignments are kept).
+ * (and the person reading) control: text colours (themes, dark mode), backgrounds and
+ * borders on `html`/`body` (the page is the theme's; boxes inside are kept), specific font
+ * families (the reader's font; generic `monospace` is kept for code, and the book's
+ * embedded fonts when `embeddedFonts` lists them), page-level margins/padding/line-height/
+ * absolute font size on `html`/`body`, and `text-align: justify` (the theme's `textAlign` decides; other alignments are kept).
  */
 export function readerDeclarations(declarations: string, tag: string, embeddedFonts?: ReadonlySet<string>): string {
   const root = ROOT_TAGS.has(tag);

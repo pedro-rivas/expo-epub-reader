@@ -1,28 +1,5 @@
 import { Asset } from 'expo-asset';
 import * as DocumentPicker from 'expo-document-picker';
-import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { hyphenateSync } from 'hyphen/en-us';
-
-import BenchmarkScreen, { DEFAULT_CONFIG, parseBenchUrl, type BenchConfig } from './bench/BenchmarkScreen';
-import ShotsScreen from './bench/ShotsScreen';
-import { VARIANTS } from './bench/variants';
-import { Canvas, Image as SkiaImage, Skia, type SkImage } from 'react-native-skia';
 import {
   Book,
   EpubReader,
@@ -44,6 +21,29 @@ import {
   type ReaderTheme,
   type SearchHit,
 } from 'expo-epub-reader';
+import { StatusBar } from 'expo-status-bar';
+import { hyphenateSync } from 'hyphen/en-us';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Canvas, Image as SkiaImage, Skia, type SkImage } from 'react-native-skia';
+
+import BenchmarkScreen, { DEFAULT_CONFIG, parseBenchUrl, type BenchConfig } from './bench/BenchmarkScreen';
+import ShotsScreen from './bench/ShotsScreen';
+import { VARIANTS } from './bench/variants';
 
 const BUNDLED = [
   { id: 'alice', module: require('./assets/books/alice-illustrated.epub') },
@@ -77,7 +77,7 @@ interface LibraryEntry {
 }
 
 export default function App() {
-  const [open, setOpen] = useState<{ source: EpubSource; title: string } | null>(null);
+  const [open, setOpen] = useState<EpubSource | null>(null);
   const [bench, setBench] = useState<BenchConfig | null>(null);
   const [shots, setShots] = useState<string | null>(null);
   // epubbench://run?variants=…&iterations=…&phases=… starts the benchmark (used by scripts/bench.mjs)
@@ -103,9 +103,9 @@ export default function App() {
       ) : bench ? (
         <BenchmarkScreen key={JSON.stringify(bench)} config={bench} onClose={() => setBench(null)} />
       ) : open ? (
-        <ReaderScreen source={open.source} onClose={() => setOpen(null)} />
+        <ReaderScreen source={open} onClose={() => setOpen(null)} />
       ) : (
-        <LibraryScreen onOpen={(source, title) => setOpen({ source, title })} onBenchmark={(mode) =>
+        <LibraryScreen onOpen={setOpen} onBenchmark={(mode) =>
             setBench(mode === 'full' ? DEFAULT_CONFIG : { ...DEFAULT_CONFIG, variants: Object.keys(VARIANTS), iterations: 2 })
           }
         />
@@ -120,7 +120,7 @@ function LibraryScreen({
   onOpen,
   onBenchmark,
 }: {
-  onOpen: (source: EpubSource, title: string) => void;
+  onOpen: (source: EpubSource) => void;
   onBenchmark: (mode: 'full' | 'ab') => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -157,7 +157,7 @@ function LibraryScreen({
 
   const pickFile = useCallback(async () => {
     const res = await DocumentPicker.getDocumentAsync({ type: ['application/epub+zip', '*/*'], copyToCacheDirectory: true });
-    if (!res.canceled && res.assets[0]) onOpen({ uri: res.assets[0].uri }, res.assets[0].name);
+    if (!res.canceled && res.assets[0]) onOpen({ uri: res.assets[0].uri });
   }, [onOpen]);
 
   return (
@@ -173,7 +173,7 @@ function LibraryScreen({
           keyExtractor={(b) => b.id}
           contentContainerStyle={{ padding: 16, gap: 12 }}
           renderItem={({ item }) => (
-            <Pressable testID={`book-${item.id}`} style={styles.card} onPress={() => onOpen({ uri: item.uri }, item.title)}>
+            <Pressable testID={`book-${item.id}`} style={styles.card} onPress={() => onOpen({ uri: item.uri })}>
               <Canvas style={styles.cover}>
                 {item.cover ? <SkiaImage image={item.cover} x={0} y={0} width={60} height={90} fit="cover" /> : null}
               </Canvas>
@@ -208,7 +208,7 @@ function LibraryScreen({
                   value={url}
                   onChangeText={setUrl}
                 />
-                <Pressable style={styles.button} onPress={() => url && onOpen({ url }, url)}>
+                <Pressable style={styles.button} onPress={() => url && onOpen({ url })}>
                   <Text style={styles.buttonText}>Open URL</Text>
                 </Pressable>
               </View>
@@ -267,7 +267,12 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   const padLeft = centred ? side : insets.left;
   const padRight = centred ? side : insets.right;
   // the menu belongs to what's on screen: a page turn or scroll closes it
-  useEffect(() => setPressed(null), [location?.cfi]);
+  const shownCfi = useRef<string | undefined>(undefined);
+  const onLocationChange = useCallback((loc: ReaderLocation) => {
+    if (loc.cfi !== shownCfi.current) setPressed(null);
+    shownCfi.current = loc.cfi;
+    setLocation(loc);
+  }, []);
   const highlights = useMemo(() => [...marks, ...search.highlights], [marks, search.highlights]);
   const [readAloud, setReadAloud] = useState<ReadAloudState>({ status: 'idle' });
   const [rateIndex, setRateIndex] = useState(1);
@@ -319,7 +324,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             onFootnote={setNote}
             hyphenate={book.metadata.language?.toLowerCase().startsWith('en') ? hyphenateSync : null}
             publisherFonts
-            onLocationChange={setLocation}
+            onLocationChange={onLocationChange}
             onReadAloudChange={setReadAloud}
             onPress={() => {
               setPressed(null);
@@ -675,7 +680,9 @@ function useBookSearch(reader: React.RefObject<EpubReaderRef | null>) {
 
   const run = useCallback(
     async (q: string) => {
+      // a cancelled run must not publish its partial hits (see the finally below)
       abort.current?.abort();
+      abort.current = null;
       setHits([]);
       setCurrent(null);
       setSearched(q.trim());
@@ -717,6 +724,7 @@ function useBookSearch(reader: React.RefObject<EpubReaderRef | null>) {
 
   const clear = useCallback(() => {
     abort.current?.abort();
+    abort.current = null;
     setQuery('');
     setSearched('');
     setHits([]);

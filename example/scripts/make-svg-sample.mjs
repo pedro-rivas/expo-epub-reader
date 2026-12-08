@@ -9,6 +9,7 @@
  *
  * Run from the repo root: node example/scripts/make-svg-sample.mjs
  */
+import { Buffer } from 'node:buffer';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';

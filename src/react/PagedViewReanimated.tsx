@@ -1,8 +1,8 @@
 /**
- * Paginated flow with UI-thread page turns (experiment `pager: 'reanimated'`): the drag,
- * the release decision and the turn animation run on the UI thread (Reanimated +
- * Gesture Handler), so they stay smooth while JavaScript is busy; JS only commits the new
- * position afterwards. Same page logic as PagedView (positions, partial layouts, prefetch).
+ * Paginated flow with UI-thread page turns (experiment `pager: 'reanimated'`, or
+ * `pageTurn: 'curl'`): the drag, the release decision and the turn animation run on the UI
+ * thread (Reanimated + Gesture Handler), so they stay smooth while JavaScript is busy; JS
+ * only commits the new position afterwards. Same page logic as PagedView (positions, partial layouts, prefetch).
  *
  * Pages slide, or curl (`pageTurn: 'curl'`): then the strip stays put and a canvas over it
  * draws the page curling (see pageCurl.ts), the corner following the finger.
@@ -10,7 +10,7 @@
  * Reanimated, react-native-worklets and react-native-gesture-handler are optional peer
  * dependencies: `pagerUiThreadAvailable()` tells whether they are installed.
  */
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Canvas, Image as SkiaImage, Path, Picture, Skia, type SkShader } from 'react-native-skia';
 
@@ -20,10 +20,8 @@ import { comparePositions, unionRanges, type ContentRange } from '../content/ran
 import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
 import { curlGone, curlRadius, pageCurlEffect, pageShader, recordCurl } from './pageCurl';
-import { boundsOf, type ViewHandle, type ViewProps } from './viewTypes';
+import { boundsOf, LONG_PRESS_MS, type ViewHandle, type ViewProps } from './viewTypes';
 
-/** Hold this long (ms) to select a word, as in PagedView. */
-const LONG_PRESS_MS = 420;
 /** A page curled over by a tap or next()/prev(), in ms. */
 const CURL_TURN_MS = 450;
 /** A dragged page curling the rest of the way (over or back), at most, in ms. */
@@ -83,7 +81,6 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   /** Position produced by an anchored jump: reported as anchored until the user moves. */
   const anchoredPos = useRef<Pos | null>(null);
   const readyFired = useRef(false);
-
 
   // layouts invalidated without a jump (e.g. before the first location): just redraw
   useEffect(() => {
@@ -182,7 +179,8 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   const canNext = Rea.useSharedValue(0);
   const pendingCommit = useRef(false);
   // Pages sit on an endless strip (see PagedView): the current page is strip index
-  // `slotBase` at x = slotBase·width, and the strip rests at translateX = -slotBase·width.
+  // `slotBase` at x = sign·slotBase·width, and the strip rests at
+  // translateX = -sign·slotBase·width.
   // Committing a turn moves only the off-screen slot, so nothing visible jumps.
   const slotBase = useRef(0);
   /** slotBase, readable on the UI thread. */
@@ -365,12 +363,12 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
         turn(1);
         return true;
       }
-      if (animating.current) return true; // a turn is under way: the next mark retries
+      if (animating.current || animatingSV.value) return true; // a turn (or swipe) is under way: the next mark retries
       anchoredPos.current = null; // following the voice moves the reading position
       setPos({ section, page });
       return true;
     },
-    [engine, neighbour, turn],
+    [engine, neighbour, turn, animatingSV],
   );
 
   useImperativeHandle(

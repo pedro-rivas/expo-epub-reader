@@ -2,8 +2,6 @@
  * Drives a real <EpubReader> through the interactive benchmark: first page, 40 turns
  * forward + 10 back, TOC jumps (cold/warm), CFI restore and font-size relayouts.
  */
-import React, { useEffect, useRef, useState } from 'react';
-import { Dimensions, Platform, View } from 'react-native';
 import {
   EpubReader,
   ReaderEngine,
@@ -16,10 +14,12 @@ import {
   type Metric,
   type ReaderLocation,
 } from 'expo-epub-reader';
+import React, { useEffect, useRef, useState } from 'react';
+import { Dimensions, Platform, View } from 'react-native';
 
+import { UiFrameProbe, type UiFrameProbeHandle } from './UiFrameProbe';
 import type { Metrics } from './compute';
 import { frameMonitor, hermes, median, quantile, sum, taskMonitor } from './stats';
-import { UiFrameProbe, type UiFrameProbeHandle } from './UiFrameProbe';
 import type { VariantFlags } from './variants';
 
 const ANIMATION_MS = 220;
@@ -97,7 +97,7 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll, lo
         recorded.push(between(t0, t1, ['picture', 'pageImage']).length);
         if (before && loc.sectionIndex !== before.sectionIndex) {
           crossings.push(t1 - t0 - ANIMATION_MS);
-          crossingMisses.push(between(t0 - 5000, t1, ['typeset']).some((x) => x.m.section === loc.sectionIndex && x.t >= t0) ? 1 : 0);
+          crossingMisses.push(between(t0, t1, ['typeset']).some((x) => x.m.section === loc.sectionIndex && x.t >= t0) ? 1 : 0);
         }
       }
       await sleep(Math.max(0, TURN_INTERVAL_MS - (perfNow() - t0)));
@@ -248,7 +248,7 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll, lo
     })();
     probe.current?.start();
     const timer = setInterval(() => spin(60), 100);
-    // eslint-disable-next-line no-console
+     
     console.log(`[perf] ${JSON.stringify({ tag: 'swipes', state: 'start' })}`);
     if (Platform.OS === 'android') {
       await sleep(12000); // the host script swipes during this window
@@ -259,7 +259,7 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll, lo
         await sleep(700);
       }
     }
-    // eslint-disable-next-line no-console
+     
     console.log(`[perf] ${JSON.stringify({ tag: 'swipes', state: 'stop' })}`);
     clearInterval(timer);
     const ui = probe.current?.stop() ?? { frames: 0, jankPct: NaN, maxMs: NaN };
@@ -328,7 +328,7 @@ export function ReaderHarness({ book, flags, height, onDone, onError, scroll, lo
         const end = lastLoc.current!;
         if (end.cfi !== start.cfi || end.sectionIndex !== start.sectionIndex) {
           drift++;
-          // eslint-disable-next-line no-console
+           
           console.log(`[perf] ${JSON.stringify({ tag: 'drift', from, start: start.cfi, end: end.cfi })}`);
         }
       }

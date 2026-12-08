@@ -42,9 +42,7 @@ const ABBREVIATIONS = new Set(
 );
 
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
-const UPPER = /\p{Lu}/u;
 const CLOSERS = /["'”’»)\]}]/;
-const OPENERS = /["'“‘«([{¿¡—–-]/;
 /** Ends a sentence wherever it appears (CJK full stops need no following space). */
 const HARD_END = /[。！？]/;
 const END = /[.!?…‼⁇⁈⁉]/;
@@ -186,7 +184,7 @@ function sentenceSpans(text: string): [number, number][] {
     // what follows the space: a lowercase word continues the sentence ("… he said? no")
     let k = j;
     while (k < text.length && /\s/.test(text[k])) k++;
-    if (k < text.length && !UPPER.test(text[k]) && !/\p{N}/u.test(text[k]) && !OPENERS.test(text[k]) && /\p{Ll}/u.test(text[k])) {
+    if (k < text.length && /\p{Ll}/u.test(text[k])) {
       i = j - 1;
       continue;
     }

@@ -219,6 +219,42 @@ async function longBook(): Promise<Book> {
     expect(after.pageCount).toBeGreaterThan((await pageCfis(make())).length - 1);
   });
 
+  it('parses the chapters again when footnote popups are turned on or off', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    files['OEBPS/Text/ch1.xhtml'] = strToU8(
+      chapterXhtml('One', '<p>Text<a epub:type="noteref" href="#n1">1</a>.</p><aside epub:type="footnote" id="n1"><p>The note body.</p></aside>'),
+    );
+    const opts: EngineOptions = { theme: lightTheme, width: 320, height: 480, fontProvider: provider, experiments: { layoutMode: 'sync' } };
+    const e = new ReaderEngine(await Book.open(zipSync(files)), opts);
+    e.store = memoryContentStore();
+    engines.push(e);
+    const hasNote = (l: Awaited<ReturnType<Engine['layout']>>) => l.content.blocks.some((b) => b.kind === 'text' && blockText(b).includes('The note body'));
+    expect(hasNote(await e.layout(0))).toBe(true);
+    expect(e.setOptions({ ...opts, footnotePopups: true })).toBe(true);
+    expect(hasNote(await e.layout(0))).toBe(false);
+    expect(e.setOptions(opts)).toBe(true);
+    expect(hasNote(await e.layout(0))).toBe(true);
+  });
+
+  it('stops forwarding the book\'s metrics once disposed', async () => {
+    const b = await longBook();
+    const first: Metric[] = [];
+    const second: Metric[] = [];
+    const opts: EngineOptions = { theme: lightTheme, width: 320, height: 480, fontProvider: provider, experiments: { layoutMode: 'sync' } };
+    const e1 = new ReaderEngine(b, { ...opts, onMetric: (m) => first.push(m) });
+    e1.dispose();
+    expect(b.onMetric).toBeUndefined();
+    const e2 = new ReaderEngine(b, { ...opts, onMetric: (m) => second.push(m) });
+    e2.store = memoryContentStore();
+    engines.push(e2);
+    await e2.layout(1);
+    expect(first).toEqual([]);
+    const reads = second.filter((m) => m.name === 'read' || m.name === 'parse');
+    expect(reads.length).toBeGreaterThan(0);
+    // once each, not once per engine ever made on the book
+    expect(new Set(reads.map((m) => `${m.name}:${m.section}`)).size).toBe(reads.length);
+  });
+
   it('searches every chapter and jumps to a hit', async () => {
     const e = make();
     const hits: SearchHit[] = [];
