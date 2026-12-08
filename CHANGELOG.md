@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.1 — 2026-12-08
+
+### Documentation
+
+- **README:** rewritten for the public release:
+  - screenshots, plus page-curl and read-aloud demos
+  - a feature list
+  - install steps checked in a fresh Expo project: one `npx expo install` and a development build, with no config plugin or `minSdkVersion` change
+  - a quick start
+- **npm:** images and links in the README are absolute, so they show on the npm page.
+- **`TODO.md`:** lists the planned work.
+
+No code changes.
+
 ## 0.11.0 — 2026-12-08
 
 ### Reading
