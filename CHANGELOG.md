@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 — 2026-12-08
 
 ### Rendering
 
@@ -10,6 +10,12 @@
 ### Example app
 
 - The CJK and Vertical Samples books have ruby on some words, horizontal and vertical.
+
+### Upgrading from 0.9.x
+
+- Nothing to change in your app. Japanese books with ruby look different: the readings are set over (or beside) the kanji instead of after them, and their chapters' lines are a little further apart.
+- The content types gain an optional field (`TextBlock.ruby`) for apps that read blocks directly; a reading is no longer part of the block's text.
+- Chapters cached by 0.9.x are parsed again once, on first open.
 
 ## 0.9.0 — 2026-12-08
 
