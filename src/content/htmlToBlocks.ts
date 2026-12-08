@@ -195,6 +195,11 @@ export interface ChapterContent {
   blocks: Block[];
   /** Boxes (borders and backgrounds) around blocks; see `Block.boxes`. */
   boxes?: Box[];
+  /**
+   * The chapter is written vertically (CSS `writing-mode: vertical-rl` on `html` or `body`):
+   * columns run top to bottom, right to left.
+   */
+  vertical?: boolean;
   /** id → block index (first block containing the anchor). */
   anchors: Map<string, { block: number; index: number }>;
 }
@@ -996,6 +1001,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     }
   };
 
+  let vertical = false;
   const body = bodyOf(doc);
   if (body) {
     const rootCtx: Ctx = { run: DEFAULT_RUN_STYLE, block: baseBlock, tag: 'p' };
@@ -1005,6 +1011,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       if (!el) continue;
       const css = styleOf(el, localName(el), rootCtx.run.fontScale);
       if (!css) continue;
+      if (css.writingMode) vertical = css.writingMode === 'vertical-rl';
       rootCtx.run = mergeRun(rootCtx.run, css.run);
       if (css.block.align) rootCtx.block = { ...rootCtx.block, align: css.block.align };
     }
@@ -1038,7 +1045,10 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     }
   }
 
-  return boxes.length ? { href, blocks, anchors, boxes } : { href, blocks, anchors };
+  const content: ChapterContent = { href, blocks, anchors };
+  if (boxes.length) content.boxes = boxes;
+  if (vertical) content.vertical = true;
+  return content;
 }
 
 /** A box being filled (margins and insets in em). */

@@ -172,6 +172,8 @@ export interface InlineCss {
   padding?: Partial<Record<BoxSideName, number>>;
   /** `margin*` in em, by side, as declared (`auto` is 0). */
   margins?: Partial<Record<BoxSideName, number>>;
+  /** `writing-mode` (also `-epub-` and `-webkit-` prefixed): vertical right-to-left, or horizontal. */
+  writingMode?: 'vertical-rl' | 'horizontal-tb';
   display?: string;
   /** `margin-left` and `margin-right` are both `auto` (a centred box, e.g. a table). */
   centered?: boolean;
@@ -331,6 +333,13 @@ export function parseInlineStyle(style: string, parentScale = 1, basePx = 16): I
       }
       case 'display':
         out.display = lower;
+        break;
+      case 'writing-mode':
+      case '-epub-writing-mode':
+      case '-webkit-writing-mode':
+        // (vertical-lr, for Mongolian, isn't supported: it stays horizontal)
+        if (lower === 'vertical-rl' || lower === 'tb-rl' || lower === 'tb') out.writingMode = 'vertical-rl';
+        else if (lower === 'horizontal-tb' || lower === 'lr-tb' || lower === 'lr' || lower === 'vertical-lr') out.writingMode = 'horizontal-tb';
         break;
       default:
         if (prop.startsWith('border')) parseBorder(out, prop, value, parentScale, basePx);
