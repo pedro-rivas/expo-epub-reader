@@ -6,28 +6,28 @@ pages on iOS and Android.
 
 [![npm](https://img.shields.io/npm/v/expo-epub-reader.svg)](https://www.npmjs.com/package/expo-epub-reader)
 [![CI](https://github.com/pedro-rivas/expo-epub-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/pedro-rivas/expo-epub-reader/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/pedro-rivas/expo-epub-reader/blob/main/LICENSE)
 
 <p align="center">
-  <img src="docs/media/page-curl.gif" width="260" alt="Turning a page of Alice's Adventures in Wonderland with the page curl" />
+  <img src="https://raw.githubusercontent.com/pedro-rivas/expo-epub-reader/main/docs/media/page-curl.gif" width="260" alt="Turning a page of Alice's Adventures in Wonderland with the page curl" />
   &nbsp;
-  <img src="docs/media/light.png" width="260" alt="The first page of chapter one, with a drop cap and a boxed subtitle" />
+  <img src="https://raw.githubusercontent.com/pedro-rivas/expo-epub-reader/main/docs/media/light.png" width="260" alt="The first page of chapter one, with a drop cap and a boxed subtitle" />
   &nbsp;
-  <img src="docs/media/vertical.png" width="260" alt="Japanese text set vertically, with furigana beside the kanji" />
+  <img src="https://raw.githubusercontent.com/pedro-rivas/expo-epub-reader/main/docs/media/vertical.png" width="260" alt="Japanese text set vertically, with furigana beside the kanji" />
 </p>
 
 <p align="center">
-  <img src="docs/media/read-aloud.gif" width="200" alt="Read aloud: the sentence and the word being spoken are highlighted" />
+  <img src="https://raw.githubusercontent.com/pedro-rivas/expo-epub-reader/main/docs/media/read-aloud.gif" width="200" alt="Read aloud: the sentence and the word being spoken are highlighted" />
   &nbsp;
-  <img src="docs/media/dark.png" width="200" alt="Dark theme" />
+  <img src="https://raw.githubusercontent.com/pedro-rivas/expo-epub-reader/main/docs/media/dark.png" width="200" alt="Dark theme" />
   &nbsp;
-  <img src="docs/media/settings-sepia.png" width="200" alt="Sepia theme with the example app's reading settings" />
+  <img src="https://raw.githubusercontent.com/pedro-rivas/expo-epub-reader/main/docs/media/settings-sepia.png" width="200" alt="Sepia theme with the example app's reading settings" />
   &nbsp;
-  <img src="docs/media/search-results.png" width="200" alt="Search results across the whole book" />
+  <img src="https://raw.githubusercontent.com/pedro-rivas/expo-epub-reader/main/docs/media/search-results.png" width="200" alt="Search results across the whole book" />
 </p>
 
 <p align="center">
-  <img src="docs/media/ipad-spread.png" width="700" alt="Two-page spread on an iPad in landscape" />
+  <img src="https://raw.githubusercontent.com/pedro-rivas/expo-epub-reader/main/docs/media/ipad-spread.png" width="700" alt="Two-page spread on an iPad in landscape" />
 </p>
 
 <sub>Screenshots from the example app on iOS, reading public-domain books from Project Gutenberg.</sub>
@@ -106,7 +106,7 @@ reader.current?.next();
 reader.current?.display(book.navigation.toc[3].href);
 ```
 
-The [example app](example/) is a complete reader built on the library: a library screen, a table of contents, search, highlights, footnote popups, read aloud and a reading settings sheet.
+The [example app](https://github.com/pedro-rivas/expo-epub-reader/tree/main/example) is a complete reader built on the library: a library screen, a table of contents, search, highlights, footnote popups, read aloud and a reading settings sheet.
 
 ## How it works
 
@@ -325,7 +325,7 @@ reader.current?.clearSelection();
 
 The reader can read the book aloud with the system voice, sentence by sentence, from the current page, a selection or any CFI, and on through the following chapters. The sentence being read is highlighted, the word being spoken more strongly, and the page turns (or scrolls) to follow the voice.
 
-It needs `expo-speech` (`npx expo install expo-speech`) and a new development build. [Watch a short demo](docs/media/read-aloud.mp4) (silent: the simulator recording has no sound).
+It needs `expo-speech` (`npx expo install expo-speech`) and a new development build. [Watch a short demo](https://github.com/pedro-rivas/expo-epub-reader/blob/main/docs/media/read-aloud.mp4) (silent: the simulator recording has no sound).
 
 ```tsx
 const [speech, setSpeech] = useState<ReadAloudState>({ status: 'idle' }); // { status, sentence?: { cfi, text, sectionIndex } }
@@ -344,7 +344,7 @@ reader.current?.readAloud.stop();
 - **Colours:** `readAloudColors={{ sentence, word }}` changes the highlights; `null` hides one.
 - **Sentences:** headings and paragraphs are read separately, and note markers (the "1" of a footnote link) are skipped. Abbreviations like "Mr." and "e.g." don't end a sentence.
 - **Other voices:** `speechSynthesizer` takes any object with `expo-speech`'s `speak` / `stop` shape, for example a cloud voice.
-- **Not covered yet:** reading on with the screen locked or the app in the background, and media controls on the lock screen (see [TODO.md](TODO.md)).
+- **Not covered yet:** reading on with the screen locked or the app in the background, and media controls on the lock screen (see [TODO.md](https://github.com/pedro-rivas/expo-epub-reader/blob/main/TODO.md)).
 
 ### Parsing only (Node, servers, no Skia)
 
@@ -397,7 +397,7 @@ if (isEpubError(error, 'DRM_PROTECTED')) showMessage('This book is protected by 
 ## Performance
 
 - **Metrics:** `<EpubReader onMetric={…}>` and `ReaderEngine` report timing for each stage: open, read, parse, blocks, typeset, paginate, picture, commit, firstPage and resolve.
-- **Benchmarks:** the example app includes an automated A/B benchmark (`example/bench/`, `example/scripts/bench.mjs`). Results and methodology are in [`example/bench-results/README.md`](example/bench-results/README.md).
+- **Benchmarks:** the example app includes an automated A/B benchmark (`example/bench/`, `example/scripts/bench.mjs`). Results and methodology are in [`example/bench-results/README.md`](https://github.com/pedro-rivas/expo-epub-reader/blob/main/example/bench-results/README.md).
 - **Current defaults** (iOS Release, compared with the first version):
   - whole-book layout about 25% faster
   - typesetting about 44% faster
@@ -419,7 +419,7 @@ if (isEpubError(error, 'DRM_PROTECTED')) showMessage('This book is protected by 
   - It needs react-native-worklets *bundle mode* in the app: see `example/babel.config.js` and `example/metro.config.js`.
   - It frees the JS thread, but delays the first page slightly.
 
-Measurements and methodology: [`example/bench-results/README.md`](example/bench-results/README.md).
+Measurements and methodology: [`example/bench-results/README.md`](https://github.com/pedro-rivas/expo-epub-reader/blob/main/example/bench-results/README.md).
 
 ## Known limitations
 
@@ -451,10 +451,10 @@ cd example && npm install && npx expo run:ios   # or run:android
 ```
 
 - **Example books:** the example app bundles three public-domain books from Project Gutenberg (EPUB3 with illustrations, EPUB3, EPUB2 with an NCX) in `example/assets/books/`, plus generated sample books for footnotes, SVG, tables, floats, CJK, boxes, web fonts and vertical writing (`example/scripts/make-*-sample.mjs`).
-- **Changes:** see [CHANGELOG.md](CHANGELOG.md). Planned work is in [TODO.md](TODO.md).
-- **Releases:** published from version tags by GitHub Actions; see [RELEASING.md](RELEASING.md).
+- **Changes:** see [CHANGELOG.md](https://github.com/pedro-rivas/expo-epub-reader/blob/main/CHANGELOG.md). Planned work is in [TODO.md](https://github.com/pedro-rivas/expo-epub-reader/blob/main/TODO.md).
+- **Releases:** published from version tags by GitHub Actions; see [RELEASING.md](https://github.com/pedro-rivas/expo-epub-reader/blob/main/RELEASING.md).
 - **Contributing:** issues and pull requests are welcome. Please run `npm test`, `npm run typecheck` and `npm run lint` before opening a pull request.
 
 ## License
 
-MIT. The EPUB parser in `src/core/` is a port of [epub.js](https://github.com/futurepress/epub.js) (BSD); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT. The EPUB parser in `src/core/` is a port of [epub.js](https://github.com/futurepress/epub.js) (BSD); see [THIRD_PARTY_NOTICES.md](https://github.com/pedro-rivas/expo-epub-reader/blob/main/THIRD_PARTY_NOTICES.md).
