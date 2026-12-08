@@ -7,6 +7,7 @@
  *   2. Japanese (the opening of Natsume Sōseki's "I Am a Cat", 1905, public domain), with
  *      Latin words and numbers (sideways), brackets, commas, stops, the long vowel mark and
  *      an ellipsis (vertical forms), a rule and a picture (upright)
+ *      Ruby (furigana) on some words, beside the kanji.
  *   3. Chinese (the opening of "Romance of the Three Kingdoms", public domain)
  *
  * Run from the repo root: node example/scripts/make-vertical-sample.mjs
@@ -37,6 +38,10 @@ const ja = [
   'しかもあとで聞くとそれは書生という人間中で一番獰悪な種族であったそうだ。この書生というのは時々我々を捕えて煮て食うという話である。しかしその当時は何という考もなかったから別段恐しいとも思わなかった。ただ彼の掌に載せられてスーと持ち上げられた時何だかフワフワした感じがあったばかりである。',
 ];
 
+// ruby (furigana) on some words: the reading set small above (beside, vertically) the kanji
+const READINGS = { 吾輩: 'わがはい', 猫: 'ねこ', 名前: 'なまえ', 見当: 'けんとう', 書生: 'しょせい', 獰悪: 'どうあく', 薬缶: 'やかん' };
+const rubify = (text) => text.replace(new RegExp(Object.keys(READINGS).join('|'), 'g'), (w) => `<ruby>${w}<rp>（</rp><rt>${READINGS[w]}</rt><rp>）</rp></ruby>`);
+
 const zh = [
   '话说天下大势，分久必合，合久必分。周末七国分争，并入于秦。及秦灭之后，楚、汉分争，又并入于汉。汉朝自高祖斩白蛇而起义，一统天下，后来光武中兴，传至献帝，遂分为三国。',
   '推其致乱之由，殆始于桓、灵二帝。桓帝禁锢善类，崇信宦官。及桓帝崩，灵帝即位，大将军窦武、太傅陈蕃共相辅佐。时有宦官曹节等弄权，窦武、陈蕃谋诛之，机事不密，反为所害，中涓自此愈横。',
@@ -65,10 +70,10 @@ const ch1 = xhtml(
   '吾輩は猫である',
   'ja',
   `<h1>吾輩は猫である</h1>
-${ja.slice(0, 4).map((p) => `<p>${p}</p>`).join('\n')}
+${ja.slice(0, 4).map((p) => `<p>${rubify(p)}</p>`).join('\n')}
 <hr/>
 <div>${cat}</div>
-<p>${ja[4]}</p>`,
+<p>${rubify(ja[4])}</p>`,
 );
 const ch2 = xhtml('三国演义', 'zh', `<h1>三国演义</h1>\n${zh.map((p) => `<p>${p}</p>`).join('\n')}`);
 

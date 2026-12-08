@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Rendering
+
+- **Ruby (furigana):** readings in `<ruby>` (with `<rb>`, `<rt>` and `<rp>`) are set small over their base, or beside it in vertical text, instead of inline after it. A base is never broken across lines, a long reading is squeezed to its base and half a character on each side, and chapters with ruby get half a line of extra spacing for the readings. Search, selection and read aloud see the base text only.
+- Parsed chapters are cached in a new format, so chapters cached by earlier versions are parsed again once.
+
+### Example app
+
+- The CJK and Vertical Samples books have ruby on some words, horizontal and vertical.
+
 ## 0.9.0 — 2026-12-08
 
 ### Reading
