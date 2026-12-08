@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — 2026-12-08
 
 ### Reading
 
@@ -17,6 +17,13 @@
 
 - A "Web Font Samples" book (`example/scripts/make-webfonts-sample.mjs`) with WOFF2-only fonts: Playfair Display and Caveat (SIL Open Font License).
 - A "Vertical Samples" book (`example/scripts/make-vertical-sample.mjs`): Japanese and Chinese written vertically, with Latin words, numbers, a picture and a horizontal title page.
+
+### Upgrading from 0.8.x
+
+- Nothing to change in your app. With `publisherFonts`, books that embed WOFF2 fonts now show them. Japanese and Chinese books written vertically are laid out in columns and turn pages right to left in paged reading, as do books whose spine is right to left; scrolled reading lays them out horizontally.
+- New dependency: `brotli` (installed with the package).
+- The engine gains a `verticalWriting` option (on by default; `EpubReader` sets it from `flow`), `ReaderEngine.pageDirection`, and `ChapterContent.vertical`, for apps that use them directly.
+- Chapters cached by 0.8.x are parsed again once, on first open.
 
 ## 0.8.0 — 2026-12-07
 
