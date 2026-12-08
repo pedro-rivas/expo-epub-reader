@@ -1,23 +1,46 @@
 # expo-epub-reader
 
-EPUB parsing and a paginated reader for Expo / React Native, rendered with
-[React Native Skia](https://wcandillon.github.io/react-native-skia/).
+A native EPUB reader for Expo and React Native. Books are typeset and drawn with
+[React Native Skia](https://wcandillon.github.io/react-native-skia/): no WebView, the same
+pages on iOS and Android.
 
-- **`core/`** – a TypeScript port of [epub.js](https://github.com/futurepress/epub.js)'s
-  parsing layer (container → OPF → spine / manifest / metadata, EPUB3 nav + EPUB2 NCX
-  table of contents, page-list, EPUB CFI) with no DOM or browser dependencies
-  (`@xmldom/xmldom` + `htmlparser2` for markup, `fflate` for unzip).
-- **`content/`** – converts chapter XHTML into styled text/image blocks (headings,
-  paragraphs, bold/italic, links, lists, blockquotes, tables, images, floated pictures,
-  drop caps) and applies the
-  book's stylesheets and inline CSS through a small CSS engine (`content/css.ts`).
-- **`layout/`** – typesets blocks with Skia's Paragraph API and paginates them
-  (line-level page splits, widows/orphans, keep-headings-with-next, full-page images).
-- **`react/`** – `<EpubReader>` with two reading modes: paginated (swipe / tap to
-  turn pages) and continuous vertical scrolling across chapters (`flow="scrolled"`).
-  Switching modes keeps the exact reading position. On tablets (and an unfolded
-  iPhone Duo) the paginated mode can show two pages side by side (`spread`). Plus
-  internal links, themes, CFI locations, and `useEpub()`.
+[![npm](https://img.shields.io/npm/v/expo-epub-reader.svg)](https://www.npmjs.com/package/expo-epub-reader)
+[![CI](https://github.com/pedro-rivas/expo-epub-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/pedro-rivas/expo-epub-reader/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+<p align="center">
+  <img src="docs/media/page-curl.gif" width="260" alt="Turning a page of Alice's Adventures in Wonderland with the page curl" />
+  &nbsp;
+  <img src="docs/media/light.png" width="260" alt="The first page of chapter one, with a drop cap and a boxed subtitle" />
+  &nbsp;
+  <img src="docs/media/vertical.png" width="260" alt="Japanese text set vertically, with furigana beside the kanji" />
+</p>
+
+<p align="center">
+  <img src="docs/media/dark.png" width="200" alt="Dark theme" />
+  &nbsp;
+  <img src="docs/media/settings-sepia.png" width="200" alt="Sepia theme with the example app's reading settings" />
+  &nbsp;
+  <img src="docs/media/search-results.png" width="200" alt="Search results across the whole book" />
+</p>
+
+<p align="center">
+  <img src="docs/media/ipad-spread.png" width="700" alt="Two-page spread on an iPad in landscape" />
+</p>
+
+<sub>Screenshots from the example app on iOS, reading public-domain books from Project Gutenberg.</sub>
+
+## Features
+
+- **Reading:** paginated (swipe or tap) or continuous scrolling, switchable at any time without losing your place; two-page spreads on tablets and foldables; page curl or slide.
+- **Typography:** the book's own CSS (a practical subset), embedded fonts (TrueType, OpenType, WOFF, WOFF2, obfuscated fonts), hyphenation, drop caps, floated pictures, boxes with borders and backgrounds, tables, SVG.
+- **Languages:** CJK line breaking and justification, vertical Japanese and Chinese with right-to-left page turns, ruby (furigana).
+- **Navigation:** table of contents, internal links, footnote popups, EPUB CFI locations, reading progress by text with "minutes left".
+- **Interaction:** search across the book, highlights, text selection, read aloud with the system voice.
+- **Accessibility:** VoiceOver and TalkBack read the page; reduce motion and system text size are respected.
+- **Themes:** light, sepia and dark built in, or your own colours, fonts, size, line height and margins.
+- **Performance:** time-sliced layout, a disk cache of parsed chapters, optional UI-thread page turns.
+- **Parsing only:** `expo-epub-reader/core` parses EPUBs in Node or on a server, with no React Native.
 
 ## Install
 
@@ -25,19 +48,31 @@ EPUB parsing and a paginated reader for Expo / React Native, rendered with
 npx expo install expo-epub-reader react-native-skia expo-file-system expo-build-properties
 ```
 
-`react-native-skia` v3 needs a development build (not Expo Go) and Android `minSdkVersion` 26:
+`react-native-skia` v3 needs a [development build](https://docs.expo.dev/develop/development-builds/introduction/) (not Expo Go) and Android `minSdkVersion` 26:
 
 ```json
 { "expo": { "plugins": [["expo-build-properties", { "android": { "minSdkVersion": 26 } }]] } }
 ```
 
-## Usage
+**Requirements:** React Native 0.79 or later, React 19, `react-native-skia` 3.
+
+**Optional packages** turn on extra features:
+
+| Package | Enables |
+| --- | --- |
+| `expo-file-system` | opening books by `uri`/`url`, and the chapter cache |
+| `react-native-reanimated`, `react-native-worklets`, `react-native-gesture-handler` | the page curl and UI-thread page turns |
+| `expo-speech` | read aloud |
+
+## Quick start
 
 ```tsx
+import { useMemo, useRef } from 'react';
+import { ActivityIndicator, Linking, Text } from 'react-native';
 import { EpubReader, useEpub, sepiaTheme, type EpubReaderRef } from 'expo-epub-reader';
 
-export function Reader({ uri }: { uri: string }) {
-  const source = useMemo(() => ({ uri }), [uri]);   // or { url } / { bytes }
+export function Reader({ uri, savedCfi }: { uri: string; savedCfi?: string }) {
+  const source = useMemo(() => ({ uri }), [uri]); // or { url } / { bytes }
   const { book, loading, error } = useEpub(source);
   const reader = useRef<EpubReaderRef>(null);
 
@@ -46,15 +81,14 @@ export function Reader({ uri }: { uri: string }) {
     <EpubReader
       ref={reader}
       book={book}
-      flow={scrolled ? 'scrolled' : 'paginated'}       // switch any time; position is kept
+      flow="paginated"                                 // or 'scrolled'; switch any time, the position is kept
       spread="auto"                                    // two pages side by side on tablets in landscape
       pageTurn="curl"                                  // pages curl like paper ('slide' by default)
       theme={{ ...sepiaTheme, fontSize: 20 }}
-      publisherStyles                                 // book CSS on (default); false = reader styles only
       initialLocation={savedCfi}                       // CFI, href#fragment or spine index
-      onLocationChange={(loc) => save(loc.cfi)}       // { cfi, page, totalPagesInSection, progress, minutesLeftInChapter, … }
+      onLocationChange={(loc) => saveLocation(loc.cfi)} // your storage; { cfi, page, totalPagesInSection, progress, minutesLeftInChapter, … }
       onLinkPress={(href) => Linking.openURL(href)}   // external links only
-      onPress={toggleToolbar}                         // tap in the middle of the page
+      onPress={toggleToolbar}                         // tap in the middle of the page: show your UI
     />
   );
 }
@@ -63,6 +97,17 @@ export function Reader({ uri }: { uri: string }) {
 reader.current?.next();
 reader.current?.display(book.navigation.toc[3].href);
 ```
+
+The [example app](example/) is a complete reader built on the library: a library screen, a table of contents, search, highlights, footnote popups, read aloud and a reading settings sheet.
+
+## How it works
+
+- **`core/`:** a TypeScript port of [epub.js](https://github.com/futurepress/epub.js)'s parsing layer: container, OPF, spine, manifest, metadata, the EPUB3 nav and EPUB2 NCX table of contents, page-list and EPUB CFI. It has no DOM or browser dependencies (`@xmldom/xmldom` and `htmlparser2` for markup, `fflate` for unzipping).
+- **`content/`:** turns chapter XHTML into styled blocks (headings, paragraphs, lists, tables, pictures, floats, drop caps) and applies the book's stylesheets through a small CSS engine.
+- **`layout/`:** typesets the blocks with Skia's Paragraph API and paginates them: line-level page breaks, widows and orphans, headings kept with what follows, full-page pictures.
+- **`react/`:** `<EpubReader>`, its paged and scrolled views, and `useEpub()`.
+
+## Guides
 
 ### Bundling a book with your app
 
@@ -291,7 +336,7 @@ reader.current?.readAloud.stop();
 - **Colours:** `readAloudColors={{ sentence, word }}` changes the highlights; `null` hides one.
 - **Sentences:** headings and paragraphs are read separately, and note markers (the "1" of a footnote link) are skipped. Abbreviations like "Mr." and "e.g." don't end a sentence.
 - **Other voices:** `speechSynthesizer` takes any object with `expo-speech`'s `speak` / `stop` shape, for example a cloud voice.
-- **Not covered yet:** reading on with the screen locked or the app in the background (on iOS that needs the audio background mode), and media controls on the lock screen.
+- **Not covered yet:** reading on with the screen locked or the app in the background, and media controls on the lock screen (see [TODO.md](TODO.md)).
 
 ### Parsing only (Node, servers, no Skia)
 
@@ -341,21 +386,6 @@ if (isEpubError(error, 'DRM_PROTECTED')) showMessage('This book is protected by 
 | `new EpubCFI(str)`, `compare` | `new EpubCFI(str)`, `EpubCFI.compare`, `cfi.resolve(doc)` |
 | `book.renderTo(el).display()` | `<EpubReader book={book} />` |
 
-## Development
-
-```sh
-npm install
-npm test          # unit + real-book integration tests
-npm run typecheck
-cd example && npm install && npx expo run:ios   # or run:android
-```
-
-The example app bundles three public-domain books from Project Gutenberg (EPUB3 with
-illustrations, EPUB3, EPUB2/NCX) in `example/assets/books/`.
-
-
-Releases are published from version tags by GitHub Actions: see [RELEASING.md](RELEASING.md).
-
 ## Performance
 
 - **Metrics:** `<EpubReader onMetric={…}>` and `ReaderEngine` report timing for each stage: open, read, parse, blocks, typeset, paginate, picture, commit, firstPage and resolve.
@@ -383,7 +413,7 @@ Releases are published from version tags by GitHub Actions: see [RELEASING.md](R
 
 Measurements and methodology: [`example/bench-results/README.md`](example/bench-results/README.md).
 
-## Known limitations (v1)
+## Known limitations
 
 - Book stylesheets are applied with a subset of CSS:
   - **Selectors:** type, class, id, attribute, descendant/child/sibling combinators, `:first-child`, `:last-child`, `:link` and `::first-letter` (for drop caps). Rules using anything else (other pseudo-elements, `:hover`, `:not()`, `:nth-child()`) are skipped.
@@ -399,7 +429,23 @@ Measurements and methodology: [`example/bench-results/README.md`](example/bench-
 - Chinese, Japanese and Korean text follows the CJK line-breaking rules (closing marks and small kana don't start a line, opening brackets don't end one, `word-break: keep-all` keeps Korean words whole). Justified Chinese and Japanese lines are stretched evenly between all their characters, the same on iOS and Android; Korean lines are stretched at their spaces.
 - Ruby (furigana, `<ruby>`/`<rt>`, with `<rb>` and `<rp>`) is set small over its base, centred, or beside it in vertical text; a base is never broken across lines, and a reading wider than its base and half a character on each side is squeezed. Chapters with ruby get half a line of extra spacing for it. The readings are not part of the text (search, selection and read aloud see the base); `<rtc>` is treated like `<rt>`, and ruby inside table cells shows its base only.
 - Vertical writing (`writing-mode: vertical-rl` on `html` or `body`, also `-epub-` and `-webkit-` prefixed) is laid out in columns, top to bottom and right to left, in paged reading: kana, kanji, Hangul and full-width forms stand upright with the font's vertical forms of brackets and punctuation, Latin words and numbers run sideways, and pictures stay upright. Pages of a vertical book (or of a book whose spine says `page-progression-direction="rtl"`) turn right to left: swipe right (or tap the left edge) for the next page, and a two-page spread starts on the right. Scrolled reading lays vertical chapters out horizontally. Not supported: upright digits (`text-combine-upright`), vertical text inside horizontal chapters (only whole chapters), floats and drop caps in vertical chapters, and `vertical-lr` (Mongolian). Box borders keep their sides turned with the text (a `border-top` is drawn on the right).
-- Fixed-layout (pre-paginated) EPUBs, MathML, audio/video and RTL page progression are not rendered specially.
+- Fixed-layout (pre-paginated) EPUBs, MathML, audio and video, and right-to-left scripts (Arabic, Hebrew) are not rendered specially. Right-to-left page turns are supported for vertical books and books whose spine says `page-progression-direction="rtl"`.
+- DRM-protected books can't be opened (they fail with `DRM_PROTECTED`).
+
+## Development
+
+```sh
+npm install
+npm test          # unit and real-book integration tests
+npm run typecheck
+npm run lint
+cd example && npm install && npx expo run:ios   # or run:android
+```
+
+- **Example books:** the example app bundles three public-domain books from Project Gutenberg (EPUB3 with illustrations, EPUB3, EPUB2 with an NCX) in `example/assets/books/`, plus generated sample books for footnotes, SVG, tables, floats, CJK, boxes, web fonts and vertical writing (`example/scripts/make-*-sample.mjs`).
+- **Changes:** see [CHANGELOG.md](CHANGELOG.md). Planned work is in [TODO.md](TODO.md).
+- **Releases:** published from version tags by GitHub Actions; see [RELEASING.md](RELEASING.md).
+- **Contributing:** issues and pull requests are welcome. Please run `npm test`, `npm run typecheck` and `npm run lint` before opening a pull request.
 
 ## License
 
