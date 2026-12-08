@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 — 2026-12-08
 
 ### Reading
 
@@ -11,6 +11,12 @@
 ### Example app
 
 - A reading settings sheet (the **Aa** button) gathers the settings that were header buttons: theme, text size, pages or scroll, page turn (slide or curl) and, where there's room, one or two pages.
+
+### Upgrading from 0.10.x
+
+- Nothing to change in your app: pages still slide by default. To curl them, pass `pageTurn="curl"` and install the optional `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` (without them pages keep sliding).
+- Apps using `experimental.pager: 'reanimated'` will find that drags follow the finger at once.
+- The cached-chapter format is unchanged: nothing is parsed again.
 
 ## 0.10.0 — 2026-12-08
 
