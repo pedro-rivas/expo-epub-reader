@@ -1,8 +1,9 @@
 /**
  * <EpubReader>: owns the ReaderEngine, the reading-position anchor (a CFI) and
  * navigation, and renders either the paginated or the continuous scrolled view.
- * Switching `flow` keeps the reading position: the anchor CFI is resolved in the new
- * view, and positions produced by restores never move the anchor (no drift).
+ * Switching `flow` or `pageTurn` keeps the reading position: whenever the view to render
+ * changes (see readerView.ts), the anchor CFI is resolved in the new view, and positions
+ * produced by restores never move the anchor (no drift).
  */
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
@@ -24,6 +25,7 @@ import {
   type TextSelection,
 } from './engine';
 import { ReadAloud, loadSpeech, type ReadAloudMark, type ReadAloudOptions, type ReadAloudState, type SpeechSynthesizer } from './readAloud';
+import { readerView, type ReaderViewKind } from './readerView';
 import { spreadColumns, type ReaderFlow, type ReaderSpread } from './spread';
 import type { HighlightPressHandler, Jump, PageTurn, ViewHandle, ViewProps, ViewRect } from './viewTypes';
 import type { Book } from '../core/book';
@@ -237,7 +239,6 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const [jump, setJump] = useState<Jump | null>(null);
   const [highlightsVersion, setHighlightsVersion] = useState(0);
   const [selection, setSelection] = useState<TextSelection | null>(null);
-  const [activeFlow, setActiveFlow] = useState<ReaderFlow>(flow);
   const jumpId = useRef(0);
   const viewRef = useRef<ViewHandle>(null);
   const readAloudRef = useRef<{ engine: ReaderEngine; controller: ReadAloud } | null>(null);
@@ -248,6 +249,9 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const experimentsKey = JSON.stringify(props.experimental ?? {});
    
   const experiments = useMemo(() => resolveExperiments(props.experimental), [experimentsKey]);
+  /** The view the props ask for, and the one showing (they differ while a switch restores the position). */
+  const wantedView = readerView(flow, props.pageTurn ?? 'slide', experiments.pager === 'reanimated', pagerUiThreadAvailable());
+  const [activeView, setActiveView] = useState<ReaderViewKind>(wantedView);
   const mountedAt = useRef(now());
 
   // ---- engine ------------------------------------------------------------------
@@ -401,26 +405,28 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       });
   }, [engine, book, initialLocation, go, reportError]);
 
-  // ---- flow switch: resolve the anchor in the new view ------------------------------
+  // ---- view switch (flow, or slide <-> curl): resolve the anchor in the new view --------
+  // The new view mounts with the last jump, which page turns never update: without a fresh
+  // jump it would open wherever the reader last jumped to (often the start of the book).
   useEffect(() => {
-    if (flow === activeFlow) return;
+    if (wantedView === activeView) return;
     const cfi = lastCfi.current;
     const token = ++restoreToken.current;
     lastReported.current = undefined; // page numbers differ per flow: always re-emit the location
     select(null);
     if (!engine || !cfi) {
-      setActiveFlow(flow);
+      setActiveView(wantedView);
       return;
     }
     engine
       .resolve(cfi)
       .then((t) => {
         if (token !== restoreToken.current) return;
-        setActiveFlow(flow);
+        setActiveView(wantedView);
         if (t) go(t, true);
       })
       .catch(reportError);
-  }, [flow, activeFlow, engine, go, reportError, select]);
+  }, [wantedView, activeView, engine, go, reportError, select]);
 
   // ---- callbacks shared by both views -----------------------------------------------
   const report = useCallback((loc: ReaderLocation, anchored: boolean) => {
@@ -605,7 +611,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   }, []);
 
   // the curl needs the UI-thread pager (and its optional dependencies)
-  const curl = props.pageTurn === 'curl' && pagerUiThreadAvailable();
+  const curl = props.pageTurn === 'curl' && activeView === 'pagedUI';
   const viewProps: ViewProps | null =
     size && engine
       ? {
@@ -635,14 +641,12 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   return (
     <View style={[styles.root, { backgroundColor: theme.backgroundColor }, style]} onLayout={onLayout}>
       {viewProps ? (
-        activeFlow === 'scrolled' ? (
+        activeView === 'scrolled' ? (
           <ScrolledView ref={viewRef} {...viewProps} />
+        ) : activeView === 'pagedUI' ? (
+          <PagedViewReanimated ref={viewRef} {...viewProps} />
         ) : (
-          (experiments.pager === 'reanimated' && pagerUiThreadAvailable()) || curl ? (
-            <PagedViewReanimated ref={viewRef} {...viewProps} />
-          ) : (
-            <PagedView ref={viewRef} {...viewProps} />
-          )
+          <PagedView ref={viewRef} {...viewProps} />
         )
       ) : null}
     </View>
