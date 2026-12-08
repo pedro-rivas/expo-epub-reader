@@ -9,7 +9,7 @@ import type { RunStyle } from './styles';
 import type { CfiStep } from '../core/epubcfi';
 
 /** Bump when the content model or htmlToBlocks output changes. */
-export const CONTENT_FORMAT = 9;
+export const CONTENT_FORMAT = 10;
 
 type SSteps = (string | number)[]; // [type+index('e3'/'t0'), id?]…, compact
 
@@ -31,6 +31,7 @@ interface SerializedContent {
   blocks: (Omit<Block, 'node' | 'steps' | 'runs'> & { p?: SSteps; runs?: SRun[] })[];
   anchors: [string, { block: number; index: number }][];
   boxes?: Box[];
+  vertical?: 1;
 }
 
 function packSteps(steps: CfiStep[]): SSteps {
@@ -102,6 +103,7 @@ export function serializeContent(content: ChapterContent): string {
   });
   const doc: SerializedContent = { v: CONTENT_FORMAT, href: content.href, styles, blocks, anchors: [...content.anchors] };
   if (content.boxes?.length) doc.boxes = content.boxes;
+  if (content.vertical) doc.vertical = 1;
   return JSON.stringify(doc);
 }
 
@@ -136,5 +138,8 @@ export function deserializeContent(json: string): ChapterContent | undefined {
     }
     return b;
   }) as Block[];
-  return doc.boxes?.length ? { href: doc.href, blocks, anchors: new Map(doc.anchors), boxes: doc.boxes } : { href: doc.href, blocks, anchors: new Map(doc.anchors) };
+  const content: ChapterContent = { href: doc.href, blocks, anchors: new Map(doc.anchors) };
+  if (doc.boxes?.length) content.boxes = doc.boxes;
+  if (doc.vertical) content.vertical = true;
+  return content;
 }

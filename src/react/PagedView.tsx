@@ -141,8 +141,15 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   posRef.current = pos;
   const widthRef = useRef(width);
   widthRef.current = width;
+  /**
+   * The strip's direction: 1 when pages turn left to right (the next page is on the right),
+   * -1 right to left (vertical Japanese and Chinese books: the next page is on the left).
+   */
+  const sign = engine.pageDirection === 'rtl' ? -1 : 1;
+  const signRef = useRef(sign);
+  signRef.current = sign;
   /** translateX when the current page is at rest. */
-  const rest = useCallback(() => -slotBase.current * widthRef.current, []);
+  const rest = useCallback(() => -signRef.current * slotBase.current * widthRef.current, []);
 
   // a new width moves every slot: re-centre the strip on the current page
   useLayoutEffect(() => {
@@ -177,7 +184,7 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
       animating.current = true;
       // reduce motion: no slide, the page just changes
       const duration = reduceMotionRef.current ? 0 : 220;
-      Animated.timing(translateX, { toValue: rest() - dir * widthRef.current, duration, useNativeDriver: true }).start(() => {
+      Animated.timing(translateX, { toValue: rest() - signRef.current * dir * widthRef.current, duration, useNativeDriver: true }).start(() => {
         animating.current = false;
         slotBase.current += dir; // the strip is already at the new rest position
         anchoredPos.current = null; // user navigation: the anchor follows the reader
@@ -316,9 +323,10 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
         ph.press(marked.highlight, marked.text, boundsOf(marked.rects)); // page coordinates are view coordinates
         return;
       }
+      // (right to left: the left zone goes forward)
       const w = widthRef.current;
-      if (x < w * tapZoneWidth) turn(-1);
-      else if (x > w * (1 - tapZoneWidth)) turn(1);
+      if (x < w * tapZoneWidth) turn(signRef.current === 1 ? -1 : 1);
+      else if (x > w * (1 - tapZoneWidth)) turn(signRef.current === 1 ? 1 : -1);
       else cb.current.onPress();
     },
     [engine, turn, tapZoneWidth],
@@ -373,8 +381,10 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
             handleTapRef.current(e.nativeEvent.locationX, e.nativeEvent.locationY);
             return;
           }
-          if (g.dx < -w * 0.18 || g.vx < -0.35) turnRef.current(1);
-          else if (g.dx > w * 0.18 || g.vx > 0.35) turnRef.current(-1);
+          // a swipe to the left brings in the page on the right (the next one, left to right)
+          const forward = signRef.current === 1 ? 1 : -1;
+          if (g.dx < -w * 0.18 || g.vx < -0.35) turnRef.current(forward);
+          else if (g.dx > w * 0.18 || g.vx > 0.35) turnRef.current(forward === 1 ? -1 : 1);
           else if (!animating.current) settle();
         },
         onPanResponderTerminate: () => {
@@ -421,7 +431,7 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
           return (
             <View
               key={slot.key}
-              style={[styles.page, { width, height, left: slot.index * width, backgroundColor: theme.backgroundColor }]}
+              style={[styles.page, { width, height, left: sign * slot.index * width, backgroundColor: theme.backgroundColor }]}
             >
               <Canvas style={{ width, height }} pointerEvents="none">
                 {marks.map((m) => (

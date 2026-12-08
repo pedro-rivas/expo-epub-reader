@@ -504,3 +504,33 @@ describe('border and background CSS', () => {
     expect(readerDeclarations('border: 1px solid; background: #eee', 'body')).toBe('');
   });
 });
+
+describe('vertical writing', () => {
+  const doc = (htmlAttrs: string, body: string) =>
+    parseXml(
+      `<html xmlns="http://www.w3.org/1999/xhtml" ${htmlAttrs}><head><title>x</title></head><body>${body}</body></html>`,
+      'application/xhtml+xml',
+    );
+
+  it('marks a chapter vertical from writing-mode on html or body, in book CSS or inline', () => {
+    const styles = new StyleResolver([parseStyleSheet('.vrtl { -epub-writing-mode: vertical-rl; writing-mode: vertical-rl }')]);
+    expect(htmlToBlocks(doc('class="vrtl"', '<p>吾輩は猫である。</p>'), { href: HREF, styles }).vertical).toBe(true);
+    expect(htmlToBlocks(doc('', '<p>吾輩は猫である。</p>'), { href: HREF, styles }).vertical).toBeUndefined();
+    // inline, and the older -webkit- / tb-rl spelling
+    expect(htmlToBlocks(doc('style="writing-mode: vertical-rl"', '<p>x</p>'), { href: HREF }).vertical).toBe(true);
+    expect(htmlToBlocks(doc('style="-webkit-writing-mode: tb-rl"', '<p>x</p>'), { href: HREF }).vertical).toBe(true);
+    // body wins over html
+    const bodyOverride = parseXml(
+      `<html xmlns="http://www.w3.org/1999/xhtml" style="writing-mode: vertical-rl"><head><title>x</title></head><body style="writing-mode: horizontal-tb"><p>x</p></body></html>`,
+      'application/xhtml+xml',
+    );
+    expect(htmlToBlocks(bodyOverride, { href: HREF }).vertical).toBeUndefined();
+    // vertical-lr (Mongolian) stays horizontal
+    expect(htmlToBlocks(doc('style="writing-mode: vertical-lr"', '<p>x</p>'), { href: HREF }).vertical).toBeUndefined();
+  });
+
+  it('keeps the vertical mark through the content cache', () => {
+    const c = htmlToBlocks(doc('style="writing-mode: vertical-rl"', '<p>吾輩は猫である。</p>'), { href: HREF });
+    expect(deserializeContent(serializeContent(c))!.vertical).toBe(true);
+  });
+});

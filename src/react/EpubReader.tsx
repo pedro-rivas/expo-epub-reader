@@ -260,6 +260,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       hyphenate,
       publisherFonts,
       columns: spreadColumns(spread, flow, size.width, size.height),
+      verticalWriting: flow === 'paginated',
     });
     engineBook.current = book;
   }
@@ -340,6 +341,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       hyphenate,
       publisherFonts,
       columns,
+      verticalWriting: flow === 'paginated',
     });
     if (!changed) {
       viewRef.current?.refresh(); // e.g. a new reading speed changes the time estimates
@@ -359,7 +361,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         if (t && token === restoreToken.current) go(t, true);
       })
       .catch(reportError);
-  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, wordsPerMinute, hyphenate, publisherFonts, columns, go, reportError, select]);
+  }, [engine, theme, size, fontProvider, onMetric, experiments, publisherStyles, footnotePopups, wordsPerMinute, hyphenate, publisherFonts, columns, flow, go, reportError, select]);
 
   // ---- book-wide progress: count the book's text in the background ------------------
   useEffect(() => {

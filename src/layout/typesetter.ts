@@ -26,6 +26,7 @@ import { drawPageImage, pageImageSize, type ImageCache, type PageImage } from '.
 import { cjkJoins, WORD_JOINER } from './linebreak';
 import { Paginator, paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition, type PageSlice } from './paginator';
 import type { ReaderTheme } from './theme';
+import { turnedTheme, uprightAt, verticalForm } from './vertical';
 import {
   blockText,
   cfiAt,
@@ -78,6 +79,13 @@ export interface LaidOutBlock {
   clear?: boolean;
   /** A drop cap: its letters' own paragraph, drawn at the block's left, `y` below its top. */
   dropCap?: { paragraph: SkParagraph; y: number };
+  /**
+   * A picture in a vertical chapter: drawn turned back, so it stands upright (its picture
+   * is `imageHeight` wide and `imageWidth` tall on the page).
+   */
+  turned?: boolean;
+  /** A vertical chapter's text block: each run's style (its upright characters are drawn apart). */
+  runStyles?: SkTextStyle[];
 }
 
 export interface CellBox {
@@ -275,9 +283,17 @@ export interface TypesetOptions {
   experiments?: ExperimentFlags;
   /**
    * Columns per page (default 1). With 2 a page is a two-page spread: each half has the
-   * theme's margins and text runs from the left half to the right one.
+   * theme's margins and text runs from the left half to the right one (`rtl`: the right
+   * half to the left one).
    */
   columns?: number;
+  /**
+   * Lay out chapters written vertically (`ChapterContent.vertical`) in vertical columns, right
+   * to left (paginated reading); otherwise they are laid out horizontally.
+   */
+  vertical?: boolean;
+  /** Pages progress right to left: a spread's first column is its right half. */
+  rtl?: boolean;
 }
 
 /** Width of one column of text: the page split into `columns` halves, each with the margins. */
@@ -295,6 +311,8 @@ interface TypesetContext {
   builders: Map<TextAlign, SkParagraphBuilder>;
   styles: WeakMap<RunStyle, Map<string, SkTextStyle>>;
   paragraphs: number;
+  /** A vertical chapter: upright characters are laid out invisibly (drawn one by one, upright). */
+  vertical?: boolean;
 }
 
 // ---------------------------------------------------------------- index units --
@@ -490,6 +508,7 @@ function builderFor(ctx: TypesetContext, align: TextAlign): SkParagraphBuilder {
 }
 
 const SHY = '\u00ad';
+const TRANSPARENT = Skia.Color('transparent');
 
 function safeHyphenate(fn: Hyphenator, text: string): string {
   try {
@@ -680,9 +699,11 @@ function composeParagraph(
     let piece = '';
     let pieceHidden = false;
     let pieceSpacing = 0;
+    let pieceUpright = false;
     const flush = () => {
       if (!piece) return;
-      const style = pieceSpacing ? { ...runStyle, letterSpacing: (runStyle.letterSpacing ?? 0) + pieceSpacing } : runStyle;
+      let style = pieceSpacing ? { ...runStyle, letterSpacing: (runStyle.letterSpacing ?? 0) + pieceSpacing } : runStyle;
+      if (pieceUpright) style = { ...style, color: TRANSPARENT, shadows: undefined };
       if (pieceHidden) {
         builder.pushStyle({ ...style, fontSize: 0.01, color: Skia.Color('transparent'), shadows: undefined, decoration: TextDecoration.NoDecoration });
         builder.addText(piece);
@@ -718,6 +739,12 @@ function composeParagraph(
       if (ls !== pieceSpacing) {
         flush();
         pieceSpacing = ls;
+      }
+      // vertical writing: upright characters take their place invisibly (drawn apart, upright)
+      const upright = !!ctx.vertical && uprightAt(text, i);
+      if (upright !== pieceUpright) {
+        flush();
+        pieceUpright = upright;
       }
       // CJK line-breaking rules: an invisible joiner where the line must not break
       while (nextJoin < joins.length && joins[nextJoin] < blockPos + k) nextJoin++;
@@ -860,7 +887,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   const indentPx = block.indent * em;
 
   const length = block.runs.reduce((n, r) => n + r.text.length, 0);
-  const capLength = block.dropCap && !block.cell && !wrap && block.dropCap < length ? block.dropCap : 0;
+  const capLength = block.dropCap && !block.cell && !wrap && !ctx.vertical && block.dropCap < length ? block.dropCap : 0;
   const text = blockText(block);
   const joins = cjkJoins(text, block.keepAll);
   // justified CJK (Chinese, Japanese): set unjustified, then each full line spaced evenly
@@ -1025,7 +1052,9 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
       (hyphenMarks ??= []).push({ x: lineSpans[li].right, y: m.baseline - markBaseline, paragraph: mark });
     });
   }
-  return { block, x, width: w, height, paragraph, textOffset, toBlockIndex, toPara, fromPara, lines, lineSpans, hyphenMarks, dropCap };
+  const lb: LaidOutBlock = { block, x, width: w, height, paragraph, textOffset, toBlockIndex, toPara, fromPara, lines, lineSpans, hyphenMarks, dropCap };
+  if (ctx.vertical) lb.runStyles = runStyles;
+  return lb;
 }
 
 /** Capital height as a share of the font size (for lining a drop cap up with the text). */
@@ -1163,16 +1192,28 @@ const FLOAT_GAP = 0.6;
 /** Space between a floated picture and its caption (em). */
 const CAPTION_GAP = 0.3;
 
-function buildImageBlock(block: ImageBlock, image: PageImage | null, width: number, pageHeight: number, theme: ReaderTheme): LaidOutBlock {
+function buildImageBlock(block: ImageBlock, image: PageImage | null, width: number, pageHeight: number, theme: ReaderTheme, turned = false): LaidOutBlock {
   const x = block.marginLeft * theme.fontSize;
   const avail = Math.max(40, width - x);
+  if (image && turned) {
+    // a vertical chapter: the picture stands upright, so on the page it is at most a column
+    // tall (`avail`) and a page wide (`pageHeight`); in the turned frame its sides swap
+    const natural = pageImageSize(image);
+    const nw = block.width ?? natural.width;
+    const nh = block.height ?? (block.width ? (natural.height * block.width) / natural.width : natural.height);
+    const maxW = block.fullPage ? pageHeight : pageHeight * 0.92;
+    const fit = block.fullPage ? Math.min(maxW / natural.width, avail / natural.height) : Math.min(1, maxW / nw, avail / nh);
+    const w = (block.fullPage ? natural.width : nw) * fit;
+    const h = (block.fullPage ? natural.height : nh) * fit;
+    return { block, x: x + (avail - h) / 2, width: h, height: w, image, imageWidth: h, imageHeight: w, textOffset: 0, lines: [], turned: true };
+  }
   if (!image) {
     // alt-text placeholder box
     const h = theme.fontSize * 3;
     return { block, x, width: avail, height: h, image: null, imageWidth: avail, imageHeight: h, textOffset: 0, lines: [] };
   }
   const natural = pageImageSize(image);
-  if (block.float && !block.fullPage) {
+  if (block.float && !block.fullPage && !turned) {
     // its box's CSS width (Gutenberg sizes the box, not the picture), else its own size
     const fw = block.float.width;
     let fwPx = fw ? ('pct' in fw ? (avail * fw.pct) / 100 : fw.em * theme.fontSize) : (block.width ?? natural.width);
@@ -1215,6 +1256,13 @@ export interface LayoutStats {
   pages: number;
 }
 
+/** How a chapter's layout sits on the page (see `ChapterLayout`). */
+interface LayoutFrame {
+  turned?: { width: number; height: number };
+  rtl?: boolean;
+  fontProvider?: SkTypefaceFontProvider | null;
+}
+
 export class ChapterLayout {
   /**
    * Final pages. For a progressive layout (time-sliced) this grows while the chapter is
@@ -1229,6 +1277,18 @@ export class ChapterLayout {
   readonly contentHeight: number;
   /** Columns per page (2: a two-page spread). */
   readonly columns: number;
+  /**
+   * A vertical chapter: the page's size (the layout's own `width`, `height` and `theme` are
+   * those of the frame turned 90°, see vertical.ts). Page coordinates in and out of the
+   * methods below are the page's.
+   */
+  readonly turned?: { width: number; height: number };
+  /** Pages progress right to left (a spread's first column is its right half). */
+  readonly rtl: boolean;
+  /** Font provider for the upright characters of a vertical chapter. */
+  private readonly fontProvider?: SkTypefaceFontProvider | null;
+  /** Upright characters by style (vertical chapters), laid out once each. */
+  private glyphs = new Map<SkTextStyle, Map<string, { paragraph: SkParagraph; width: number; height: number }>>();
   /** All blocks are laid out and paginated. Always true for a non-progressive layout. */
   complete: boolean;
   /** Resolves when `complete` becomes true. */
@@ -1252,9 +1312,14 @@ export class ChapterLayout {
     readonly height: number,
     progressive = false,
     columns = 1,
+    frame: LayoutFrame = {},
   ) {
     this.columns = Math.max(1, Math.floor(columns));
-    this.contentWidth = columnWidth(width, theme, this.columns);
+    this.turned = frame.turned;
+    this.rtl = !!frame.rtl;
+    this.fontProvider = frame.fontProvider;
+    // (turned: each column of a spread is a page of the turned frame, as wide as the layout)
+    this.contentWidth = columnWidth(width, theme, this.turned ? 1 : this.columns);
     this.contentHeight = height - theme.margins.top - theme.margins.bottom;
     this.whenComplete = new Promise((r) => (this.resolveComplete = r));
     this.measured = blocks.map((b) => this.measure(b));
@@ -1354,6 +1419,15 @@ export class ChapterLayout {
     return last.end.block > pos.block || (last.end.block === pos.block && last.end.index > pos.index);
   }
 
+  /** The page's width (the drawing size; for a vertical chapter not the layout's own `width`). */
+  get pageWidth(): number {
+    return this.turned?.width ?? this.width;
+  }
+
+  get pageHeight(): number {
+    return this.turned?.height ?? this.height;
+  }
+
   /** CFI of the first visible character of a page. */
   cfiForPage(pageIndex: number): string {
     const page = this.pages[pageIndex];
@@ -1376,11 +1450,108 @@ export class ChapterLayout {
   paintPage(canvas: SkCanvas, pageIndex: number): void {
     const page = this.pages[pageIndex];
     if (!page) return;
+    if (!this.turned) {
+      this.paintSlices(canvas, page);
+      return;
+    }
+    // a vertical chapter: each column of the page is a page of the turned frame
+    for (let c = 0; c < this.columns; c++) {
+      const slices = page.slices.filter((s) => (s.column ?? 0) === c);
+      if (!slices.length) continue;
+      canvas.save();
+      canvas.translate(this.turnedRight(c), 0);
+      canvas.rotate(90, 0, 0);
+      this.paintSlices(canvas, { ...page, slices });
+      canvas.restore();
+    }
+  }
+
+  private paintSlices(canvas: SkCanvas, page: Page): void {
     const { margins } = this.theme;
     this.paintPageBoxes(canvas, page);
     for (const slice of page.slices) {
       this.paintBlock(canvas, slice.block, margins.top + slice.y, slice.offsetY, slice.height, this.columnX(slice));
     }
+  }
+
+  // ---- vertical chapters: the page and the turned frame --------------------------------
+
+  /** Right edge on the page of column `c` of a vertical chapter (its first column is the right one). */
+  private turnedRight(c: number): number {
+    const w = this.turned!.width / this.columns;
+    return (this.columns - c) * w;
+  }
+
+  /** A page point → the column under it and the point in the turned frame. */
+  private toTurned(x: number, y: number): { column: number; x: number; y: number } {
+    const w = this.turned!.width / this.columns;
+    const column = Math.min(this.columns - 1, Math.max(0, this.columns - 1 - Math.floor(x / w)));
+    return { column, x: y, y: this.turnedRight(column) - x };
+  }
+
+  /** A rect in the turned frame (column `c`) → page coordinates. */
+  private fromTurned(c: number, r: SkRect): SkRect {
+    return Skia.XYWHRect(this.turnedRight(c) - (r.y + r.height), r.x, r.height, r.width);
+  }
+
+  /** A slice's rect on the page (turned back for a vertical chapter). */
+  private toPage(slice: PageSlice, r: SkRect): SkRect {
+    return this.turned ? this.fromTurned(slice.column ?? 0, r) : r;
+  }
+
+  /**
+   * Draw a vertical chapter's upright characters in a slice of a text block (they're in the
+   * paragraph, invisible): each turned back at its place, centred across the column.
+   */
+  private paintUpright(canvas: SkCanvas, lb: LaidOutBlock, left: number, top: number, offsetY: number, height: number): void {
+    const block = lb.block;
+    if (block.kind !== 'text' || !lb.paragraph) return;
+    const lines = lb.lines.filter((l) => l.bottom > offsetY + 0.5 && l.top < offsetY + height - 0.5);
+    if (!lines.length) return;
+    const text = blockText(block);
+    const from = lines[0].start;
+    const to = lines[lines.length - 1].end;
+    let run = runAt(block, from);
+    let runEnd = block.runs.slice(0, run + 1).reduce((n, r) => n + r.text.length, 0);
+    for (let i = from; i < to; i++) {
+      while (i >= runEnd && run < block.runs.length - 1) runEnd += block.runs[++run].text.length;
+      if (!uprightAt(text, i)) continue;
+      const cp = text.codePointAt(i)!;
+      const len = cp > 0xffff ? 2 : 1;
+      const style = lb.runStyles?.[run];
+      const r = style && lb.paragraph.getRectsForRange(toPara(lb, i), toPara(lb, i + len))[0];
+      if (r && /\S/.test(text.slice(i, i + len))) {
+        const g = this.glyph(style, text.slice(i, i + len));
+        canvas.save();
+        canvas.translate(left + r.x + g.width / 2, top - offsetY + r.y + r.height / 2);
+        canvas.rotate(-90, 0, 0);
+        g.paragraph.paint(canvas, -g.width / 2, -g.height / 2);
+        canvas.restore();
+      }
+      i += len - 1;
+    }
+  }
+
+  /** One upright character in a run's style, with the font's vertical forms (`vert`). */
+  private glyph(style: SkTextStyle, ch: string): { paragraph: SkParagraph; width: number; height: number } {
+    let byChar = this.glyphs.get(style);
+    if (!byChar) this.glyphs.set(style, (byChar = new Map()));
+    let g = byChar.get(ch);
+    if (!g) {
+      const b = this.fontProvider ? Skia.ParagraphBuilder.Make({}, this.fontProvider) : Skia.ParagraphBuilder.Make({});
+      const upright: SkTextStyle = {
+        ...style,
+        heightMultiplier: undefined,
+        halfLeading: true,
+        fontFeatures: [...(style.fontFeatures ?? []), { name: 'vert', value: 1 }],
+      };
+      b.pushStyle(upright).addText(verticalForm(ch)).pop();
+      const paragraph = b.build();
+      paragraph.layout(UNBOUNDED);
+      g = { paragraph, width: paragraph.getMaxIntrinsicWidth(), height: paragraph.getHeight() };
+      byChar.set(ch, g);
+    }
+    return g;
   }
 
   /**
@@ -1427,15 +1598,18 @@ export class ChapterLayout {
 
   /** Horizontal offset of a slice's column on the page (0 for the first column). */
   private columnX(slice: PageSlice): number {
+    // (a vertical chapter's columns are each turned on their own: see paintPage)
+    if (this.turned) return 0;
     const column = slice.column ?? 0;
-    return column ? column * (this.contentWidth + this.theme.margins.left + this.theme.margins.right) : 0;
+    const place = this.rtl ? this.columns - 1 - column : column;
+    return place ? place * (this.contentWidth + this.theme.margins.left + this.theme.margins.right) : 0;
   }
 
   /** The slice's column spans x (page coordinates, margins included). */
   private columnDistanceX(slice: PageSlice, x: number): number {
     const left = this.columnX(slice);
     const right = left + this.contentWidth + this.theme.margins.left + this.theme.margins.right;
-    return this.columns === 1 ? 0 : x < left ? left - x : x >= right ? x - right + 1 : 0;
+    return this.columns === 1 || this.turned ? 0 : x < left ? left - x : x >= right ? x - right + 1 : 0;
   }
 
   /**
@@ -1460,10 +1634,20 @@ export class ChapterLayout {
       lb.paragraph.paint(canvas, left, top - offsetY);
       for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, left + m.x, top - offsetY + m.y);
       if (lb.dropCap) lb.dropCap.paragraph.paint(canvas, left, top - offsetY + lb.dropCap.y);
+      if (this.turned) this.paintUpright(canvas, lb, left, top, offsetY, height);
       canvas.restore();
     } else if (lb.block.kind === 'image') {
       const paint = Skia.Paint();
-      if (lb.image) {
+      if (lb.image && lb.turned) {
+        // upright on the page: turned back about its centre
+        const w = lb.imageHeight!;
+        const h = lb.imageWidth!;
+        canvas.save();
+        canvas.translate(left + h / 2, top + w / 2);
+        canvas.rotate(-90, 0, 0);
+        drawPageImage(canvas, lb.image, -w / 2, -h / 2, w, h, h);
+        canvas.restore();
+      } else if (lb.image) {
         drawPageImage(canvas, lb.image, left, top, lb.imageWidth!, lb.imageHeight!, height);
       } else {
         paint.setColor(Skia.Color(this.theme.mutedColor));
@@ -1538,7 +1722,10 @@ export class ChapterLayout {
     const page = this.pages[pageIndex];
     if (!page) return undefined;
     const { margins } = this.theme;
+    let column = -1;
+    if (this.turned) ({ column, x, y } = this.toTurned(x, y));
     for (const slice of page.slices) {
+      if (column >= 0 && (slice.column ?? 0) !== column) continue; // the other half of a spread
       const top = margins.top + slice.y;
       if (y < top || y > top + slice.height) continue;
       if (this.columnDistanceX(slice, x) > 0) continue; // the other column
@@ -1575,9 +1762,10 @@ export class ChapterLayout {
   /**
    * Rectangles covering the text range [start, end) on a page, in page coordinates
    * (0,0 = the page's top-left corner, as in `paintPage`). Only text is covered; an empty
-   * array when the range isn't on this page.
+   * array when the range isn't on this page. (`turned`: for a vertical chapter, in the
+   * turned frame of their column.)
    */
-  rangeRectsOnPage(pageIndex: number, start: PagePosition, end: PagePosition): SkRect[] {
+  rangeRectsOnPage(pageIndex: number, start: PagePosition, end: PagePosition, turned = false): SkRect[] {
     const page = this.pages[pageIndex];
     if (!page) return [];
     const out: SkRect[] = [];
@@ -1590,7 +1778,8 @@ export class ChapterLayout {
         const y0 = Math.max(r.y, slice.offsetY);
         const y1 = Math.min(r.y + r.height, slice.offsetY + slice.height);
         if (y1 - y0 < 1) continue;
-        out.push(Skia.XYWHRect(r.x + dx, top + y0 - slice.offsetY, r.width, y1 - y0));
+        const rect = Skia.XYWHRect(r.x + dx, top + y0 - slice.offsetY, r.width, y1 - y0);
+        out.push(turned ? rect : this.toPage(slice, rect));
       }
     }
     return out;
@@ -1605,8 +1794,15 @@ export class ChapterLayout {
     const page = this.pages[pageIndex];
     if (!page) return undefined;
     const top = this.theme.margins.top;
-    const texts = page.slices.filter((s) => this.blocks[s.block]?.paragraph && this.blocks[s.block].block.kind === 'text');
+    let texts = page.slices.filter((s) => this.blocks[s.block]?.paragraph && this.blocks[s.block].block.kind === 'text');
     if (!texts.length) return undefined;
+    if (this.turned) {
+      // the column under the point (in its turned frame), or the other one if it has no text
+      const t = this.toTurned(x, y);
+      ({ x, y } = t);
+      const own = texts.filter((s) => (s.column ?? 0) === t.column);
+      if (own.length) texts = own;
+    }
     // the text slice under the point, or the nearest one
     let best = texts[0];
     let bestDist = Infinity;
@@ -1634,9 +1830,18 @@ export class ChapterLayout {
     const out: AccessibilityItem[] = [];
     for (const slice of page.slices) {
       const rect = { x: this.theme.margins.left + this.columnX(slice) + this.blocks[slice.block].x, y: this.theme.margins.top + slice.y, height: slice.height };
-      this.accessibilityItems(slice.block, slice.startChar, slice.endChar, rect, (a, b) =>
-        this.rangeRectsOnPage(pageIndex, a, b),
-      ).forEach((i) => out.push(i));
+      // (a vertical chapter: items in the turned frame, then turned back)
+      const items = this.accessibilityItems(slice.block, slice.startChar, slice.endChar, rect, (a, b) =>
+        this.rangeRectsOnPage(pageIndex, a, b, !!this.turned),
+      );
+      for (const i of items) {
+        if (!this.turned) {
+          out.push(i);
+          continue;
+        }
+        const r = this.toPage(slice, Skia.XYWHRect(i.x, i.y, i.width, i.height));
+        out.push({ ...i, x: r.x, y: r.y, width: r.width, height: r.height });
+      }
     }
     return out;
   }
@@ -1853,6 +2058,16 @@ export class ChapterLayout {
     // Paragraphs are only used synchronously on the JS thread (painting into pictures,
     // hit-testing); the render thread draws the recorded SkPictures, which own their
     // own copies of the text. So they can be released right away.
+    for (const byChar of this.glyphs.values()) {
+      for (const g of byChar.values()) {
+        try {
+          g.paragraph.dispose?.();
+        } catch {
+          // already released
+        }
+      }
+    }
+    this.glyphs.clear();
     for (const b of this.blocks) {
       try {
         b.paragraph?.dispose?.();
@@ -1900,8 +2115,15 @@ const yieldToEventLoop = () =>
  * handed out through `hooks.onStart` before it is complete.
  */
 export async function layoutChapter(section: Section, content: ChapterContent, opts: TypesetOptions, hooks: LayoutHooks = {}): Promise<ChapterLayout> {
-  const { theme, width, height, images, fontProvider } = opts;
+  const { images, fontProvider } = opts;
   const flags = opts.experiments ?? DEFAULT_EXPERIMENTS;
+  const columns = opts.columns ?? 1;
+  // a vertical chapter is laid out in a frame turned 90°: a column of the page (of one half
+  // of a spread) is a line; see vertical.ts
+  const vertical = !!opts.vertical && !!content.vertical;
+  const theme = vertical ? turnedTheme(opts.theme) : opts.theme;
+  const width = vertical ? opts.height : opts.width;
+  const height = vertical ? opts.width / Math.max(1, Math.floor(columns)) : opts.height;
   const ctx: TypesetContext = {
     flags,
     reuseBuilders: flags.builderReuse,
@@ -1910,10 +2132,11 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
     builders: new Map(),
     styles: new WeakMap(),
     paragraphs: 0,
+    vertical,
   };
-  const columns = opts.columns ?? 1;
-  const contentWidth = columnWidth(width, theme, columns);
+  const contentWidth = columnWidth(width, theme, vertical ? 1 : columns);
   const contentHeight = height - theme.margins.top - theme.margins.bottom;
+  const frame: LayoutFrame = { rtl: !!opts.rtl, fontProvider, ...(vertical ? { turned: { width: opts.width, height: opts.height } } : {}) };
 
   const t0 = now();
   const imageBlocks = content.blocks.filter((b): b is ImageBlock => b.kind === 'image');
@@ -2030,7 +2253,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
       }
       return buildTextBlock(block, theme, widthFor(block), ctx, wrap);
     }
-    if (block.kind === 'image') return buildImageBlock(block, loaded.get(block) ?? null, widthFor(block), contentHeight, theme);
+    if (block.kind === 'image') return buildImageBlock(block, loaded.get(block) ?? null, widthFor(block), contentHeight, theme, vertical);
     const x = block.marginLeft * em;
     return { block, x, width: Math.max(0, widthFor(block) - x), height: theme.fontSize, textOffset: 0, lines: [] };
   };
@@ -2038,7 +2261,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   if (flags.layoutMode !== 'sliced') {
     const blocks: LaidOutBlock[] = content.blocks.map(build);
     const t2 = now();
-    const layout = new ChapterLayout(section, content, blocks, theme, width, height, false, columns);
+    const layout = new ChapterLayout(section, content, blocks, theme, width, height, false, columns, frame);
     const t3 = now();
     layout.stats = {
       imagesMs: t1 - t0,
@@ -2053,7 +2276,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
   }
 
   // ---- time-sliced ----------------------------------------------------------------
-  const layout = new ChapterLayout(section, content, [], theme, width, height, true, columns);
+  const layout = new ChapterLayout(section, content, [], theme, width, height, true, columns, frame);
   hooks.onStart?.(layout);
   const budget = Math.max(1, flags.sliceMs);
   let typesetMs = 0;

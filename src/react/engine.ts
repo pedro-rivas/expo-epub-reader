@@ -63,6 +63,12 @@ export interface EngineOptions {
    * right halves each have the theme's margins. For the paginated flow only.
    */
   columns?: number;
+  /**
+   * Lay out chapters written vertically (CSS `writing-mode: vertical-rl`) in vertical
+   * columns (default true). For the paginated flow; scrolled reading lays them out
+   * horizontally.
+   */
+  verticalWriting?: boolean;
 }
 
 /** What the pager draws for one page. */
@@ -251,7 +257,7 @@ export class ReaderEngine {
   }
 
   private computeKey(opts: EngineOptions): string {
-    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}|fn:${!!opts.footnotePopups}|pf:${!!opts.publisherFonts}|cols:${opts.columns ?? 1}`;
+    return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}|fn:${!!opts.footnotePopups}|pf:${!!opts.publisherFonts}|cols:${opts.columns ?? 1}|vw:${opts.verticalWriting !== false && this.verticalBook}`;
   }
 
   get experiments(): ExperimentFlags {
@@ -403,6 +409,56 @@ export class ReaderEngine {
     return p;
   }
 
+  // ------------------------------------------------------------ page direction --
+
+  private bookDirection?: Promise<'ltr' | 'rtl'>;
+  private knownDirection?: 'ltr' | 'rtl';
+  /**
+   * The book writes vertically somewhere (its CSS, or a chapter parsed so far): only then do
+   * layouts depend on `verticalWriting` (horizontal books keep theirs across a flow switch).
+   */
+  private verticalBook = false;
+
+  /**
+   * The order pages turn in: right to left when the spine says so
+   * (`page-progression-direction="rtl"`) or the book's CSS writes vertically
+   * (`writing-mode: vertical-rl`, Japanese and Chinese books); else left to right. Known
+   * once the first chapter is laid out.
+   */
+  get pageDirection(): 'ltr' | 'rtl' {
+    return this.knownDirection ?? (this.book.packaging.metadata.direction === 'rtl' ? 'rtl' : 'ltr');
+  }
+
+  private direction(): Promise<'ltr' | 'rtl'> {
+    this.bookDirection ??= this.findDirection()
+      .catch((): 'ltr' => 'ltr')
+      .then((d) => (this.knownDirection = d));
+    return this.bookDirection;
+  }
+
+  private async findDirection(): Promise<'ltr' | 'rtl'> {
+    if (this.book.packaging.metadata.direction === 'rtl') return 'rtl';
+    // vertical writing turns pages right to left, whatever the spine says
+    if (this.verticalBook) return 'rtl';
+    for (const item of Object.values(this.book.manifest)) {
+      if (item.type !== 'text/css' && !item.href.toLowerCase().endsWith('.css')) continue;
+      const path = this.book.resolve(item.href);
+      const css = this.book.has(path) ? await this.book.getText(path) : '';
+      if (/writing-mode\s*:\s*(vertical-rl|tb-rl)\b/i.test(css)) {
+        this.foundVertical();
+        return 'rtl';
+      }
+    }
+    return 'ltr';
+  }
+
+  /** The book writes vertically: from now on its layouts depend on `verticalWriting`. */
+  private foundVertical(): void {
+    if (this.verticalBook) return;
+    this.verticalBook = true;
+    this.key = this.computeKey(this.opts);
+  }
+
   // ------------------------------------------------------------ embedded fonts --
 
   private bookFonts?: Promise<ReadonlySet<string>>;
@@ -527,7 +583,10 @@ export class ReaderEngine {
         this.emit({ name: 'blocks', section: index, ms: now() - t1, detail: { blocks: content.blocks.length, cssRules: styles?.size ?? 0 } });
         if (store) this.writeLater(store, key, content, index);
         return content;
-      })();
+      })().then((content) => {
+        if (content.vertical) this.foundVertical();
+        return content;
+      });
       p.catch(() => this.contents.delete(index));
       this.contents.set(index, p);
     }
@@ -591,6 +650,7 @@ export class ReaderEngine {
       if (!section) return Promise.reject(new Error(`No section ${index}`));
       p = this.content(index).then(async (content) => {
         const fonts = await this.embeddedFonts();
+        const direction = await this.direction();
         const { theme, width, height, hyphenate } = this.opts;
         const fontProvider = fonts.size ? this.fontHost : this.opts.fontProvider;
         const layout = await layoutChapter(
@@ -605,6 +665,8 @@ export class ReaderEngine {
             images: this.images,
             experiments: this.flags,
             columns: this.opts.columns,
+            vertical: this.opts.verticalWriting !== false,
+            rtl: direction === 'rtl',
           },
           {
             onStart: (l) => {
@@ -692,13 +754,13 @@ export class ReaderEngine {
     }
     const t0 = now();
     const recorder = Skia.PictureRecorder();
-    const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, layout.width, layout.height));
+    const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, layout.pageWidth, layout.pageHeight));
     layout.paintPage(canvas, page);
     const picture = recorder.finishRecordingAsPicture();
     this.emit({ name: 'picture', section: sectionIndex, ms: now() - t0, detail: { page } });
     d = { picture };
     if (this.flags.pageSurface === 'image') {
-      const image = this.rasterize(picture, layout.width, layout.height, sectionIndex, page);
+      const image = this.rasterize(picture, layout.pageWidth, layout.pageHeight, sectionIndex, page);
       if (image) {
         disposeLater(picture);
         d = { image };

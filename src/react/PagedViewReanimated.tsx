@@ -177,12 +177,21 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   posRef.current = pos;
   const widthRef = useRef(width);
   widthRef.current = width;
+  /**
+   * The strip's direction: 1 when pages turn left to right (the next page is on the right),
+   * -1 right to left (vertical Japanese and Chinese books: the next page is on the left).
+   */
+  const sign = engine.pageDirection === 'rtl' ? -1 : 1;
+  const signRef = useRef(sign);
+  signRef.current = sign;
+  const signSV = Rea.useSharedValue(sign);
 
-  // a new width moves every slot: re-centre the strip on the current page
+  // a new width (or direction) moves every slot: re-centre the strip on the current page
   useLayoutEffect(() => {
     widthSV.value = width;
-    if (!animating.current) translateX.value = -slotBase.current * width;
-  }, [width, widthSV, translateX]);
+    signSV.value = sign;
+    if (!animating.current) translateX.value = -sign * slotBase.current * width;
+  }, [width, sign, widthSV, signSV, translateX]);
 
   useLayoutEffect(() => {
     if (pendingCommit.current) {
@@ -211,7 +220,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       const target = neighbour(posRef.current, dir);
       animating.current = false;
       if (!target) {
-        translateX.value = withSpring(-slotBase.current * widthRef.current, { overshootClamping: true });
+        translateX.value = withSpring(-signRef.current * slotBase.current * widthRef.current, { overshootClamping: true });
         animatingSV.value = 0;
         return;
       }
@@ -232,14 +241,14 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   const turn = useCallback(
     (dir: 1 | -1) => {
       const target = neighbour(posRef.current, dir);
-      const rest = -slotBase.current * widthRef.current;
+      const rest = -signRef.current * slotBase.current * widthRef.current;
       if (!target || animating.current || animatingSV.value) {
         if (!animating.current && !animatingSV.value) translateX.value = withSpring(rest, { overshootClamping: true });
         return;
       }
       animating.current = true;
       animatingSV.value = 1;
-      translateX.value = withTiming(rest - dir * widthRef.current, { duration: turnMsSV.value }, (finished?: boolean) => {
+      translateX.value = withTiming(rest - signRef.current * dir * widthRef.current, { duration: turnMsSV.value }, (finished?: boolean) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });
@@ -381,9 +390,10 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
         ph.press(marked.highlight, marked.text, boundsOf(marked.rects)); // page coordinates are view coordinates
         return;
       }
+      // (right to left: the left zone goes forward)
       const w = widthRef.current;
-      if (x < w * tapZoneWidth) turn(-1);
-      else if (x > w * (1 - tapZoneWidth)) turn(1);
+      if (x < w * tapZoneWidth) turn(signRef.current === 1 ? -1 : 1);
+      else if (x > w * (1 - tapZoneWidth)) turn(signRef.current === 1 ? 1 : -1);
       else cb.current.onPress();
     },
     [engine, turn, tapZoneWidth],
@@ -407,21 +417,25 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
     },
     onUpdate: (e) => {
       'worklet';
-      if (!animatingSV.value) translateX.value = -baseSV.value * widthSV.value + e.translationX;
+      if (!animatingSV.value) translateX.value = -signSV.value * baseSV.value * widthSV.value + e.translationX;
     },
     onDeactivate: (e) => {
       'worklet';
       if (animatingSV.value) return;
       const w = widthSV.value || 1;
-      const rest = -baseSV.value * widthSV.value;
-      // PanResponder used px/ms (0.35); gesture handler reports px/s
-      const dir = e.translationX < -w * 0.18 || e.velocityX < -350 ? 1 : e.translationX > w * 0.18 || e.velocityX > 350 ? -1 : 0;
+      const sgn = signSV.value;
+      const rest = -sgn * baseSV.value * widthSV.value;
+      // PanResponder used px/ms (0.35); gesture handler reports px/s. A swipe to the left
+      // brings in the page on the right: the next one left to right, the previous right to left.
+      const left = e.translationX < -w * 0.18 || e.velocityX < -350;
+      const right = e.translationX > w * 0.18 || e.velocityX > 350;
+      const dir = (left ? sgn : right ? -sgn : 0) as 1 | -1 | 0;
       if (dir === 0 || (dir === 1 && !canNext.value) || (dir === -1 && !canPrev.value)) {
         translateX.value = withSpring(rest, { overshootClamping: true });
         return;
       }
       animatingSV.value = 1;
-      translateX.value = withTiming(rest - dir * w, { duration: turnMsSV.value ? 180 : 0 }, (finished?: boolean) => {
+      translateX.value = withTiming(rest - sgn * dir * w, { duration: turnMsSV.value ? 180 : 0 }, (finished?: boolean) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });
@@ -494,7 +508,7 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
           return (
             <View
               key={slot.key}
-              style={[styles.page, { width, height, left: slot.index * width, backgroundColor: theme.backgroundColor }]}
+              style={[styles.page, { width, height, left: sign * slot.index * width, backgroundColor: theme.backgroundColor }]}
             >
               <Canvas style={{ width, height }} pointerEvents="none">
                 {marks.map((m) => (
