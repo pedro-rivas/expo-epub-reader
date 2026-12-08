@@ -4,8 +4,8 @@
  * line breaking.
  *
  *   1. Japanese (the opening of Natsume Sōseki's "I Am a Cat", 1905, public domain): no line
- *      may start with 。、」 small kana or ー, nor end with 「
- *      with ruby (furigana) over some words
+ *      may start with 。、」 small kana or ー, nor end with 「. Ruby (furigana) over some
+ *      words.
  *   2. Chinese (the opening of "Romance of the Three Kingdoms", public domain)
  *   3. Korean with `word-break: keep-all` (lines break between words), then without it
  *

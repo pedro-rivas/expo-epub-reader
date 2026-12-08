@@ -11,7 +11,6 @@ import {
   epubType,
   filterChildren,
   firstChild,
-  localName,
   qs,
   qsa,
   querySelectorByType,
@@ -180,9 +179,4 @@ export class Navigation {
       });
     return walk(navMap, undefined, 0);
   }
-}
-
-/** Helper used by pagelist / tests. */
-export function isNavPoint(el: Element): boolean {
-  return localName(el) === 'navpoint';
 }

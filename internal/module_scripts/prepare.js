@@ -1,25 +1,11 @@
 #!/usr/bin/env node
-const { spawnSyncWithAutoShell } = require('./util');
+// `prepare` (before packing and publishing): a clean CommonJS build in build/ (Node and
+// bundlers); apps use src through the 'react-native' field.
 const fs = require('fs');
 const path = require('path');
 
-const SUBTARGETS = ['plugin', 'cli', 'utils', 'scripts'];
+const { spawnSyncWithAutoShell } = require('./util');
 
-function run(cmd, args = []) {
-  const result = spawnSyncWithAutoShell(cmd, args, { stdio: 'inherit' });
-  if (result.status !== 0) process.exit(result.status ?? 1);
-}
-
-// Clean and build main
 fs.rmSync(path.join(process.cwd(), 'build'), { recursive: true, force: true });
-run('tsc', ['-p', 'tsconfig.build.json']); // CommonJS output (Node + bundlers); apps use src via 'react-native'
-
-// Clean and build any existing subtargets
-for (const target of SUBTARGETS) {
-  const targetDir = path.join(process.cwd(), target);
-  if (fs.existsSync(targetDir) && fs.existsSync(path.join(targetDir, 'tsconfig.json'))) {
-    console.log(`Building ${target}`);
-    fs.rmSync(path.join(targetDir, 'build'), { recursive: true, force: true });
-    run('tsc', ['--build', targetDir]);
-  }
-}
+const result = spawnSyncWithAutoShell('tsc', ['-p', 'tsconfig.build.json'], { stdio: 'inherit' });
+process.exit(result.status ?? 1);

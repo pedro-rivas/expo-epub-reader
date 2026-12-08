@@ -7,7 +7,7 @@
  * @jest-environment ./internal/jest/skia-env.js
  */
 
-import { strToU8, unzipSync, zipSync } from 'fflate';
+import { gzipSync, strToU8, unzipSync, zipSync } from 'fflate';
 import * as fs from 'fs';
 
 import { chapterXhtml, makeEpub } from '../../core/__fixtures__/makeEpub';
@@ -88,6 +88,35 @@ describe('SVG images', () => {
     const img = (await cache.loadInlineSvg('<svg viewBox="0 0 120 60"><circle r="20"/></svg>', 'OEBPS/Text/ch1.xhtml')) as SvgImage;
     expect(img).toMatchObject({ kind: 'svg', width: 120, height: 60 });
     expect(made[0].markup).toBe('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60"><circle r="20"/></svg>');
+  });
+
+  it('decodes gzipped SVG files (.svgz)', async () => {
+    const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+    files['OEBPS/Images/map.svgz'] = gzipSync(strToU8(MAP_SVG));
+    const cache = new ImageCache(await Book.open(zipSync(files)));
+    expect(await cache.load('OEBPS/Images/map.svgz')).toMatchObject({ kind: 'svg', width: 600, height: 300 });
+    expect(made[0].markup).toContain('<rect width="600"');
+  });
+
+  it('drops images that finish decoding after the cache was cleared', async () => {
+    const cache = new ImageCache(await book());
+    const pending = cache.load('OEBPS/Images/map.svg');
+    cache.clear();
+    expect(await pending).toBeNull();
+    expect(cache.size).toBe(0);
+    // loading again after the clear works
+    expect(await cache.load('OEBPS/Images/map.svg')).toMatchObject({ kind: 'svg' });
+    expect(cache.size).toBe(1);
+  });
+
+  it('cuts a raster image at a page break instead of squeezing it', () => {
+    const { drawPageImage } = require('../images') as typeof import('../images');
+    const rects: number[][] = [];
+    const canvas = { drawImageRect: (_i: unknown, src: { height: number }, dst: { height: number }) => rects.push([src.height, dst.height]) };
+    const image = { width: () => 200, height: () => 100 };
+    drawPageImage(canvas as never, image as never, 0, 0, 400, 200, 50);
+    // the top quarter of the box shows the top quarter of the picture
+    expect(rects).toEqual([[25, 50]]);
   });
 
   it('gives up quietly when Skia rejects the markup', async () => {

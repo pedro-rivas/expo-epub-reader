@@ -119,7 +119,7 @@ export class Archive implements ResourceProvider {
 
   constructor(input: Uint8Array | ArrayBuffer, options: ArchiveOptions = {}) {
     this.data = toUint8Array(input);
-    let names: string[] = [];
+    const names: string[] = [];
     const central = options.index === 'centralDir' ? readCentralDirectory(this.data) : null;
     if (central) {
       this.central = new Map();
@@ -129,7 +129,6 @@ export class Archive implements ResourceProvider {
         this.central.set(e.name, e);
       }
     } else {
-      names = [];
       try {
         // `filter` sees every central-directory entry; returning false skips inflation.
         unzipSync(this.data, {
@@ -182,9 +181,13 @@ export class Archive implements ResourceProvider {
     const cached = this.cache.get(name);
     if (cached) return cached;
     let bytes: Uint8Array | undefined;
-    const entry = this.central?.get(name);
-    if (entry) bytes = this.inflateEntry(entry);
-    if (!bytes) bytes = unzipSync(this.data, { filter: (f) => f.name === name })[name];
+    try {
+      const entry = this.central?.get(name);
+      if (entry) bytes = this.inflateEntry(entry);
+      if (!bytes) bytes = unzipSync(this.data, { filter: (f) => f.name === name })[name];
+    } catch (e) {
+      throw new EpubError('INVALID_ARCHIVE', `Not a valid EPUB: ${path} is corrupt in the zip archive`, { cause: e });
+    }
     if (!bytes) throw new ResourceNotFoundError(path);
     // Only cache small entries (markup); images are cached at the decoded-image level.
     if (bytes.length < 512 * 1024) this.cache.set(name, bytes);

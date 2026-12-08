@@ -26,7 +26,6 @@ export const NS = {
 export const ELEMENT_NODE = 1;
 export const TEXT_NODE = 3;
 export const CDATA_SECTION_NODE = 4;
-export const COMMENT_NODE = 8;
 export const DOCUMENT_NODE = 9;
 
 export type XmlMime = 'text/xml' | 'application/xml' | 'application/xhtml+xml' | 'text/html';
@@ -37,7 +36,7 @@ function stripBom(text: string): string {
 
 /**
  * Parse markup. XHTML is parsed as XML first; if that fails (malformed books are
- * common) we retry with xmldom's lenient HTML mode.
+ * common) we retry with a lenient HTML parser (`parseHtmlLenient`, htmlparser2).
  */
 export function parseXml(text: string, mime: XmlMime = 'application/xml'): Document {
   const source = stripBom(text);
@@ -121,10 +120,6 @@ export function localName(node: Node): string {
   return (idx === -1 ? n : n.slice(idx + 1)).toLowerCase();
 }
 
-export function isElement(node: Node | null | undefined): node is Element {
-  return !!node && node.nodeType === ELEMENT_NODE;
-}
-
 export function isText(node: Node | null | undefined): boolean {
   return !!node && (node.nodeType === TEXT_NODE || node.nodeType === CDATA_SECTION_NODE);
 }
@@ -184,7 +179,7 @@ const TOKEN_ATTRS = new Set(['properties', 'rel', 'class', 'epub:type']);
 
 /**
  * First element matching tag + attribute values. Token-list attributes
- * (`properties`, `rel`, `class`) match if the value is one of the tokens.
+ * (`properties`, `rel`, `class`, `epub:type`) match if the value is one of the tokens.
  */
 export function qsp(root: Node, name: string, props: Record<string, string>): Element | null {
   for (const el of qsa(root, name)) {
@@ -245,7 +240,7 @@ export function indexOfElementNode(el: Node): number {
   return elementChildren(parent).indexOf(el as Element);
 }
 
-export function textContent(node: Node | null | undefined): string {
+function textContent(node: Node | null | undefined): string {
   if (!node) return '';
   return node.textContent ?? '';
 }

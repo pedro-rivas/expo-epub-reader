@@ -1,7 +1,9 @@
+import { gunzipSync } from 'fflate';
 import { Skia, type SkCanvas, type SkData, type SkImage, type SkSVG } from 'react-native-skia';
 
 import { disposeLater } from './dispose';
 import { isSvgPath, looksLikeSvg, standaloneSvg, svgAssetHrefs, svgIntrinsicSize } from './svg';
+import { decodeText } from '../core/archive';
 import type { Book } from '../core/book';
 import { resolveFrom } from '../core/utils/path';
 
@@ -16,7 +18,7 @@ export interface SvgImage {
 /** What an image block draws: a raster image or an SVG drawing. */
 export type PageImage = SkImage | SvgImage;
 
-export function isSvgImage(image: PageImage): image is SvgImage {
+function isSvgImage(image: PageImage): image is SvgImage {
   return (image as SvgImage).kind === 'svg';
 }
 
@@ -40,7 +42,9 @@ export function drawPageImage(canvas: SkCanvas, image: PageImage, x: number, y: 
     canvas.restore();
     return;
   }
-  canvas.drawImageRect(image, Skia.XYWHRect(0, 0, image.width(), image.height()), Skia.XYWHRect(x, y, width, Math.min(height, visible)), Skia.Paint());
+  // the visible part of the box shows the same part of the picture (cut, not squeezed)
+  const shown = Math.min(1, visible / height);
+  canvas.drawImageRect(image, Skia.XYWHRect(0, 0, image.width(), image.height() * shown), Skia.XYWHRect(x, y, width, height * shown), Skia.Paint());
 }
 
 /**
@@ -52,6 +56,8 @@ export function drawPageImage(canvas: SkCanvas, image: PageImage, x: number, y: 
 export class ImageCache {
   private images = new Map<string, PageImage | null>();
   private pending = new Map<string, Promise<PageImage | null>>();
+  /** Bumped by `clear()`: decodes started before it are dropped when they finish. */
+  private generation = 0;
 
   constructor(private readonly book: Book) {}
 
@@ -80,7 +86,12 @@ export class ImageCache {
     if (this.images.has(key)) return Promise.resolve(this.images.get(key)!);
     let p = this.pending.get(key);
     if (!p) {
+      const generation = this.generation;
       p = make().then((img) => {
+        if (generation !== this.generation) {
+          disposeLater(img && isSvgImage(img) ? img.svg : img);
+          return null;
+        }
         this.images.set(key, img);
         this.pending.delete(key);
         return img;
@@ -94,8 +105,9 @@ export class ImageCache {
     try {
       if (!this.book.has(path)) return null;
       const bytes = await this.book.getBytes(path);
+      const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b; // .svgz
       if (isSvgPath(path, this.book.mimeOf(path)) || looksLikeSvg(bytes)) {
-        return this.decodeSvg(await this.book.getText(path), path);
+        return this.decodeSvg(decodeText(gzipped ? gunzipSync(bytes) : bytes), path);
       }
       return Skia.Image.MakeFromEncoded(Skia.Data.fromBytes(bytes));
     } catch {
@@ -126,6 +138,7 @@ export class ImageCache {
   }
 
   clear(): void {
+    this.generation++;
     disposeLater(...[...this.images.values()].map((img) => (img && isSvgImage(img) ? img.svg : img)));
     this.images.clear();
     this.pending.clear();

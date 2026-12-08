@@ -196,6 +196,17 @@ describe('ReadAloud', () => {
     expect(speech.spoken).toHaveLength(count);
   });
 
+  it('stays paused when paused right after an options change', async () => {
+    await reader.start(0, { block: 1, index: 0 });
+    speech.word('here');
+    const count = speech.spoken.length;
+    reader.setOptions({ rate: 0.8 });
+    await reader.pause();
+    await flush();
+    expect(reader.state.status).toBe('paused');
+    expect(speech.spoken).toHaveLength(count);
+  });
+
   it('reports speech errors and goes idle', async () => {
     await reader.start(0, { block: 0, index: 0 });
     speech.last.options.onError?.(new Error('no voice'));

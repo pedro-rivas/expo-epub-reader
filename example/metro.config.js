@@ -1,4 +1,5 @@
 // Learn more https://docs.expo.dev/guides/customizing-metro
+/* global __dirname */
 const { getDefaultConfig } = require('expo/metro-config');
 const path = require('path');
 

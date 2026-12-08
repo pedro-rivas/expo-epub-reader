@@ -108,4 +108,13 @@ function builtTexts(fn: () => void): string[] {
     // each kana of the readings is laid out on its own, to be turned upright
     for (const ch of 'わがはいねこなまえ') expect(made).toContain(ch);
   });
+
+  it('draws the upright characters of a vertical chapter\'s table cells', async () => {
+    // they're invisible in the paragraph; each is drawn on its own, turned upright
+    const layout = await lay(`<table><tr><td>吾輩は猫</td><td>名前</td></tr></table>`, {}, 'style="writing-mode: vertical-rl"');
+    expect(layout.turned).toBeDefined();
+    expect(layout.blocks.some((b) => b.cell)).toBe(true);
+    const made = builtTexts(() => layout.paintPage(Skia.PictureRecorder().beginRecording(Skia.XYWHRect(0, 0, 200, 600)), 0));
+    for (const ch of '吾輩猫名前') expect(made).toContain(ch);
+  });
 });

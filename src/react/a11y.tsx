@@ -9,7 +9,7 @@ import { AccessibilityInfo, StyleSheet, View, type AccessibilityActionEvent } fr
 import type { AccessibilityItem } from '../layout/typesetter';
 
 /** Whether VoiceOver / TalkBack is running (updates live). */
-export function useScreenReader(): boolean {
+function useScreenReader(): boolean {
   return useAccessibilitySetting('screenReaderChanged', readScreenReader);
 }
 
@@ -42,7 +42,7 @@ function useAccessibilitySetting(event: 'screenReaderChanged' | 'reduceMotionCha
   return on;
 }
 
-export interface AccessibilityHandlers {
+interface AccessibilityHandlers {
   /** A link or note reference was activated. */
   onLink: (href: string, note?: { label?: string }) => void;
   /** A paragraph was activated (double tap): show the app's controls. */
@@ -59,14 +59,15 @@ const PAGE_ACTIONS = [
   { name: 'magicTap' },
 ];
 
-/**
- * Invisible accessible elements for one page or tile. `firstRef` gets the first element,
- * so a view can move the screen reader's focus to a new page after a turn.
- */
+/** A native view (the first element of an accessibility layer). */
 export type ViewRef = React.ComponentRef<typeof View>;
 
 type LayerProps = { items: AccessibilityItem[] } & AccessibilityHandlers;
 
+/**
+ * Invisible accessible elements for one page or tile. `firstRef` gets the first element,
+ * so a view can move the screen reader's focus to a new page after a turn.
+ */
 export const AccessibilityLayer: React.ForwardRefExoticComponent<LayerProps & React.RefAttributes<ViewRef>> = forwardRef<ViewRef, LayerProps>(function AccessibilityLayer(
   { items, onLink, onPress, onNext, onPrev },
   firstRef,

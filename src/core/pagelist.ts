@@ -15,6 +15,7 @@ export interface PageListItem {
 export class PageList {
   items: PageListItem[] = [];
   pages: number[] = [];
+  /** Each page's CFI, in step with `pages` (`''` for a page given by href only). */
   locations: string[] = [];
   firstPage = 0;
   lastPage = 0;
@@ -59,7 +60,7 @@ export class PageList {
   private process(): void {
     for (const item of this.items) {
       this.pages.push(item.page);
-      if (item.cfi) this.locations.push(item.cfi);
+      this.locations.push(item.cfi ?? '');
     }
     const numeric = this.pages.filter((p) => !isNaN(p));
     this.firstPage = numeric[0] ?? 0;
@@ -69,13 +70,15 @@ export class PageList {
 
   /** Page whose CFI is the last one <= `cfi`, or -1. */
   pageFromCfi(cfi: string): number {
-    if (!this.locations.length) return -1;
+    const first = this.locations.findIndex((l) => l);
+    if (first === -1) return -1;
     let found = -1;
     for (let i = 0; i < this.locations.length; i++) {
+      if (!this.locations[i]) continue;
       if (EpubCFI.compare(this.locations[i], cfi) <= 0) found = i;
       else break;
     }
-    return found === -1 ? this.pages[0] : this.pages[found];
+    return this.pages[found === -1 ? first : found];
   }
 
   cfiFromPage(page: number | string): string | -1 {
@@ -85,7 +88,7 @@ export class PageList {
   }
 
   pageFromPercentage(percent: number): number {
-    return Math.round(this.totalPages * percent);
+    return this.firstPage + Math.round(this.totalPages * percent);
   }
 
   percentageFromPage(page: number): number {

@@ -13,7 +13,7 @@
  */
 import { FilterMode, Skia, TileMode, type SkImage, type SkPath, type SkPicture, type SkRuntimeEffect, type SkShader } from 'react-native-skia';
 
-export const PAGE_CURL_SKSL = `
+const PAGE_CURL_SKSL = `
 uniform shader fromPage;
 uniform shader toPage;
 uniform float2 size;
@@ -112,7 +112,7 @@ export interface CurlState {
 }
 
 /** The shader's uniforms, in declaration order. */
-export function curlUniforms(s: CurlState): number[] {
+function curlUniforms(s: CurlState): number[] {
   'worklet';
   return [s.width, s.height, s.cornerX, s.cornerY, s.fingerX, s.fingerY, s.radius, s.rtl ? 1 : 0, s.paper[0], s.paper[1], s.paper[2], s.paper[3]];
 }

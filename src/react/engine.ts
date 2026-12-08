@@ -30,7 +30,7 @@ import { ChapterLayout, StaleLayoutError, layoutChapter, type AccessibilityItem,
 import { now, type Metric, type MetricListener } from '../perf';
 
 export interface EngineOptions {
-  /** Receives timing metrics for each pipeline stage (parse, layout, picture…). */
+  /** Receives timing metrics for each pipeline stage (read, parse, blocks, typeset, paginate, picture…). */
   onMetric?: MetricListener;
   theme: ReaderTheme;
   width: number;
@@ -248,13 +248,19 @@ export class ReaderEngine {
     this.flags = resolveExperiments(opts.experiments);
     this.key = this.computeKey(opts);
     this.images = new ImageCache(book);
-    // Forward the book's read/parse timings to this engine's listener.
+    // Forward the book's read/parse timings to this engine's listener (unhooked on dispose).
     const previous = book.onMetric;
-    book.onMetric = (m) => {
+    const forward: MetricListener = (m) => {
       previous?.(m);
-      this.emit(m);
+      if (!this.disposed) this.emit(m);
+    };
+    book.onMetric = forward;
+    this.unhookMetrics = () => {
+      if (book.onMetric === forward) book.onMetric = previous;
     };
   }
+
+  private unhookMetrics: () => void;
 
   private computeKey(opts: EngineOptions): string {
     return `${layoutKey(opts.theme, opts.width, opts.height)}|${layoutExperimentKey(resolveExperiments(opts.experiments))}|css:${opts.publisherStyles !== false}|fn:${!!opts.footnotePopups}|pf:${!!opts.publisherFonts}|cols:${opts.columns ?? 1}|vw:${opts.verticalWriting !== false && this.verticalBook}`;
@@ -280,8 +286,11 @@ export class ReaderEngine {
   setOptions(opts: EngineOptions): boolean {
     const key = this.computeKey(opts);
     this.flags = resolveExperiments(opts.experiments);
-    const spacingChanged =
-      opts.theme.paragraphSpacing !== this.opts.theme.paragraphSpacing || (opts.publisherStyles !== false) !== (this.opts.publisherStyles !== false);
+    // these change htmlToBlocks' output (see contentKey)
+    const contentChanged =
+      opts.theme.paragraphSpacing !== this.opts.theme.paragraphSpacing ||
+      (opts.publisherStyles !== false) !== (this.opts.publisherStyles !== false) ||
+      !!opts.footnotePopups !== !!this.opts.footnotePopups;
     const fontChanged = opts.fontProvider !== this.opts.fontProvider || (opts.hyphenate ?? null) !== (this.opts.hyphenate ?? null);
     if (opts.fontProvider !== this.opts.fontProvider || !!opts.publisherFonts !== !!this.opts.publisherFonts) {
       // embedded fonts live in the font provider: register them again
@@ -292,7 +301,7 @@ export class ReaderEngine {
     this.opts = opts;
     if (key === this.key && !fontChanged) return false;
     this.key = key;
-    if (spacingChanged) this.contents.clear();
+    if (contentChanged) this.contents.clear();
     this.invalidateLayouts();
     return true;
   }
@@ -324,13 +333,18 @@ export class ReaderEngine {
   store?: ContentStore;
   private pendingWrites = new Set<Promise<void>>();
 
+  /**
+   * Book identity for cached content and text indexes: identifier + modification date +
+   * spine/manifest sizes (editions sharing an identifier usually differ in one of them).
+   */
+  private editionKey(): string {
+    const b = this.book;
+    return `${b.key()}|${b.metadata.modified_date}|${b.spine.length}|${Object.keys(b.manifest).length}`;
+  }
+
   /** Everything that changes htmlToBlocks output is part of the key. */
   private contentKey(section: Section): string {
-    // book identity: identifier + modification date + spine/manifest sizes (editions sharing
-    // an identifier usually differ in one of them)
-    const b = this.book;
-    const edition = `${b.metadata.modified_date}|${b.spine.length}|${Object.keys(b.manifest).length}`;
-    return `${CONTENT_FORMAT}|${b.key()}|${edition}|${section.href}|ps=${this.opts.theme.paragraphSpacing}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}|pf=${!!this.opts.publisherFonts}`;
+    return `${CONTENT_FORMAT}|${this.editionKey()}|${section.href}|ps=${this.opts.theme.paragraphSpacing}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}|pf=${!!this.opts.publisherFonts}`;
   }
 
   /** Serialize + write after the current work (the first page) is done. */
@@ -587,7 +601,9 @@ export class ReaderEngine {
         if (content.vertical) this.foundVertical();
         return content;
       });
-      p.catch(() => this.contents.delete(index));
+      p.catch(() => {
+        if (this.contents.get(index) === p) this.contents.delete(index);
+      });
       this.contents.set(index, p);
     }
     return p;
@@ -767,12 +783,17 @@ export class ReaderEngine {
       }
     }
     this.pictures.set(key, d);
-    while (this.pictures.size > Math.max(3, this.flags.maxPictures)) {
+    this.trimPictures(3);
+    return d;
+  }
+
+  /** Drop the oldest pages and tiles beyond `maxPictures` (and at least `min`). */
+  private trimPictures(min: number): void {
+    while (this.pictures.size > Math.max(min, this.flags.maxPictures)) {
       const [oldKey, old] = this.pictures.entries().next().value as [string, PageDrawable];
       this.pictures.delete(oldKey);
       disposeLater(old.picture, old.image);
     }
-    return d;
   }
 
   /** Back-compat: the recorded picture for a page (undefined in image mode). */
@@ -854,11 +875,7 @@ export class ReaderEngine {
     this.emit({ name: 'tile', section: sectionIndex, ms: now() - t0, detail: { tile: k } });
     this.pictures.set(key, { picture });
     // the scrolled list shows ~2 tiles and keeps a few around; allow a little more room
-    while (this.pictures.size > Math.max(6, this.flags.maxPictures)) {
-      const [oldKey, old] = this.pictures.entries().next().value as [string, PageDrawable];
-      this.pictures.delete(oldKey);
-      disposeLater(old.picture, old.image);
-    }
+    this.trimPictures(6);
     return picture;
   }
 
@@ -897,8 +914,7 @@ export class ReaderEngine {
 
   /** Everything that changes the content model's text is part of the key. */
   private textIndexKey(): string {
-    const b = this.book;
-    return `textindex|${CONTENT_FORMAT}|${b.key()}|${b.metadata.modified_date}|${b.spine.length}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}|pf=${!!this.opts.publisherFonts}`;
+    return `textindex|${CONTENT_FORMAT}|${this.editionKey()}|css=${this.opts.publisherStyles !== false}|fn=${!!this.opts.footnotePopups}|pf=${!!this.opts.publisherFonts}`;
   }
 
   /** The book's text index, if built (see `buildTextIndex`). */
@@ -1047,7 +1063,7 @@ export class ReaderEngine {
   async progressOf(cfi: string): Promise<number | undefined> {
     const index = await this.buildTextIndex();
     const c = new EpubCFI(cfi).collapse();
-    const section = this.section(c.spinePos);
+    const section = this.book.spine.atCfiPosition(c.spinePos);
     if (!index || !section) return undefined;
     const content = await this.content(section.index);
     const pos = locateStepPosition(content, c.path.steps, c.path.terminal.offset ?? 0) ?? { block: 0, index: 0 };
@@ -1088,15 +1104,15 @@ export class ReaderEngine {
     this.highlightRanges.clear();
     this.highlightShapes.clear();
     for (const h of list) {
-      let spinePos: number;
+      let section: Section | undefined;
       try {
-        spinePos = new EpubCFI(h.cfiRange).spinePos;
+        section = this.book.spine.atCfiPosition(new EpubCFI(h.cfiRange).spinePos);
       } catch {
         continue; // not a CFI
       }
-      if (!this.section(spinePos)) continue;
-      let arr = this.highlights.get(spinePos);
-      if (!arr) this.highlights.set(spinePos, (arr = []));
+      if (!section) continue;
+      let arr = this.highlights.get(section.index);
+      if (!arr) this.highlights.set(section.index, (arr = []));
       arr.push(h);
     }
   }
@@ -1338,7 +1354,7 @@ export class ReaderEngine {
     if (typeof target === 'number') return this.section(target) ? { section: target, page: 0, pos: { block: 0, index: 0 } } : undefined;
     if (EpubCFI.isCfiString(target)) {
       const cfi = new EpubCFI(target).collapse(); // a range goes to its start
-      const section = this.section(cfi.spinePos);
+      const section = this.book.spine.atCfiPosition(cfi.spinePos);
       if (!section) return undefined;
       const content = await this.content(section.index);
       // from the CFI's steps (no DOM needed, so cached content is enough) …
@@ -1412,6 +1428,7 @@ export class ReaderEngine {
 
   dispose(): void {
     this.disposed = true;
+    this.unhookMetrics();
     this.textIndexListeners.clear();
     this.invalidateLayouts();
     this.images.clear();

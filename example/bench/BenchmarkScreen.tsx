@@ -48,7 +48,6 @@ export function parseBenchUrl(url: string): BenchConfig | null {
 }
 
 function log(tag: string, data: object = {}) {
-   
   console.log(`[perf] ${JSON.stringify({ tag, ...data })}`);
 }
 
@@ -196,7 +195,6 @@ export default function BenchmarkScreen({ config, onClose }: { config: BenchConf
     return () => {
       cancelled.current = true;
     };
-     
   }, []);
 
   return (

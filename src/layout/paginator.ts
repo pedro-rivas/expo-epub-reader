@@ -232,12 +232,11 @@ export class Paginator {
 
     // ---- atomic blocks -------------------------------------------------------
     if (b.kind !== 'text' || !b.lines || b.lines.length === 0) {
-      let h = Math.min(b.height, pageHeight);
+      const h = Math.min(b.height, pageHeight);
       if (this.y > 0 && this.y + gap + inset + h > pageHeight) {
         this.newPage();
       }
       const top = (this.y === 0 ? 0 : this.y + gap) + (b.fullPage ? 0 : inset);
-      if (b.fullPage) h = Math.min(b.height, pageHeight);
       this.addSlice({ block: i, y: top, offsetY: 0, height: h, startChar: 0, endChar: 0 });
       this.y = top + h + (b.insetBottom ?? 0);
       this.prevMarginBottom = b.marginBottom;
@@ -369,7 +368,7 @@ export class Paginator {
           this.y = top + this.header.height;
         }
       }
-      this.rowTop = (this.y === 0 ? 0 : this.y + (this.y > 0 && this.slices.length && !this.slices[this.slices.length - 1].repeated ? gap : 0)) + (b.insetTop ?? 0);
+      this.rowTop = (this.y === 0 ? 0 : this.y + (this.slices.length && !this.slices[this.slices.length - 1].repeated ? gap : 0)) + (b.insetTop ?? 0);
       this.y = this.rowTop + h;
       if (row.repeat) {
         if (!this.header) this.header = { table: row.table, cells: [], height: 0 };

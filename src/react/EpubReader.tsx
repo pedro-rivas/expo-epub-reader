@@ -5,7 +5,7 @@
  * changes (see readerView.ts), the anchor CFI is resolved in the new view, and positions
  * produced by restores never move the anchor (no drift).
  */
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import type { SkTypefaceFontProvider } from 'react-native-skia';
 
@@ -215,7 +215,6 @@ export interface EpubReaderRef {
 
 const isCfi = (t: unknown): t is string => typeof t === 'string' && t.startsWith('epubcfi(');
 
- 
 async function* noResults(): AsyncGenerator<SearchHit> {}
 
 export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function EpubReader(props, ref) {
@@ -247,7 +246,6 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   callbacks.current = props;
   const onMetric = useCallback<MetricListener>((m) => callbacks.current.onMetric?.(m), []);
   const experimentsKey = JSON.stringify(props.experimental ?? {});
-   
   const experiments = useMemo(() => resolveExperiments(props.experimental), [experimentsKey]);
   /** The view the props ask for, and the one showing (they differ while a switch restores the position). */
   const wantedView = readerView(flow, props.pageTurn ?? 'slide', experiments.pager === 'reanimated', pagerUiThreadAvailable());
@@ -277,7 +275,21 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     engineBook.current = book;
   }
   const engine = engineRef.current;
-  useEffect(() => () => engineRef.current?.dispose(), []);
+  // disposed on unmount; StrictMode unmounts and mounts again, so a remount makes a new one
+  const [, remake] = useReducer((n: number) => n + 1, 0);
+  const unmounted = useRef(false);
+  useEffect(() => {
+    if (unmounted.current) {
+      unmounted.current = false;
+      remake();
+    }
+    return () => {
+      unmounted.current = true;
+      engineRef.current?.dispose();
+      engineRef.current = null;
+      engineBook.current = null;
+    };
+  }, []);
   // two-page spreads follow the requested flow (not the view still showing), so a flow
   // switch re-lays out once and the switch below lands on the new layout
   const columns = size ? spreadColumns(spread, flow, size.width, size.height) : 1;
@@ -386,7 +398,9 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   const initialisedFor = useRef<Book | null>(null);
   useEffect(() => {
     if (!engine || initialisedFor.current === book) return;
-    // first mount, or a different book passed to the same reader
+    // first mount, or a different book passed to the same reader (its first page is timed
+    // from now)
+    if (initialisedFor.current) mountedAt.current = now();
     initialisedFor.current = book;
     lastCfi.current = isCfi(initialLocation) ? initialLocation : undefined;
     lastReported.current = undefined;
@@ -408,10 +422,14 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   // ---- view switch (flow, or slide <-> curl): resolve the anchor in the new view --------
   // The new view mounts with the last jump, which page turns never update: without a fresh
   // jump it would open wherever the reader last jumped to (often the start of the book).
+  // A newer run supersedes a pending switch (switching back before it landed drops it); a
+  // jump made meanwhile only cancels the restore, the switch still lands.
+  const switchToken = useRef(0);
   useEffect(() => {
+    const token = ++switchToken.current;
     if (wantedView === activeView) return;
     const cfi = lastCfi.current;
-    const token = ++restoreToken.current;
+    const restore = ++restoreToken.current;
     lastReported.current = undefined; // page numbers differ per flow: always re-emit the location
     select(null);
     if (!engine || !cfi) {
@@ -420,12 +438,17 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     }
     engine
       .resolve(cfi)
-      .then((t) => {
-        if (token !== restoreToken.current) return;
-        setActiveView(wantedView);
-        if (t) go(t, true);
-      })
-      .catch(reportError);
+      .then(
+        (t) => {
+          if (token !== switchToken.current) return;
+          setActiveView(wantedView);
+          if (t && restore === restoreToken.current) go(t, true);
+        },
+        (e) => {
+          reportError(e);
+          if (token === switchToken.current) setActiveView(wantedView);
+        },
+      );
   }, [wantedView, activeView, engine, go, reportError, select]);
 
   // ---- callbacks shared by both views -----------------------------------------------

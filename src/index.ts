@@ -8,7 +8,7 @@ export type { RunStyle, BlockStyle } from './content/styles';
 
 // Layout (Skia)
 export { paginate, pageForPosition } from './layout/paginator';
-export type { MeasuredBlock, MeasuredLine, Page, PagePosition, PageSlice } from './layout/paginator';
+export type { MeasuredBlock, MeasuredLine, MeasuredRow, Page, PagePosition, PageSlice, PaginateOptions } from './layout/paginator';
 export { ChapterLayout, layoutChapter } from './layout/typesetter';
 export type { AccessibilityItem, HitResult, Hyphenator, LaidOutBlock } from './layout/typesetter';
 export { ImageCache } from './layout/images';

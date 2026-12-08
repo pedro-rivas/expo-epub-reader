@@ -15,7 +15,6 @@ interface Props {
   end?: CaretRect;
   color: string;
   onDrag: (side: HandleSide, x: number, y: number) => void;
-  onDragEnd?: () => void;
 }
 
 const KNOB = 14;
@@ -38,8 +37,6 @@ class Handle extends React.Component<HandleProps> {
       this.origin = { x: c.x, y: c.y + c.height / 2 };
     },
     onPanResponderMove: (_e, g) => this.props.onDrag(this.props.side, this.origin.x + g.dx, this.origin.y + g.dy),
-    onPanResponderRelease: () => this.props.onDragEnd?.(),
-    onPanResponderTerminate: () => this.props.onDragEnd?.(),
   });
 
   override render() {
@@ -66,11 +63,11 @@ class Handle extends React.Component<HandleProps> {
   }
 }
 
-export function SelectionHandles({ start, end, color, onDrag, onDragEnd }: Props) {
+export function SelectionHandles({ start, end, color, onDrag }: Props) {
   return (
     <>
-      {start ? <Handle side="start" caret={start} color={color} onDrag={onDrag} onDragEnd={onDragEnd} /> : null}
-      {end ? <Handle side="end" caret={end} color={color} onDrag={onDrag} onDragEnd={onDragEnd} /> : null}
+      {start ? <Handle side="start" caret={start} color={color} onDrag={onDrag} /> : null}
+      {end ? <Handle side="end" caret={end} color={color} onDrag={onDrag} /> : null}
     </>
   );
 }

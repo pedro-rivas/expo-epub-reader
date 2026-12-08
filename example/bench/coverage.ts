@@ -7,7 +7,7 @@
  *  - scroll:  blocks → continuous strip (monotonic, inside the strip)
  *
  * Parser coverage (source XHTML → blocks) doesn't depend on Skia and lives in
- * `example/qa/parserCoverage.test.ts`.
+ * `qa/parserCoverage.test.ts`.
  *
  * Overlaps that only cover whitespace (Skia's line boxes share the newline char of a
  * hard line break) are not counted: no visible text is lost or repeated.

@@ -54,7 +54,6 @@ const files = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.endsWith(
       section.unload();
     }
     if (process.env.EPUB_STATS) {
-       
       console.log(file, JSON.stringify({ title: book.metadata.title, version: book.metadata.version, spine: book.spine.length, toc: book.navigation.length, cover: book.cover, textBlocks, images }));
     }
     expect(textBlocks).toBeGreaterThan(50);

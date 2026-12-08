@@ -96,6 +96,16 @@ describe('StyleResolver', () => {
     const r = new StyleResolver([parseStyleSheet(`.c { a: 1 } p { b: 1 }`), parseStyleSheet(`p { b: 2 } .c { a: 2 }`)]);
     expect(r.declarationsFor(byId(d, 'x'))).toBe('b: 1;b: 2;a: 1;a: 2');
   });
+
+  it('orders sheets as the chapter lists them, not as they were first parsed', () => {
+    // b.css parsed first (an earlier chapter linked only it), then a.css; this chapter
+    // links a.css before b.css, so b.css must win the tie
+    const b = parseStyleSheet(`p { color: b }`);
+    const a = parseStyleSheet(`p { color: a }`);
+    const d = doc(`<p id="x">x</p>`);
+    expect(new StyleResolver([a, b]).declarationsFor(byId(d, 'x'))).toBe('color: a;color: b');
+    expect(new StyleResolver([b, a]).declarationsFor(byId(d, 'x'))).toBe('color: b;color: a');
+  });
 });
 
 describe('stylesheetRefs', () => {

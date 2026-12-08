@@ -78,14 +78,17 @@ export function layoutKey(t: ReaderTheme, width: number, height: number): string
     t.lineHeight,
     t.fontFamilies.join(','),
     (t.headingFontFamilies ?? []).join(','),
+    t.sansSerifFamilies.join(','),
+    t.monospaceFamilies.join(','),
     t.margins.top,
     t.margins.right,
     t.margins.bottom,
     t.margins.left,
     t.paragraphSpacing,
     t.textAlign,
-    // colors are baked into paragraphs too
+    // colors are baked into paragraphs too (and boxes are filled relative to the background)
     t.textColor,
+    t.backgroundColor,
     t.linkColor,
     t.mutedColor,
   ].join('|');

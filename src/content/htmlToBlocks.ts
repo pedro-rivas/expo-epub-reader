@@ -23,7 +23,6 @@ import { EpubCFI, type CfiStep } from '../core/epubcfi';
 import { isAbsoluteUrl, resolveFrom } from '../core/utils/path';
 import {
   ELEMENT_NODE,
-  NS,
   bodyOf,
   elementChildren,
   epubType,
@@ -644,7 +643,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       }
       if (tag === 'image') {
         // SVG <image xlink:href="..."> (common for cover pages)
-        const src = el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || el.getAttribute('xlink:href') || el.getAttribute('href');
+        const src = svgImageHref(el);
         if (src) addImage(el, src, floated ? { ...ctx, float: floated } : ctx);
         continue;
       }
@@ -1029,7 +1028,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         if (c.nodeType !== ELEMENT_NODE) continue;
         const ce = c as Element;
         if (localName(ce) === 'image') {
-          const src = ce.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || ce.getAttribute('xlink:href') || ce.getAttribute('href');
+          const src = svgImageHref(ce);
           if (src) addImage(ce, src, ctx);
         } else stack.push(ce);
       }
@@ -1125,7 +1124,11 @@ function boxDecoration(css: InlineCss): Pick<Box, 'border' | 'background' | 'rad
   return { border, ...(background ? { background } : {}), ...(css.radius ? { radius: css.radius } : {}) };
 }
 
-/** Concatenated plain text of a text block. */
+/** An SVG `<image>`'s picture (`xlink:href`, or SVG 2 `href`). */
+function svgImageHref(el: Element): string | null {
+  return el.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || el.getAttribute('xlink:href') || el.getAttribute('href');
+}
+
 /** `<aside>` holding a footnote (EPUB 3 `epub:type` or DPUB-ARIA role). */
 function isFootnoteAside(el: Element, type: string): boolean {
   return /\b(footnote|endnote|rearnote|note)\b/.test(type) || /\bdoc-(footnote|endnote)\b/.test(el.getAttribute('role') ?? '');
@@ -1150,6 +1153,7 @@ function isNoteRef(el: Element, type: string, rawHref: string, inSup: boolean): 
   return sup || /(^|[\s_-])(fn|note|footnote|endnote|noteref)/i.test(el.getAttribute('class') ?? '') || /^(fn|note|footnote|endnote|n)[\W_]?\d/i.test(rawHref.slice(hash + 1));
 }
 
+/** Concatenated plain text of a text block. */
 export function blockText(block: TextBlock): string {
   return block.runs.map((r) => r.text).join('');
 }
@@ -1314,7 +1318,6 @@ function contains(ancestor: Node, node: Node): boolean {
   return false;
 }
 
-export { NS };
 
 /** SVG elements that draw something themselves (an <svg> with only <image>s is a picture frame). */
 const SVG_DRAWING = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'use']);

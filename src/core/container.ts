@@ -8,6 +8,10 @@ export const CONTAINER_PATH = 'META-INF/container.xml';
 export class Container {
   packagePath = '';
   directory = '';
+  /**
+   * @deprecated Always `''`: the XML parser doesn't report the declared encoding (kept from
+   * epub.js for compatibility; text is decoded as UTF-8 or, with a BOM, UTF-16).
+   */
   encoding = '';
 
   constructor(containerDocument?: Document) {
@@ -22,6 +26,5 @@ export class Container {
     this.packagePath = normalize(safeDecode(fullPath)).replace(/^\/+/, '');
     const idx = this.packagePath.lastIndexOf('/');
     this.directory = idx === -1 ? '' : this.packagePath.slice(0, idx);
-    this.encoding = (containerDocument as unknown as { xmlEncoding?: string }).xmlEncoding ?? '';
   }
 }

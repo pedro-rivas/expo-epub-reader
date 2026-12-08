@@ -118,6 +118,5 @@ test('parser coverage of the example books', async () => {
   const out = join(ROOT, 'qa-results', '2026-12-01');
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'parser-coverage.json'), JSON.stringify({ report, missing }, null, 2));
-   
   console.log(JSON.stringify(report, null, 2), `\n${missing.length} missing runs`, missing.slice(0, 15));
 });

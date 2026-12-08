@@ -2,7 +2,7 @@
  * Footnote / endnote text for popups: given the element a note reference points at,
  * find the note around it and return its text without the link back to the reference.
  */
-import { ELEMENT_NODE, TEXT_NODE, epubType, getElementById, localName, type Document, type Element, type Node } from '../core/utils/xml';
+import { ELEMENT_NODE, epubType, getElementById, isText, localName, type Document, type Element, type Node } from '../core/utils/xml';
 
 /** Elements that can hold a whole note. */
 const NOTE_CONTAINERS = new Set(['aside', 'li', 'p', 'div', 'section', 'dd', 'dt', 'td', 'blockquote', 'footer', 'note', 'span']);
@@ -22,7 +22,7 @@ const isEl = (n: Node | null | undefined): n is Element => !!n && n.nodeType ===
  * nearest note-like ancestor (a `<p>` around an `<a id="fn1">`, an `<li>` endnote…).
  */
 export function noteElement(doc: Document, id: string): Element | undefined {
-  let el: Element | null = getElementById(doc, id);
+  const el = getElementById(doc, id);
   if (!el) return undefined;
   for (let e: Element | null = el; e; e = isEl(e.parentNode) ? (e.parentNode as Element) : null) {
     const tag = localName(e);
@@ -30,9 +30,9 @@ export function noteElement(doc: Document, id: string): Element | undefined {
     // a <span id> marker inside a paragraph is not the note: keep climbing to the block
     if (NOTE_CONTAINERS.has(tag) && !(tag === 'span' && e === el && hasBlockParent(e))) return e;
   }
-  // an id on a big container (e.g. a whole endnotes <section>): use the element itself
-  el = getElementById(doc, id);
-  return el && !TOO_BIG.has(localName(el)) ? el : undefined;
+  // no note-like block around it (e.g. an `<h3 id>` straight in the body): the element
+  // itself, unless it is a whole chapter or body
+  return !TOO_BIG.has(localName(el)) ? el : undefined;
 }
 
 function hasBlockParent(e: Element): boolean {
@@ -52,7 +52,7 @@ export function noteText(note: Element): string {
   const parts: string[] = [];
   const walk = (n: Node) => {
     for (let c = n.firstChild; c; c = c.nextSibling) {
-      if (c.nodeType === TEXT_NODE || c.nodeType === 4) parts.push(c.nodeValue ?? '');
+      if (isText(c)) parts.push(c.nodeValue ?? '');
       else if (isEl(c)) {
         const tag = localName(c);
         if (SKIP.has(tag)) continue;

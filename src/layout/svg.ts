@@ -5,7 +5,7 @@
  */
 
 /** CSS default size of a replaced element without a size (300×150). */
-export const DEFAULT_SVG_SIZE = { width: 300, height: 150 };
+const DEFAULT_SVG_SIZE = { width: 300, height: 150 };
 
 /** The path or media type names an SVG file. */
 export function isSvgPath(path: string, mediaType?: string): boolean {
