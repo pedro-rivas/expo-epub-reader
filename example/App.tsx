@@ -238,9 +238,12 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
   const reader = useRef<EpubReaderRef>(null);
   const [chrome, setChrome] = useState(true);
   const [tocOpen, setTocOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [themeIndex, setThemeIndex] = useState(0);
   const [fontSize, setFontSize] = useState(18);
   const [flow, setFlow] = useState<'paginated' | 'scrolled'>('paginated');
+  /** Pages slide or curl like paper (paginated flow). */
+  const [curl, setCurl] = useState(false);
   /** Two pages side by side where there's room (tablets in landscape, an unfolded phone); the toggle shows only there. */
   const [twoPages, setTwoPages] = useState(true);
   /** The reader's own size (what `spread="auto"` looks at), for showing the toggle only where it applies. */
@@ -308,6 +311,7 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
             book={book}
             flow={flow}
             spread={twoPages ? 'auto' : 'none'}
+            pageTurn={curl ? 'curl' : 'slide'}
             theme={theme}
             highlights={highlights}
             onSelectionChange={setSelection}
@@ -339,26 +343,8 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           {currentToc?.label ?? book?.metadata.title ?? ''}
         </Text>
         <View style={styles.row}>
-          <Pressable testID="font-smaller" onPress={() => setFontSize((s) => Math.max(12, s - 2))} hitSlop={6}>
-            <Text style={[styles.headerButton, { color: fg, fontSize: 14 }]}>A−</Text>
-          </Pressable>
-          <Pressable testID="font-larger" onPress={() => setFontSize((s) => Math.min(34, s + 2))} hitSlop={6}>
-            <Text style={[styles.headerButton, { color: fg, fontSize: 18 }]}>A+</Text>
-          </Pressable>
-          <Pressable
-            testID="flow"
-            onPress={() => setFlow((f) => (f === 'paginated' ? 'scrolled' : 'paginated'))}
-            hitSlop={6}
-          >
-            <Text style={[styles.headerButton, { color: fg }]}>{flow === 'paginated' ? '⇅' : '⇆'}</Text>
-          </Pressable>
-          {canSpread ? (
-            <Pressable testID="spread" onPress={() => setTwoPages((t) => !t)} hitSlop={6} accessibilityLabel={twoPages ? 'One page' : 'Two pages'}>
-              <Text style={[styles.headerButton, { color: fg }]}>{twoPages ? '▯' : '▯▯'}</Text>
-            </Pressable>
-          ) : null}
-          <Pressable testID="theme" onPress={() => setThemeIndex((i) => (i + 1) % THEMES.length)} hitSlop={6}>
-            <Text style={[styles.headerButton, { color: fg }]}>◐</Text>
+          <Pressable testID="settings" onPress={() => setSettingsOpen(true)} hitSlop={6} accessibilityLabel="Reading settings">
+            <Text style={[styles.headerButton, { color: fg }]}>Aa</Text>
           </Pressable>
           <Pressable testID="read-aloud" onPress={startReading} hitSlop={6}>
             <Text style={[styles.headerButton, { color: fg }]}>🔊</Text>
@@ -468,6 +454,87 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
 
       <SearchSheet search={search} />
 
+      {/* reading settings: a sheet over the page, so changes show behind it */}
+      <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)}>
+        <Pressable testID="settings-backdrop" style={styles.sheetBackdrop} onPress={() => setSettingsOpen(false)}>
+          <Pressable
+            style={[styles.noteCard, styles.sheetEdge, { backgroundColor: bg, paddingBottom: insets.bottom + 16, borderColor: base.mutedColor }]}
+            onPress={() => {}}
+          >
+            <View style={[styles.row, { justifyContent: 'space-between', marginBottom: 4 }]}>
+              <Text style={[styles.noteTitle, { color: base.mutedColor, marginBottom: 0 }]}>Reading settings</Text>
+              <Pressable testID="settings-done" hitSlop={8} onPress={() => setSettingsOpen(false)}>
+                <Text style={styles.headerButton}>Done</Text>
+              </Pressable>
+            </View>
+            <Setting label="Theme" color={fg}>
+              <Choice
+                testID="theme"
+                options={THEMES.map((t, i) => ({ label: t.name, value: i }))}
+                value={themeIndex}
+                onChange={setThemeIndex}
+                color={fg}
+              background={bg}
+              />
+            </Setting>
+            <Setting label="Text size" color={fg}>
+              <View style={[styles.row, { gap: 0 }]}>
+                <Pressable testID="font-smaller" style={[styles.sizeButton, { borderColor: fg }]} onPress={() => setFontSize((s) => Math.max(12, s - 2))}>
+                  <Text style={[styles.choiceText, { color: fg, fontSize: 13 }]}>A−</Text>
+                </Pressable>
+                <Text style={[styles.choiceText, { color: fg, minWidth: 44, textAlign: 'center' }]}>{fontSize}</Text>
+                <Pressable testID="font-larger" style={[styles.sizeButton, { borderColor: fg }]} onPress={() => setFontSize((s) => Math.min(34, s + 2))}>
+                  <Text style={[styles.choiceText, { color: fg, fontSize: 18 }]}>A+</Text>
+                </Pressable>
+              </View>
+            </Setting>
+            <Setting label="Reading" color={fg}>
+              <Choice
+                testID="flow"
+                options={[
+                  { label: 'Pages', value: 'paginated' as const },
+                  { label: 'Scroll', value: 'scrolled' as const },
+                ]}
+                value={flow}
+                onChange={setFlow}
+                color={fg}
+              background={bg}
+              />
+            </Setting>
+            {flow === 'paginated' ? (
+              <Setting label="Page turn" color={fg}>
+                <Choice
+                  testID="page-turn"
+                  options={[
+                    { label: 'Slide', value: false },
+                    { label: 'Curl', value: true },
+                  ]}
+                  value={curl}
+                  onChange={setCurl}
+                  color={fg}
+                background={bg}
+                />
+              </Setting>
+            ) : null}
+            {canSpread ? (
+              <Setting label="Pages" color={fg}>
+                <Choice
+                  testID="spread"
+                  options={[
+                    { label: 'One', value: false },
+                    { label: 'Two', value: true },
+                  ]}
+                  value={twoPages}
+                  onChange={setTwoPages}
+                  color={fg}
+                background={bg}
+                />
+              </Setting>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       {/* footnote popup */}
       <Modal visible={!!note} transparent animationType="fade" onRequestClose={() => setNote(null)}>
         <Pressable style={styles.noteBackdrop} onPress={() => setNote(null)}>
@@ -522,6 +589,60 @@ function ReaderScreen({ source, onClose }: { source: EpubSource; onClose: () => 
           </ScrollView>
         </View>
       </Modal>
+    </View>
+  );
+}
+
+/** A row of the settings sheet: a label and its control. */
+function Setting({ label, color, children }: { label: string; color: string; children: React.ReactNode }) {
+  return (
+    <View style={[styles.row, styles.settingRow]}>
+      <Text style={[styles.settingLabel, { color }]}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** A segmented control: one of a few options. */
+function Choice<T>({
+  options,
+  value,
+  onChange,
+  color,
+  background,
+  testID,
+}: {
+  options: { label: string; value: T }[];
+  value: T;
+  onChange: (value: T) => void;
+  /** The text colour (fills the selected option) and the page colour (its label). */
+  color: string;
+  background: string;
+  testID: string;
+}) {
+  return (
+    <View style={[styles.row, { gap: 0 }]} accessibilityRole="radiogroup">
+      {options.map((o, i) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.label}
+            testID={`${testID}-${o.label.toLowerCase()}`}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(o.value)}
+            style={[
+              styles.choice,
+              { borderColor: color, backgroundColor: selected ? color : 'transparent' },
+              i > 0 && { borderLeftWidth: 0 },
+              i === 0 && { borderTopLeftRadius: 8, borderBottomLeftRadius: 8 },
+              i === options.length - 1 && { borderTopRightRadius: 8, borderBottomRightRadius: 8 },
+            ]}
+          >
+            <Text style={[styles.choiceText, { color: selected ? background : color }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -715,6 +836,21 @@ const styles = StyleSheet.create({
   tocCurrent: { backgroundColor: '#eef4ff' },
   tocText: { fontSize: 16 },
   noteBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.25)' },
+  sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.1)' },
+  sheetEdge: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    // a phone's width at most, centred on tablets
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+  },
+  sizeButton: { borderWidth: 1, borderRadius: 8, width: 52, height: 38, alignItems: 'center', justifyContent: 'center' },
+  settingRow: { justifyContent: 'space-between', paddingVertical: 10 },
+  settingLabel: { fontSize: 16 },
+  choice: { borderWidth: 1, paddingVertical: 7, paddingHorizontal: 14, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  choiceText: { fontSize: 15, fontWeight: '600' },
   noteCard: { paddingHorizontal: 20, paddingTop: 16, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   noteTitle: { fontSize: 13, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
   noteText: { fontSize: 17, lineHeight: 25 },

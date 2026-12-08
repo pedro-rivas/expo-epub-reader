@@ -45,7 +45,12 @@ export interface ViewProps {
   pressHighlight: HighlightPressHandler | null;
   /** When to add the screen-reader layer (see EpubReaderProps.accessibilityLayer). */
   accessibilityLayer: 'auto' | 'always' | 'off';
+  /** How pages turn (paged views; 'curl' only in the UI-thread pager). */
+  pageTurn: PageTurn;
 }
+
+/** How pages turn: 'slide' (the next page slides in) or 'curl' (the page curls like paper). */
+export type PageTurn = 'slide' | 'curl';
 
 export interface ViewHandle {
   next(): void;

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Reading
+
+- **Page curl:** `pageTurn="curl"` turns pages like paper. The corner nearest your finger lifts and follows it, the back of the page shows the theme's paper with a trace of the print, and taps and `next()`/`prev()` curl the page over too. Right-to-left books curl from the left edge. Needs the optional Reanimated, worklets and gesture-handler packages; without them pages slide. New type: `PageTurn`.
+- **UI-thread pager (`experimental.pager: 'reanimated'`, and the curl):** a drag now moves the page as soon as the finger moves. It used to wait for the long-press delay (0.42 s) before following the finger.
+
+### Example app
+
+- A reading settings sheet (the **Aa** button) gathers the settings that were header buttons: theme, text size, pages or scroll, page turn (slide or curl) and, where there's room, one or two pages.
+
 ## 0.10.0 — 2026-12-08
 
 ### Rendering
