@@ -17,6 +17,8 @@ pages on iOS and Android.
 </p>
 
 <p align="center">
+  <img src="docs/media/read-aloud.gif" width="200" alt="Read aloud: the sentence and the word being spoken are highlighted" />
+  &nbsp;
   <img src="docs/media/dark.png" width="200" alt="Dark theme" />
   &nbsp;
   <img src="docs/media/settings-sepia.png" width="200" alt="Sepia theme with the example app's reading settings" />
@@ -44,25 +46,31 @@ pages on iOS and Android.
 
 ## Install
 
+In an Expo project:
+
 ```sh
-npx expo install expo-epub-reader react-native-skia expo-file-system expo-build-properties
+npx expo install expo-epub-reader react-native-skia expo-file-system
 ```
 
-`react-native-skia` v3 needs a [development build](https://docs.expo.dev/develop/development-builds/introduction/) (not Expo Go) and Android `minSdkVersion` 26:
+The reader draws with native code, so it runs in a [development build](https://docs.expo.dev/develop/development-builds/introduction/), not in Expo Go:
 
-```json
-{ "expo": { "plugins": [["expo-build-properties", { "android": { "minSdkVersion": 26 } }]] } }
+```sh
+npx expo run:ios       # or npx expo run:android, or an EAS build
 ```
 
-**Requirements:** React Native 0.79 or later, React 19, `react-native-skia` 3.
+That's all: no config plugin, Babel or `app.json` changes. `expo-file-system` lets you open books by `uri` or `url` and keeps a cache of parsed chapters; without it, pass the book's bytes (`{ bytes }`).
 
-**Optional packages** turn on extra features:
+Add these for the features that need them:
 
-| Package | Enables |
+| Feature | Install |
 | --- | --- |
-| `expo-file-system` | opening books by `uri`/`url`, and the chapter cache |
-| `react-native-reanimated`, `react-native-worklets`, `react-native-gesture-handler` | the page curl and UI-thread page turns |
-| `expo-speech` | read aloud |
+| Page curl, and UI-thread page turns | `npx expo install react-native-reanimated react-native-worklets react-native-gesture-handler` |
+| Read aloud | `npx expo install expo-speech` |
+| Books bundled with the app | `npx expo install expo-asset`, and see [Bundling a book with your app](#bundling-a-book-with-your-app) |
+
+Rebuild the development build after adding any of them.
+
+**Requirements:** React Native 0.79 or later, React 19, `react-native-skia` 3. Tested with Expo SDK 58 (React Native 0.88) on iOS and Android.
 
 ## Quick start
 
@@ -72,7 +80,7 @@ import { ActivityIndicator, Linking, Text } from 'react-native';
 import { EpubReader, useEpub, sepiaTheme, type EpubReaderRef } from 'expo-epub-reader';
 
 export function Reader({ uri, savedCfi }: { uri: string; savedCfi?: string }) {
-  const source = useMemo(() => ({ uri }), [uri]); // or { url } / { bytes }
+  const source = useMemo(() => ({ uri }), [uri]); // a file:// uri, or { url } / { bytes }
   const { book, loading, error } = useEpub(source);
   const reader = useRef<EpubReaderRef>(null);
 
@@ -317,7 +325,7 @@ reader.current?.clearSelection();
 
 The reader can read the book aloud with the system voice, sentence by sentence, from the current page, a selection or any CFI, and on through the following chapters. The sentence being read is highlighted, the word being spoken more strongly, and the page turns (or scrolls) to follow the voice.
 
-It needs `expo-speech` (`npx expo install expo-speech`) and a new development build.
+It needs `expo-speech` (`npx expo install expo-speech`) and a new development build. [Watch a short demo](docs/media/read-aloud.mp4) (silent: the simulator recording has no sound).
 
 ```tsx
 const [speech, setSpeech] = useState<ReadAloudState>({ status: 'idle' }); // { status, sentence?: { cfi, text, sectionIndex } }
