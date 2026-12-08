@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.11.2 — 2026-12-08
 
-A line-by-line review of the whole codebase before the public release. Every fix below has a test.
+A line-by-line review of the whole codebase before the public release. Every fix below has a test. No breaking changes.
 
 ### Fixes
 
