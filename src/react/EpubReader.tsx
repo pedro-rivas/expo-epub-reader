@@ -25,7 +25,7 @@ import {
 } from './engine';
 import { ReadAloud, loadSpeech, type ReadAloudMark, type ReadAloudOptions, type ReadAloudState, type SpeechSynthesizer } from './readAloud';
 import { spreadColumns, type ReaderFlow, type ReaderSpread } from './spread';
-import type { HighlightPressHandler, Jump, ViewHandle, ViewProps, ViewRect } from './viewTypes';
+import type { HighlightPressHandler, Jump, PageTurn, ViewHandle, ViewProps, ViewRect } from './viewTypes';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
 import { isAbsoluteUrl } from '../core/utils/path';
@@ -135,6 +135,14 @@ export interface EpubReaderProps {
    * 'off': never.
    */
   accessibilityLayer?: 'auto' | 'always' | 'off';
+  /**
+   * How pages turn in the paginated flow: 'slide' (default), or 'curl': the page curls
+   * like paper, its corner following your finger (taps and `next()`/`prev()` curl it too).
+   * The curl runs on the UI thread and needs the optional react-native-reanimated,
+   * react-native-worklets and react-native-gesture-handler; without them pages slide.
+   * With reduce motion on, pages change without animating either way.
+   */
+  pageTurn?: PageTurn;
   /** Read aloud (`ref.readAloud`): called when reading starts, pauses, moves to another sentence or stops. */
   onReadAloudChange?: (state: ReadAloudState) => void;
   /**
@@ -596,6 +604,8 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
     setSize((s) => (s && Math.abs(s.width - width) < 1 && Math.abs(s.height - height) < 1 ? s : { width, height }));
   }, []);
 
+  // the curl needs the UI-thread pager (and its optional dependencies)
+  const curl = props.pageTurn === 'curl' && pagerUiThreadAvailable();
   const viewProps: ViewProps | null =
     size && engine
       ? {
@@ -617,6 +627,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
           select,
           selectionColor: props.selectionColor ?? DEFAULT_SELECTION_COLOR,
           accessibilityLayer: props.accessibilityLayer ?? 'auto',
+          pageTurn: curl ? 'curl' : 'slide',
           pressHighlight,
         }
       : null;
@@ -627,7 +638,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
         activeFlow === 'scrolled' ? (
           <ScrolledView ref={viewRef} {...viewProps} />
         ) : (
-          experiments.pager === 'reanimated' && pagerUiThreadAvailable() ? (
+          (experiments.pager === 'reanimated' && pagerUiThreadAvailable()) || curl ? (
             <PagedViewReanimated ref={viewRef} {...viewProps} />
           ) : (
             <PagedView ref={viewRef} {...viewProps} />

@@ -36,7 +36,7 @@ export type { ContentMatch, SearchOptions } from './content/search';
 export { EpubReader } from './react/EpubReader';
 export { AUTO_SPREAD_MIN, DEFAULT_READ_ALOUD_SENTENCE_COLOR, DEFAULT_READ_ALOUD_WORD_COLOR, spreadColumns } from './react/EpubReader';
 export type { EpubReaderProps, EpubReaderRef, HighlightPress, ReadAloudControls, ReaderFlow, ReaderSpread } from './react/EpubReader';
-export type { ViewRect } from './react/viewTypes';
+export type { PageTurn, ViewRect } from './react/viewTypes';
 export { ReadAloud, loadSpeech } from './react/readAloud';
 export type { ReadAloudCallbacks, ReadAloudMark, ReadAloudOptions, ReadAloudState, ReadAloudStatus, SpeechSynthesizer } from './react/readAloud';
 export { useEpub } from './react/useEpub';

@@ -4,22 +4,37 @@
  * Gesture Handler), so they stay smooth while JavaScript is busy; JS only commits the new
  * position afterwards. Same page logic as PagedView (positions, partial layouts, prefetch).
  *
+ * Pages slide, or curl (`pageTurn: 'curl'`): then the strip stays put and a canvas over it
+ * draws the page curling (see pageCurl.ts), the corner following the finger.
+ *
  * Reanimated, react-native-worklets and react-native-gesture-handler are optional peer
  * dependencies: `pagerUiThreadAvailable()` tells whether they are installed.
  */
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Canvas, Image as SkiaImage, Path, Picture } from 'react-native-skia';
+import { Canvas, Image as SkiaImage, Path, Picture, Skia, type SkShader } from 'react-native-skia';
 
 import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRef } from './a11y';
 import { comparePositions, unionRanges, type ContentRange } from '../content/ranges';
 import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
+import { curlGone, curlRadius, pageCurlEffect, pageShader, recordCurl } from './pageCurl';
 import { boundsOf, type ViewHandle, type ViewProps } from './viewTypes';
 
 /** Hold this long (ms) to select a word, as in PagedView. */
 const LONG_PRESS_MS = 420;
+/** A page curled over by a tap or next()/prev(), in ms. */
+const CURL_TURN_MS = 450;
+/** A dragged page curling the rest of the way (over or back), at most, in ms. */
+const CURL_RELEASE_MS = 360;
+
+/** The pages around the current one, as shaders for the curl. */
+interface CurlPages {
+  prev: SkShader | null;
+  cur: SkShader | null;
+  next: SkShader | null;
+}
 
 type ReanimatedModule = typeof import('react-native-reanimated', { with: { 'resolution-mode': 'import' } });
 type WorkletsModule = typeof import('react-native-worklets', { with: { 'resolution-mode': 'import' } });
@@ -185,20 +200,73 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   const signRef = useRef(sign);
   signRef.current = sign;
   const signSV = Rea.useSharedValue(sign);
+  const heightSV = Rea.useSharedValue(height);
+
+  // ---- page curl (UI thread) -----------------------------------------------------------
+  const curlFx = props.pageTurn === 'curl' ? pageCurlEffect() : null;
+  const curlOn = !!curlFx;
+  const curlOnRef = useRef(curlOn);
+  curlOnRef.current = curlOn;
+  /** 1 in curl mode (read by the gestures). */
+  const curlModeSV = Rea.useSharedValue(curlOn ? 1 : 0);
+  /** 1 while the curl is drawn over the strip. */
+  const curling = Rea.useSharedValue(0);
+  /** The turn being curled: 1 forward (the current page curls away), -1 back (the previous page curls in). */
+  const curlDirSV = Rea.useSharedValue(0);
+  // the lifted corner and where the finger has pulled it, with the spine on the left
+  const cornerX = Rea.useSharedValue(0);
+  const cornerY = Rea.useSharedValue(0);
+  const fingerX = Rea.useSharedValue(0);
+  const fingerY = Rea.useSharedValue(0);
+  // the pages of the turn under way (fixed when it starts) and the pages around this one
+  const curlFrom = Rea.useSharedValue<SkShader | null>(null);
+  const curlTo = Rea.useSharedValue<SkShader | null>(null);
+  const pagesSV = Rea.useSharedValue<CurlPages>({ prev: null, cur: null, next: null });
+  const pagesRef = useRef<CurlPages>({ prev: null, cur: null, next: null });
+  const paperSV = Rea.useSharedValue<number[]>([1, 1, 1, 1]);
+  useEffect(() => {
+    curlModeSV.value = curlOn ? 1 : 0;
+    paperSV.value = Array.from(Skia.Color(theme.backgroundColor));
+  }, [curlOn, theme.backgroundColor, curlModeSV, paperSV]);
+  const emptyPicture = useMemo(() => {
+    const recorder = Skia.PictureRecorder();
+    recorder.beginRecording(Skia.XYWHRect(0, 0, 1, 1));
+    return recorder.finishRecordingAsPicture();
+  }, []);
+  const curlPicture = Rea.useDerivedValue(() => {
+    const from = curlFrom.value;
+    const to = curlTo.value;
+    if (!curlFx || !curling.value || !from || !to) return emptyPicture;
+    return recordCurl(curlFx, from, to, {
+      width: widthSV.value,
+      height: heightSV.value,
+      cornerX: cornerX.value,
+      cornerY: cornerY.value,
+      fingerX: fingerX.value,
+      fingerY: fingerY.value,
+      radius: curlRadius(widthSV.value),
+      rtl: signSV.value === -1,
+      paper: paperSV.value,
+    });
+  });
 
   // a new width (or direction) moves every slot: re-centre the strip on the current page
   useLayoutEffect(() => {
     widthSV.value = width;
+    heightSV.value = height;
     signSV.value = sign;
     if (!animating.current) translateX.value = -sign * slotBase.current * width;
-  }, [width, sign, widthSV, signSV, translateX]);
+  }, [width, height, sign, widthSV, heightSV, signSV, translateX]);
 
   useLayoutEffect(() => {
     if (pendingCommit.current) {
       pendingCommit.current = false;
       animatingSV.value = 0;
+      // the new page is on the strip now: the curl (showing it too) can go
+      curling.value = 0;
+      curlDirSV.value = 0;
     }
-  }, [pos, animatingSV]);
+  }, [pos, animatingSV, curling, curlDirSV]);
 
   // ---- jumps from the shell (initial location, display(), relayout, mode switch) -----
   useEffect(() => {
@@ -222,16 +290,19 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       if (!target) {
         translateX.value = withSpring(-signRef.current * slotBase.current * widthRef.current, { overshootClamping: true });
         animatingSV.value = 0;
+        curling.value = 0;
+        curlDirSV.value = 0;
         return;
       }
       pendingCommit.current = true;
-      slotBase.current += dir; // the strip is already at the new rest position
+      slotBase.current += dir; // a slide left the strip at the new rest position; a curl didn't move it
       baseSV.value = slotBase.current;
+      translateX.value = -signRef.current * slotBase.current * widthRef.current;
       anchoredPos.current = null; // user navigation: the anchor follows the reader
       cb.current.select(null);
       setPos(target);
     },
-    [neighbour, translateX, animatingSV, baseSV, withSpring],
+    [neighbour, translateX, animatingSV, baseSV, curling, curlDirSV, withSpring],
   );
   const commitRef = useRef(commitTurn);
   commitRef.current = commitTurn;
@@ -248,12 +319,37 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       }
       animating.current = true;
       animatingSV.value = 1;
+      const pages = pagesRef.current;
+      const from = dir === 1 ? pages.cur : pages.prev;
+      const to = dir === 1 ? pages.next : pages.cur;
+      if (curlOnRef.current && from && to) {
+        // the bottom corner, pulled across and a little up (back: the reverse)
+        const w = widthRef.current;
+        const h = heightSV.value;
+        const gone = curlGone(w);
+        const lifted = h * 0.85;
+        curlFrom.value = from;
+        curlTo.value = to;
+        curlDirSV.value = dir;
+        cornerX.value = w;
+        cornerY.value = h;
+        fingerX.value = dir === 1 ? w : gone;
+        fingerY.value = dir === 1 ? h : lifted;
+        curling.value = 1;
+        const duration = turnMsSV.value ? CURL_TURN_MS : 0;
+        fingerY.value = withTiming(dir === 1 ? lifted : h, { duration });
+        fingerX.value = withTiming(dir === 1 ? gone : w, { duration }, (finished?: boolean) => {
+          'worklet';
+          if (finished) scheduleOnRN(commitFromUI, dir);
+        });
+        return;
+      }
       translateX.value = withTiming(rest - signRef.current * dir * widthRef.current, { duration: turnMsSV.value }, (finished?: boolean) => {
         'worklet';
         if (finished) scheduleOnRN(commitFromUI, dir);
       });
     },
-    [neighbour, translateX, animatingSV, commitFromUI, withTiming, withSpring, scheduleOnRN],
+    [neighbour, translateX, animatingSV, commitFromUI, withTiming, withSpring, scheduleOnRN, curlFrom, curlTo, curlDirSV, cornerX, cornerY, fingerX, fingerY, curling, heightSV, turnMsSV],
   );
 
   /** Read aloud: show the page with `p` (the next page turns; anything else jumps). */
@@ -408,15 +504,63 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
     handleTapRef.current(x, y);
   }, []);
 
+  /** Curl mode: the pan is active but hasn't moved yet (the move decides which way to curl). */
+  const curlPending = Rea.useSharedValue(0);
+  /** Starts curling: forward on a move toward the spine, back otherwise; the corner nearest the finger lifts. */
+  const startCurl = (translationX: number, y0: number) => {
+    'worklet';
+    const sgn = signSV.value;
+    const dir = translationX < 0 ? sgn : -sgn;
+    const pages = pagesSV.value;
+    const from = dir === 1 ? pages.cur : pages.prev;
+    const to = dir === 1 ? pages.next : pages.cur;
+    if ((dir === 1 && !canNext.value) || (dir === -1 && !canPrev.value) || !from || !to) {
+      curlDirSV.value = 0; // nothing to curl (yet): the strip slides instead
+      return;
+    }
+    const w = widthSV.value;
+    const h = heightSV.value;
+    curlFrom.value = from;
+    curlTo.value = to;
+    curlDirSV.value = dir;
+    cornerX.value = w;
+    cornerY.value = y0 < h / 3 ? 0 : y0 > (2 * h) / 3 ? h : y0;
+    fingerX.value = dir === 1 ? w : curlGone(w);
+    fingerY.value = cornerY.value;
+    curling.value = 1;
+  };
   const pan = Gh.usePanGesture({
     activeOffsetX: [-8, 8],
     failOffsetY: [-14, 14],
     onActivate: () => {
       'worklet';
       scheduleOnRN(clearSelectionFromUI); // a page swipe clears the selection
+      if (!curlModeSV.value || animatingSV.value) return;
+      // curl: the first move says which way (Android reports no translation on activation yet)
+      curlDirSV.value = 0;
+      curlPending.value = 1;
     },
     onUpdate: (e) => {
       'worklet';
+      if (curlPending.value) {
+        if (e.translationX === 0) return;
+        curlPending.value = 0;
+        startCurl(e.translationX, e.y - e.translationY);
+      }
+      if (curlModeSV.value && curlDirSV.value) {
+        if (!curling.value || animatingSV.value) return;
+        // forward, the corner follows the finger; back, the roll does, coming in from the
+        // spine's side (with the spine on the left: toward it is negative)
+        const w = widthSV.value || 1;
+        const h = heightSV.value;
+        const gone = curlGone(w);
+        const dx = e.translationX * signSV.value;
+        // (back: a fold at dx - R; the fold is at (corner + finger - πR) / 2)
+        const x = curlDirSV.value === 1 ? w + dx : 2 * dx - w + (Math.PI - 2) * curlRadius(w);
+        fingerX.value = Math.min(w, Math.max(gone, x));
+        fingerY.value = Math.min(1.5 * h, Math.max(-0.5 * h, cornerY.value + e.translationY));
+        return;
+      }
       if (!animatingSV.value) translateX.value = -signSV.value * baseSV.value * widthSV.value + e.translationX;
     },
     onDeactivate: (e) => {
@@ -430,6 +574,30 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       const left = e.translationX < -w * 0.18 || e.velocityX < -350;
       const right = e.translationX > w * 0.18 || e.velocityX > 350;
       const dir = (left ? sgn : right ? -sgn : 0) as 1 | -1 | 0;
+      curlPending.value = 0;
+      const curlDir = curlDirSV.value;
+      if (curlModeSV.value && curlDir) {
+        if (!curling.value) return;
+        // released: the page curls the rest of the way over, or back where it came from
+        const commit = dir === curlDir;
+        const gone = curlGone(w);
+        const target = (curlDir === 1) === commit ? gone : w;
+        const share = Math.min(1, (1.5 * Math.abs(target - fingerX.value)) / (w - gone));
+        const duration = turnMsSV.value ? 80 + (CURL_RELEASE_MS - 80) * share : 0;
+        animatingSV.value = 1;
+        fingerY.value = withTiming(cornerY.value, { duration });
+        fingerX.value = withTiming(target, { duration }, (finished?: boolean) => {
+          'worklet';
+          if (!finished) return;
+          if (commit) scheduleOnRN(commitFromUI, curlDir as 1 | -1);
+          else {
+            curling.value = 0;
+            curlDirSV.value = 0;
+            animatingSV.value = 0;
+          }
+        });
+        return;
+      }
       if (dir === 0 || (dir === 1 && !canNext.value) || (dir === -1 && !canPrev.value)) {
         translateX.value = withSpring(rest, { overshootClamping: true });
         return;
@@ -447,9 +615,13 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
       scheduleOnRN(tapFromUI, e.x, e.y);
     },
   });
-  // A finger held still selects; it fails as soon as it moves first, so swipes still turn.
+  // A finger held still selects. It fails as soon as the finger moves first (fail offsets
+  // only count before it activates), so the page pan, which waits for it, starts at once
+  // instead of after the long-press delay.
   const selectPan = Gh.usePanGesture({
     activateAfterLongPress: LONG_PRESS_MS,
+    failOffsetX: [-10, 10],
+    failOffsetY: [-10, 10],
     onActivate: (e) => {
       'worklet';
       scheduleOnRN(selectStartFromUI, e.x, e.y);
@@ -489,6 +661,37 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
   useEffect(() => {
     canPrev.value = prevPos ? 1 : 0;
     canNext.value = nextPos ? 1 : 0;
+  });
+
+  // the pages around this one as shaders for the curl (kept while their content is the same)
+  const shaderCache = useRef(new Map<string, { content: unknown[]; shader: SkShader }>());
+  const curlShader = (p: Pos | null): SkShader | null => {
+    if (!curlOn || !p || p.page < 0) return null;
+    const drawable = engine.page(p.section, p.page);
+    if (!drawable) return null;
+    const key = `${p.section}:${p.page}`;
+    const content = [drawable, props.highlightsVersion, theme.backgroundColor, width, height];
+    const cached = shaderCache.current.get(key);
+    if (cached && cached.content.every((c, i) => c === content[i])) return cached.shader;
+    const shader = pageShader({
+      width,
+      height,
+      background: theme.backgroundColor,
+      marks: engine.pageHighlights(p.section, p.page),
+      picture: drawable.picture ?? undefined,
+      image: drawable.image ?? undefined,
+    });
+    shaderCache.current.set(key, { content, shader });
+    return shader;
+  };
+  const curlPages: CurlPages = { prev: curlShader(prevPos), cur: curlShader(pos), next: curlShader(nextPos) };
+  if (curlOn) {
+    const keep = new Set([prevPos, pos, nextPos].map((p) => p && `${p.section}:${p.page}`));
+    for (const key of shaderCache.current.keys()) if (!keep.has(key)) shaderCache.current.delete(key);
+  }
+  pagesRef.current = curlPages;
+  useEffect(() => {
+    pagesSV.value = pagesRef.current;
   });
 
   return (
@@ -532,6 +735,11 @@ export const PagedViewReanimated = forwardRef<ViewHandle, ViewProps>(function Pa
           );
         })}
       </Rea.default.View>
+      {curlOn ? (
+        <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Picture picture={curlPicture} />
+        </Canvas>
+      ) : null}
       </View>
       </Gh.GestureDetector>
       </Gh.GestureHandlerRootView>

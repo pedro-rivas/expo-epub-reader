@@ -48,6 +48,7 @@ export function Reader({ uri }: { uri: string }) {
       book={book}
       flow={scrolled ? 'scrolled' : 'paginated'}       // switch any time; position is kept
       spread="auto"                                    // two pages side by side on tablets in landscape
+      pageTurn="curl"                                  // pages curl like paper ('slide' by default)
       theme={{ ...sepiaTheme, fontSize: 20 }}
       publisherStyles                                 // book CSS on (default); false = reader styles only
       initialLocation={savedCfi}                       // CFI, href#fragment or spine index
@@ -193,6 +194,24 @@ In the paginated flow the reader can show two pages side by side, like an open b
 - **Scrolled flow:** always one column.
 
 To offer a one/two-page toggle only where it does something, ask `spreadColumns('auto', flow, width, height)` with the reader's size (from `onLayout`). Keep the reader inside the safe area on all sides. On the iPhone Duo the camera sits in a corner and iOS reports it as a side inset. With two pages, give the reader the larger side inset on both sides: it is then centred on the screen, and the gap between the pages falls on the fold (the example app does this).
+
+### Page curl
+
+```tsx
+<EpubReader book={book} pageTurn="curl" />   // 'slide' (default) · 'curl'
+```
+
+With `pageTurn="curl"` the page curls like paper:
+
+- **Swipes:** the corner nearest your finger lifts and follows it. Let go and the page curls the rest of the way over, or falls back if the swipe was short.
+- **Going back:** the previous page curls back in from the side.
+- **Taps and `next()` / `prev()`:** the bottom corner curls over.
+- **The back of the page:** shows the theme's paper, with a trace of the print.
+- **Right-to-left books:** (vertical Japanese and Chinese) curl from the left edge.
+- **Two-page spreads:** the whole spread curls as one sheet.
+- **Reduce motion:** pages change without curling.
+
+The curl runs on the UI thread, so it needs the optional `react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler`. Without them, pages slide. The scrolled flow ignores `pageTurn`.
 
 ### Typography
 
