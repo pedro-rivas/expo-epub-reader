@@ -132,6 +132,18 @@ export interface TextBlock extends BlockBase {
    * `::first-letter { float: left }` or a floated `<span>`) are set large beside the lines.
    */
   dropCap?: number;
+  /**
+   * Ruby (furigana): readings set small above their base, or beside it in vertical text.
+   * `start`/`end` are the base's characters in the block's text; the reading (`<rt>`) is
+   * not part of the text.
+   */
+  ruby?: RubyAnnotation[];
+}
+
+export interface RubyAnnotation {
+  start: number;
+  end: number;
+  text: string;
 }
 
 /** Where a table cell sits. Each cell is one text block; its table's cells are consecutive. */
@@ -233,6 +245,8 @@ interface Ctx {
   floatCaption?: boolean;
   /** The block's `::first-letter` floats (a drop cap) until its first letter is added. */
   firstLetter?: { style: Partial<RunStyle>; pending: boolean };
+  /** Inside `<ruby>`: its block, and where the base text of the next reading starts. */
+  ruby?: { block: TextBlock; start: number };
 }
 
 /** Tags that draw a picture. */
@@ -594,6 +608,22 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       const el = child as Element;
       const tag = localName(el);
       if (HIDDEN.has(tag)) continue;
+      // ruby: a reading is an annotation of the base text before it (`<rp>`: fallback brackets)
+      if (tag === 'rp') continue;
+      if (tag === 'rt' || tag === 'rtc') {
+        const ruby = ctx.ruby;
+        const reading = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+        if (ruby && cur === ruby.block) {
+          const text = blockText(ruby.block);
+          let start = ruby.start;
+          let end = curLen;
+          while (start < end && /\s/.test(text[start])) start++;
+          while (end > start && /\s/.test(text[end - 1])) end--;
+          if (reading && end > start) (ruby.block.ruby ??= []).push({ start, end, text: reading });
+          ruby.start = curLen;
+        }
+        continue;
+      }
       if (el.hasAttribute('hidden')) continue;
       const type = epubType(el);
       if (/\bpagebreak\b/.test(type) && !el.textContent?.trim()) continue;
@@ -686,6 +716,11 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         } else next.run = { ...next.run, link: false };
       }
 
+      if (tag === 'ruby' && !ctx.inCell) {
+        // the readings attach to this block (the base can't start a new one)
+        const block = ensureBlock(next);
+        next.ruby = { block, start: curLen };
+      }
       if (!isBlock) {
         if (id) {
           if (cur) {

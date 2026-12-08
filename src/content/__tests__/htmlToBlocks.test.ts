@@ -534,3 +534,29 @@ describe('vertical writing', () => {
     expect(deserializeContent(serializeContent(c))!.vertical).toBe(true);
   });
 });
+
+describe('ruby', () => {
+  it('keeps readings out of the text, as annotations of their base', () => {
+    const c = htmlToBlocks(
+      wrap(`<p>吾輩は<ruby>猫<rt>ねこ</rt></ruby>である。<ruby>名<rp>（</rp><rt>な</rt><rp>）</rp>前<rt>まえ</rt></ruby>はまだ<ruby><rb>無</rb><rt> な </rt></ruby>い。</p>`),
+      { href: HREF },
+    );
+    const b = c.blocks[0] as TextBlock;
+    expect(blockText(b)).toBe('吾輩は猫である。名前はまだ無い。');
+    expect(b.ruby).toEqual([
+      { start: 3, end: 4, text: 'ねこ' },
+      { start: 8, end: 9, text: 'な' },
+      { start: 9, end: 10, text: 'まえ' },
+      { start: 13, end: 14, text: 'な' },
+    ]);
+    // a ruby that starts the paragraph, and an empty reading
+    const first = htmlToBlocks(wrap(`<p><ruby>漢字<rt>かんじ</rt></ruby>と<ruby>仮名<rt></rt></ruby></p>`), { href: HREF }).blocks[0] as TextBlock;
+    expect(blockText(first)).toBe('漢字と仮名');
+    expect(first.ruby).toEqual([{ start: 0, end: 2, text: 'かんじ' }]);
+  });
+
+  it('keeps ruby through the content cache', () => {
+    const c = htmlToBlocks(wrap(`<p><ruby>猫<rt>ねこ</rt></ruby></p>`), { href: HREF });
+    expect((deserializeContent(serializeContent(c))!.blocks[0] as TextBlock).ruby).toEqual([{ start: 0, end: 1, text: 'ねこ' }]);
+  });
+});

@@ -313,6 +313,8 @@ interface TypesetContext {
   paragraphs: number;
   /** A vertical chapter: upright characters are laid out invisibly (drawn one by one, upright). */
   vertical?: boolean;
+  /** The chapter has ruby: extra line height (em) for the readings above the lines. */
+  rubyRoom?: number;
 }
 
 // ---------------------------------------------------------------- index units --
@@ -664,7 +666,7 @@ function composeParagraph(
 ): Composed {
   const em = theme.fontSize;
   const heading = block.headingLevel !== undefined;
-  const lineHeight = block.lineHeight ?? (heading ? Math.max(1.2, theme.lineHeight - 0.2) : theme.lineHeight);
+  const lineHeight = (block.lineHeight ?? (heading ? Math.max(1.2, theme.lineHeight - 0.2) : theme.lineHeight)) + (ctx.rubyRoom ?? 0);
   const builder = builderFor(ctx, look.align ?? alignFor(block, theme));
   const spacing = look.spacing ?? [];
   let nextSpacing = 0;
@@ -871,6 +873,19 @@ function paraMapper(c: Composed): (p: number) => number {
   return (p: number) => Math.max(0, p - c.textOffset - countBelow(insertedPara, p, false));
 }
 
+/** Ruby is set at this share of its base's size, in the leading above the line. */
+const RUBY_SCALE = 0.5;
+/** Top of a CJK character's em box above the baseline, in em (ideographic ascent). */
+const EM_TOP = 0.88;
+
+/** Joins that also keep each ruby base on one line (its reading goes over all of it). */
+function withRubyJoins(joins: number[], block: TextBlock): number[] {
+  if (!block.ruby?.length) return joins;
+  const all = new Set(joins);
+  for (const r of block.ruby) for (let i = r.start + 1; i < r.end; i++) all.add(i);
+  return [...all].sort((a, b) => a - b);
+}
+
 /**
  * Lay out a text block. Text set larger than the body (headings, titles) whose longest word
  * doesn't fit the column is set again smaller, never below the body size, so a word like
@@ -889,7 +904,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
   const length = block.runs.reduce((n, r) => n + r.text.length, 0);
   const capLength = block.dropCap && !block.cell && !wrap && !ctx.vertical && block.dropCap < length ? block.dropCap : 0;
   const text = blockText(block);
-  const joins = cjkJoins(text, block.keepAll);
+  const joins = withRubyJoins(cjkJoins(text, block.keepAll), block);
   // justified CJK (Chinese, Japanese): set unjustified, then each full line spaced evenly
   // between its characters (Skia's own justification stretches spaces only on iOS, and only
   // around ideographs on Android); Korean justifies at its spaces like Latin text
@@ -1053,7 +1068,7 @@ function buildTextBlock(block: TextBlock, theme: ReaderTheme, width: number, ctx
     });
   }
   const lb: LaidOutBlock = { block, x, width: w, height, paragraph, textOffset, toBlockIndex, toPara, fromPara, lines, lineSpans, hyphenMarks, dropCap };
-  if (ctx.vertical) lb.runStyles = runStyles;
+  if (ctx.vertical || block.ruby?.length) lb.runStyles = runStyles;
   return lb;
 }
 
@@ -1289,6 +1304,9 @@ export class ChapterLayout {
   private readonly fontProvider?: SkTypefaceFontProvider | null;
   /** Upright characters by style (vertical chapters), laid out once each. */
   private glyphs = new Map<SkTextStyle, Map<string, { paragraph: SkParagraph; width: number; height: number }>>();
+  /** Ruby readings by style, laid out once each, and the ruby style of each base style. */
+  private rubies = new Map<SkTextStyle, Map<string, { paragraph: SkParagraph; width: number; height: number; style: SkTextStyle }>>();
+  private rubyStyles = new Map<SkTextStyle, SkTextStyle>();
   /** All blocks are laid out and paginated. Always true for a non-progressive layout. */
   complete: boolean;
   /** Resolves when `complete` becomes true. */
@@ -1532,6 +1550,85 @@ export class ChapterLayout {
     }
   }
 
+  /**
+   * Draw a block's ruby in a slice: each reading centred over its base, in the leading above
+   * the line (squeezed when wider than the base and half a character on each side). In a
+   * vertical chapter that is beside the column, and its characters are drawn upright.
+   */
+  private paintRuby(canvas: SkCanvas, lb: LaidOutBlock, left: number, top: number, offsetY: number, height: number): void {
+    const block = lb.block;
+    if (block.kind !== 'text' || !block.ruby || !lb.paragraph) return;
+    let metrics: ReturnType<SkParagraph['getLineMetrics']> | undefined;
+    for (const r of block.ruby) {
+      const rects = lb.paragraph.getRectsForRange(toPara(lb, r.start), toPara(lb, r.end));
+      if (!rects.length) continue;
+      const mid = rects[0].y + rects[0].height / 2;
+      if (mid < offsetY || mid > offsetY + height) continue; // its line is in another slice
+      const x0 = Math.min(...rects.map((q) => q.x));
+      const x1 = Math.max(...rects.map((q) => q.x + q.width));
+      metrics ??= lb.paragraph.getLineMetrics();
+      const line = metrics.find((m) => mid >= m.baseline - m.ascent - 0.5 && mid <= m.baseline + m.descent + 0.5);
+      const style = lb.runStyles?.[runAt(block, r.start)];
+      if (!line || !style) continue;
+      const size = style.fontSize ?? this.theme.fontSize;
+      const ruby = this.rubyText(style, r.text);
+      const squeeze = Math.min(1, (x1 - x0 + size) / Math.max(1, ruby.width));
+      const cx = left + (x0 + x1) / 2;
+      const cy = top - offsetY + line.baseline - size * EM_TOP - ruby.height / 2;
+      if (!this.turned) {
+        canvas.save();
+        canvas.translate(cx, cy);
+        if (squeeze < 1) canvas.scale(squeeze, 1);
+        ruby.paragraph.paint(canvas, -ruby.width / 2, -ruby.height / 2);
+        canvas.restore();
+        continue;
+      }
+      // vertical: each character of the reading upright, down the column beside the base
+      for (let i = 0; i < r.text.length; i++) {
+        const cp = r.text.codePointAt(i)!;
+        const len = cp > 0xffff ? 2 : 1;
+        const q = ruby.paragraph.getRectsForRange(i, i + len)[0];
+        if (q) {
+          const ch = r.text.slice(i, i + len);
+          const at = cx + (q.x + q.width / 2 - ruby.width / 2) * squeeze;
+          canvas.save();
+          canvas.translate(at, cy);
+          if (uprightAt(ch, 0)) {
+            const g = this.glyph(ruby.style, ch);
+            canvas.rotate(-90, 0, 0);
+            g.paragraph.paint(canvas, -g.width / 2, -g.height / 2);
+          } else {
+            const g = this.rubyText(style, ch);
+            g.paragraph.paint(canvas, -g.width / 2, -g.height / 2);
+          }
+          canvas.restore();
+        }
+        i += len - 1;
+      }
+    }
+  }
+
+  /** A ruby reading laid out in its base's style at RUBY_SCALE. */
+  private rubyText(base: SkTextStyle, text: string): { paragraph: SkParagraph; width: number; height: number; style: SkTextStyle } {
+    let style = this.rubyStyles.get(base);
+    if (!style) {
+      style = { ...base, fontSize: (base.fontSize ?? this.theme.fontSize) * RUBY_SCALE, heightMultiplier: undefined, halfLeading: true, letterSpacing: 0, decoration: undefined };
+      this.rubyStyles.set(base, style);
+    }
+    let byText = this.rubies.get(style);
+    if (!byText) this.rubies.set(style, (byText = new Map()));
+    let g = byText.get(text);
+    if (!g) {
+      const b = this.fontProvider ? Skia.ParagraphBuilder.Make({}, this.fontProvider) : Skia.ParagraphBuilder.Make({});
+      b.pushStyle(style).addText(text).pop();
+      const paragraph = b.build();
+      paragraph.layout(UNBOUNDED);
+      g = { paragraph, width: paragraph.getMaxIntrinsicWidth(), height: paragraph.getHeight(), style };
+      byText.set(text, g);
+    }
+    return g;
+  }
+
   /** One upright character in a run's style, with the font's vertical forms (`vert`). */
   private glyph(style: SkTextStyle, ch: string): { paragraph: SkParagraph; width: number; height: number } {
     let byChar = this.glyphs.get(style);
@@ -1629,12 +1726,15 @@ export class ChapterLayout {
       canvas.save();
       // clip vertically to the slice; generous horizontally for italic overhangs (and above
       // the block's first slice for a drop cap reaching over its first line)
-      const above = offsetY === 0 && lb.dropCap ? Math.max(0, -lb.dropCap.y) : 0;
+      // (and a little more for ruby, set in the line's leading)
+      const cap = offsetY === 0 && lb.dropCap ? Math.max(0, -lb.dropCap.y) : 0;
+      const above = Math.max(cap, lb.block.kind === 'text' && lb.block.ruby?.length ? this.theme.fontSize * 0.3 : 0);
       canvas.clipRect(Skia.XYWHRect(0, top - 0.5 - above, this.width, height + 1 + above), 1, true);
       lb.paragraph.paint(canvas, left, top - offsetY);
       for (const m of lb.hyphenMarks ?? []) m.paragraph.paint(canvas, left + m.x, top - offsetY + m.y);
       if (lb.dropCap) lb.dropCap.paragraph.paint(canvas, left, top - offsetY + lb.dropCap.y);
       if (this.turned) this.paintUpright(canvas, lb, left, top, offsetY, height);
+      if (lb.block.kind === 'text' && lb.block.ruby?.length) this.paintRuby(canvas, lb, left, top, offsetY, height);
       canvas.restore();
     } else if (lb.block.kind === 'image') {
       const paint = Skia.Paint();
@@ -2068,6 +2168,16 @@ export class ChapterLayout {
       }
     }
     this.glyphs.clear();
+    for (const byText of this.rubies.values()) {
+      for (const g of byText.values()) {
+        try {
+          g.paragraph.dispose?.();
+        } catch {
+          // already released
+        }
+      }
+    }
+    this.rubies.clear();
     for (const b of this.blocks) {
       try {
         b.paragraph?.dispose?.();
@@ -2133,6 +2243,8 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
     styles: new WeakMap(),
     paragraphs: 0,
     vertical,
+    // ruby goes in the leading: a chapter with ruby gets the room on every line (even spacing)
+    rubyRoom: content.blocks.some((b) => b.kind === 'text' && b.ruby?.length) ? RUBY_SCALE : 0,
   };
   const contentWidth = columnWidth(width, theme, vertical ? 1 : columns);
   const contentHeight = height - theme.margins.top - theme.margins.bottom;
