@@ -40,6 +40,8 @@ export interface ViewProps {
   selection: TextSelection | null;
   /** Views set or clear the selection (long-press, handle drags, taps). */
   select: (selection: TextSelection | null) => void;
+  /** The selection is somewhere else on screen now (the scrolled view came to rest). */
+  selectionMoved: () => void;
   selectionColor: string;
   /** Pressable highlights (null: taps on highlights do nothing special). */
   pressHighlight: HighlightPressHandler | null;
@@ -64,6 +66,8 @@ export interface ViewHandle {
    * view scrolls. False when the view can't place the position yet.
    */
   reveal(section: number, pos: PagePosition): boolean;
+  /** Bounds of a selection's visible part, in view coordinates; undefined when it's off screen. */
+  selectionRect(selection: TextSelection): ViewRect | undefined;
 }
 
 /** A rectangle in the reader view's coordinates. */

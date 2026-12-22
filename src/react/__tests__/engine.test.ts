@@ -16,10 +16,12 @@ import { blockText, type TextBlock } from '../../content/htmlToBlocks';
 import { cfiForRange, comparePositions } from '../../content/ranges';
 import { chapterXhtml, makeEpub } from '../../core/__fixtures__/makeEpub';
 import { Book } from '../../core/book';
+import { EpubCFI } from '../../core/epubcfi';
 import { lightTheme } from '../../layout/theme';
 import type { Metric } from '../../perf';
 import { memoryContentStore, type ContentStore } from '../contentStore';
 import type { EngineOptions, ReaderEngine as Engine, SearchHit } from '../engine';
+import { boundsOf } from '../viewTypes';
 
 jest.mock('react-native', () => ({
   View: () => null,
@@ -113,6 +115,42 @@ async function longBook(): Promise<Book> {
       expect(await e.resolve(loc.cfi)).toMatchObject({ section: 0, page: p });
     }
     expect(e.location(0, layout.pageCount - 1)!.atEnd).toBe(false); // more chapters follow
+  });
+
+  it('reports where a page ends, so a saved position is found on its page at any font size', async () => {
+    const e = make();
+    const layout = await e.layout(0);
+    const locs = Array.from({ length: layout.pageCount }, (_, p) => e.location(0, p)!);
+    locs.forEach((loc, p) => {
+      expect(EpubCFI.compare(loc.cfi, loc.endCfi)).toBe(-1);
+      if (locs[p + 1]) expect(loc.endCfi).toBe(locs[p + 1].cfi);
+    });
+    // the last page ends just after the chapter's last character
+    const end = locs[locs.length - 1].endCfi;
+    const lastChar = { block: layout.content.blocks.length - 1, index: blockText(layout.content.blocks.at(-1) as TextBlock).length - 1 };
+    expect(EpubCFI.compare(layout.cfiForPosition(lastChar), end)).toBe(-1);
+    expect(await e.resolve(end)).toMatchObject({ section: 0, page: layout.pageCount - 1, pos: lastChar });
+
+    // positions saved at one size fall on exactly one page at another, the one they resolve to
+    const large = make({ theme: { ...lightTheme, fontFamilies: ['serif'], fontSize: 27 } });
+    const pages = (await large.layout(0)).pageCount;
+    const on = (cfi: string) =>
+      Array.from({ length: pages }, (_, p) => p).filter((p) => {
+        const loc = large.location(0, p)!;
+        return EpubCFI.compare(cfi, loc.cfi) >= 0 && EpubCFI.compare(cfi, loc.endCfi) < 0;
+      });
+    for (const { cfi } of locs) expect(on(cfi)).toEqual([(await large.resolve(cfi))!.page]);
+  });
+
+  it('reports where the scrolled view ends', async () => {
+    const e = make();
+    const layout = await e.layout(0);
+    const view = 400;
+    const top = e.scrollLocation(0, 0, view)!;
+    expect(EpubCFI.compare(top.cfi, top.endCfi)).toBe(-1);
+    expect(top.endCfi).toBe(e.scrollLocation(0, view, view)!.cfi); // exclusive: the first line below
+    const bottom = e.scrollLocation(0, layout.scrollHeight - view, view)!;
+    expect(bottom.endCfi).toBe(e.location(0, layout.pageCount - 1)!.endCfi); // the end of the chapter
   });
 
   it('lays out two-page spreads: each half like a single page, the right one shifted', async () => {
@@ -547,6 +585,20 @@ async function longBook(): Promise<Book> {
     expect(handles.end!.y).toBeCloseTo(handles.start!.y, 0);
     expect(e.rangePathOnPage(0, page, word)).not.toBeNull();
     expect(e.rangePathOnPage(0, page + 1, word)).toBeNull();
+
+    // the rectangle for a menu next to the selection: from one handle to the other
+    const rect = boundsOf(e.rangeRectsOnPage(0, page, word));
+    expect(rect.x).toBeCloseTo(handles.start!.x, 0);
+    expect(rect.x + rect.width).toBeCloseTo(handles.end!.x, 0);
+    expect(rect.y).toBeCloseTo(handles.start!.y, 0);
+    expect(e.rangeRectsOnPage(0, page + 1, word)).toEqual([]);
+    // the same word in the scrolled view, relative to the view's top; nothing when scrolled away
+    const y = layout.offsetForPosition(word.start);
+    const inView = boundsOf(e.rangeRectsInStrip(0, word, y - 100, y + 300));
+    expect(inView.y).toBeGreaterThan(90);
+    expect(inView.y).toBeLessThan(110);
+    expect(inView.width).toBeCloseTo(rect.width, 0);
+    expect(e.rangeRectsInStrip(0, word, y + 200, y + 600)).toEqual([]);
 
     // points above / below the text clamp to the page's first / last line
     const top = e.caretOnPage(0, page, 5, -100)!;

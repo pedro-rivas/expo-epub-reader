@@ -7,6 +7,7 @@ import { Skia, type SkImage, type SkPath, type SkPicture, type SkRect, type SkTy
 
 import { diskContentStore, type ContentStore } from './contentStore';
 import { parseRuntimeAvailable, runParseJob } from './parseRuntime';
+import type { ViewRect } from './viewTypes';
 import { StyleResolver, parseStyleSheet, stylesheetRefs, type StyleSheet } from '../content/css';
 import { htmlToBlocks, locateDomPosition, locateStepPosition, type ChapterContent } from '../content/htmlToBlocks';
 import { noteElement, noteText } from '../content/notes';
@@ -97,7 +98,14 @@ export interface ResolvedTarget {
 
 /** Location reported to the app. */
 export interface ReaderLocation {
+  /** Where the page (or the scrolled view) starts: save it to come back here. */
   cfi: string;
+  /**
+   * Where it ends, exclusive: the start of the next page, or the end of the chapter on its
+   * last page. A saved position is on screen when it lies between `cfi` and `endCfi`
+   * (`EpubCFI.compare`), whatever the font size it was saved at.
+   */
+  endCfi: string;
   href: string;
   sectionIndex: number;
   page: number;
@@ -196,6 +204,11 @@ export interface ReaderSelection {
   cfiRange: string;
   text: string;
   sectionIndex: number;
+  /**
+   * Bounds of the selected text on screen, relative to the reader's top-left corner, to
+   * place a menu next to it. Undefined when none of it is on screen.
+   */
+  rect?: ViewRect;
 }
 
 /** Where to draw a selection handle: a caret line at (x, y), `height` tall. */
@@ -889,6 +902,7 @@ export class ReaderEngine {
     const pages = Math.max(1, Math.ceil(height / Math.max(1, viewportHeight)));
     return {
       cfi: layout.cfiAtOffset(y),
+      endCfi: y + viewportHeight >= height ? layout.cfiForEnd() : layout.cfiAtOffset(y + viewportHeight),
       href: section.href,
       sectionIndex,
       page: Math.min(pages - 1, Math.floor(y / Math.max(1, viewportHeight))),
@@ -1247,6 +1261,16 @@ export class ReaderEngine {
     return { cfiRange, text: rangeText(layout.content, sel.range), sectionIndex: sel.section };
   }
 
+  /** Rectangles of a range on a page (page coordinates); empty when it isn't on it. */
+  rangeRectsOnPage(sectionIndex: number, page: number, range: ContentRange): SkRect[] {
+    return this.peekPartial(sectionIndex)?.rangeRectsOnPage(page, range.start, range.end) ?? [];
+  }
+
+  /** Rectangles of a range inside strip offsets [y0, y1) of a chapter (y relative to y0). */
+  rangeRectsInStrip(sectionIndex: number, range: ContentRange, y0: number, y1: number): SkRect[] {
+    return this.ready.get(sectionIndex)?.rangeRectsInStrip(range.start, range.end, y0, y1) ?? [];
+  }
+
   private pathOf(rects: ReturnType<ChapterLayout['rangeRectsOnPage']>): SkPath | null {
     if (!rects.length) return null;
     const builder = Skia.PathBuilder.Make();
@@ -1414,6 +1438,7 @@ export class ReaderEngine {
     const pages = layout.estimatedPageCount;
     return {
       cfi: layout.cfiForPage(page),
+      endCfi: page + 1 < layout.pageCount ? layout.cfiForPage(page + 1) : layout.cfiForEnd(),
       href: section.href,
       sectionIndex,
       page,

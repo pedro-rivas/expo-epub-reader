@@ -37,8 +37,10 @@ import {
   type ImageBlock,
   type Run,
   type TextBlock,
+  stepPositionAt,
 } from '../content/htmlToBlocks';
 import type { RunStyle } from '../content/styles';
+import { EpubCFI } from '../core/epubcfi';
 import type { Section } from '../core/section';
 
 export interface LaidOutBlock {
@@ -2067,6 +2069,14 @@ export class ChapterLayout {
   /** Strip offset of the top of the line containing `pos`. */
   offsetForPosition(pos: PagePosition): number {
     return this.theme.margins.top + yForPosition(this.flow, this.measured, pos);
+  }
+
+  /** CFI just after the last character laid out so far (exclusive, like the end of a range CFI). */
+  cfiForEnd(): string {
+    const block = this.content.blocks[this.measured.length - 1];
+    if (!block) return this.section.cfiStart();
+    const last = block.kind === 'text' ? stepPositionAt(block, Math.max(0, blockText(block).length - 1)) : undefined;
+    return last?.offset != null ? EpubCFI.fromSteps(last.steps, this.section.cfiBase, last.offset + 1).toString() : this.cfiForPosition({ block: block.index, index: 0 });
   }
 
   cfiForPosition(pos: PagePosition): string {
