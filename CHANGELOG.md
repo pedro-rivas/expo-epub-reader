@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 — 2026-12-22
+
+Two additions for apps that draw their own bookmarks and selection menu. No breaking changes.
+
+### New
+
+- **`endCfi` in `ReaderLocation`:** where the page (or the scrolled view) ends, next to `cfi`, where it starts. The end is exclusive: the start of the next page, or the end of the chapter on its last page. A saved position is on screen when it lies between the two, so a bookmark shows on its page after the font size, screen or flow changes.
+- **`rect` in `ReaderSelection`:** the selected text's bounds on screen, in the reader's coordinates (like `rect` in `onHighlightPress`), to place a menu next to it. In the scrolled flow it's reported again when scrolling stops, and it's undefined while the selection is off screen.
+
 ## 0.11.2 — 2026-12-08
 
 A line-by-line review of the whole codebase before the public release. Every fix below has a test. No breaking changes.

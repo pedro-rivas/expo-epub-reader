@@ -298,6 +298,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
 
   const onScrollEnd = useCallback(() => {
     reportAt(scrollY.current, true);
+    if (cb.current.selection) cb.current.selectionMoved();
   }, [reportAt]);
 
   // ---- imperative API -------------------------------------------------------------------
@@ -338,8 +339,15 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       getLocation: () => lastLoc.current,
       refresh: () => reportAtRef.current(scrollY.current, true),
       reveal,
+      selectionRect: (sel) => {
+        const start = startsRef.current.get(sel.section);
+        if (start === undefined) return undefined;
+        const top = scrollY.current - start; // the view's top, in the chapter's strip
+        const rects = engine.rangeRectsInStrip(sel.section, sel.range, top, top + height);
+        return rects.length ? boundsOf(rects) : undefined;
+      },
     }),
-    [scrollBy, reveal],
+    [scrollBy, reveal, engine, height],
   );
 
   // ---- taps and long-presses ------------------------------------------------------------

@@ -322,6 +322,10 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
 
   // ---- selection ---------------------------------------------------------------------
   const selectionRef = useRef<TextSelection | null>(null);
+  const reportSelection = useCallback((sel: TextSelection | null) => {
+    const described = sel ? engineRef.current?.describeSelection(sel) : undefined;
+    callbacks.current.onSelectionChange?.(sel && described ? { ...described, rect: viewRef.current?.selectionRect(sel) } : null);
+  }, []);
   const select = useCallback((sel: TextSelection | null) => {
     const prev = selectionRef.current;
     if (!sel && !prev) return;
@@ -337,9 +341,9 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
       return;
     selectionRef.current = sel;
     setSelection(sel);
-    const described = sel ? engineRef.current?.describeSelection(sel) : undefined;
-    callbacks.current.onSelectionChange?.(described ?? null);
-  }, []);
+    reportSelection(sel);
+  }, [reportSelection]);
+  const selectionMoved = useCallback(() => reportSelection(selectionRef.current), [reportSelection]);
 
   const go = useCallback(
     (target: ResolvedTarget, anchored: boolean) => {
@@ -454,7 +458,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
   // ---- callbacks shared by both views -----------------------------------------------
   const report = useCallback((loc: ReaderLocation, anchored: boolean) => {
     if (!anchored) lastCfi.current = loc.cfi;
-    const key = `${loc.cfi}|${loc.page}|${loc.totalPagesInSection}|${loc.progress.toFixed(5)}|${loc.progressIsEstimate}|${Math.round(loc.minutesLeftInChapter)}`;
+    const key = `${loc.cfi}|${loc.endCfi}|${loc.page}|${loc.totalPagesInSection}|${loc.progress.toFixed(5)}|${loc.progressIsEstimate}|${Math.round(loc.minutesLeftInChapter)}`;
     if (key === lastReported.current) return;
     lastReported.current = key;
     callbacks.current.onLocationChange?.(loc);
@@ -654,6 +658,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
           highlightsVersion,
           selection,
           select,
+          selectionMoved,
           selectionColor: props.selectionColor ?? DEFAULT_SELECTION_COLOR,
           accessibilityLayer: props.accessibilityLayer ?? 'auto',
           pageTurn: curl ? 'curl' : 'slide',

@@ -169,6 +169,7 @@ const { book } = useEpub(source);
   - The counts are saved with the chapter cache, so the next open is instant.
   - When the index is ready, the current location is reported again with exact values.
   - Turn this off with `bookProgress={false}`.
+- **`cfi` and `endCfi`:** where the page starts and ends (the end is exclusive: the start of the next page). A saved position is on screen when `EpubCFI.compare(saved, cfi) >= 0 && EpubCFI.compare(saved, endCfi) < 0`, for example to show a bookmark on its page after the font size changed.
 - **`progressOf(cfi)`:** `reader.current.progressOf(cfi)` gives the percentage at any saved position, for example to label bookmarks or highlights.
 - **Non-linear chapters:** chapters marked non-linear in the spine (notes, extras) don't count toward the total.
 
@@ -302,7 +303,7 @@ The curl runs on the UI thread, so it needs the optional `react-native-reanimate
 Long-press a word to select it. Keep the finger down and drag to extend the selection (paginated flow), or use the two handles in either flow. A tap or a page swipe clears it. The reader reports the selection; your app draws its own menu.
 
 ```tsx
-const [selection, setSelection] = useState<ReaderSelection | null>(null); // { cfiRange, text, sectionIndex }
+const [selection, setSelection] = useState<ReaderSelection | null>(null); // { cfiRange, text, sectionIndex, rect }
 
 <EpubReader
   ref={reader}
@@ -317,6 +318,7 @@ setMarks((m) => [...m, { cfiRange: selection!.cfiRange }]);
 reader.current?.clearSelection();
 ```
 
+- **Placing the menu:** `selection.rect` is the selected text's bounds on screen, in the reader's coordinates (like `rect` in `onHighlightPress`). In the scrolled flow it's reported again when scrolling stops, and it's undefined while the selection is off screen.
 - **Scope:** a selection stays within one chapter.
 - **Clearing:** theme, size and flow changes clear the selection, and so do jumps.
 - **Reanimated pager:** the opt-in UI-thread pager (`experimental={{ pager: 'reanimated' }}`) selects the same way: a finger held still selects, and a swipe that starts moving at once turns the page.

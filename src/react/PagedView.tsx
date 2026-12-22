@@ -302,6 +302,11 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
         if (loc) cb.current.report(loc, anchoredPos.current === pos);
       },
       reveal,
+      selectionRect: (sel) => {
+        const p = posRef.current;
+        const rects = p && p.section === sel.section ? engine.rangeRectsOnPage(p.section, p.page, sel.range) : [];
+        return rects.length ? boundsOf(rects) : undefined; // page coordinates are view coordinates
+      },
     }),
     [turn, engine, pos, reveal],
   );
