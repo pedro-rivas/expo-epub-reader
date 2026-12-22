@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1 — 2026-12-22
+
+### Fixes
+
+- **Hyphenation:** a word is no longer broken between letters that the font draws as one shape (`ff`, `fi`, `fl`, `ft`…). The shape was drawn on both lines, without a hyphen ("after": "aft / fter"). The word breaks at its next syllable, or moves to the next line.
+- **Scrolled flow (iOS):** a tap at the very top of the screen no longer jumps to the start of the book (the system's status bar shortcut).
+
 ## 0.12.0 — 2026-12-22
 
 Two additions for apps that draw their own bookmarks and selection menu. No breaking changes.
