@@ -68,3 +68,15 @@ export function cjkJoins(text: string, keepAll = false): number[] {
   }
   return out;
 }
+
+/** What an "f" (or a long s) is drawn joined to in text fonts: ff fi fl ft ffi ffl … */
+const JOINED_TO_F = new Set('bfhiíjklt');
+
+/**
+ * Whether two letters are usually drawn as one shape (a ligature). A soft hyphen between
+ * them doesn't separate them, so a line broken there would show the shape on both lines,
+ * without a hyphen ("after": "aft / fter").
+ */
+export function joinedLetters(prev: string | undefined, next: string | undefined): boolean {
+  return (prev === 'f' || prev === '\u017f') && next !== undefined && JOINED_TO_F.has(next);
+}

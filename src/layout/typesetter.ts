@@ -23,7 +23,7 @@ import { DEFAULT_EXPERIMENTS, type ExperimentFlags } from '../experiments';
 import { now } from '../perf';
 import { blocksInRange, flowLayout, positionAtY, yForPosition, type Flow } from './flow';
 import { drawPageImage, pageImageSize, type ImageCache, type PageImage } from './images';
-import { cjkJoins, WORD_JOINER } from './linebreak';
+import { cjkJoins, joinedLetters, WORD_JOINER } from './linebreak';
 import { Paginator, paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition, type PageSlice } from './paginator';
 import type { ReaderTheme } from './theme';
 import { turnedTheme, uprightAt, verticalForm } from './vertical';
@@ -719,6 +719,7 @@ function composeParagraph(
     let k = 0;
     for (let i = 0; i < text.length; i++) {
       if (text !== run.text && text[i] === SHY && run.text[k] !== SHY) {
+        if (joinedLetters(text[i - 1], text[i + 1])) continue;
         inserted.push(blockPos + k);
         hyphenated = true;
         piece += SHY;

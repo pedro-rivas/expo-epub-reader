@@ -574,6 +574,8 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
           windowSize={5}
           removeClippedSubviews
           showsVerticalScrollIndicator={false}
+          // iOS: a tap in the status bar strip would jump to the start of the book
+          scrollsToTop={false}
           maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
           onLayout={applyPending}
           onScroll={onScroll}
