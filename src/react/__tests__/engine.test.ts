@@ -8,7 +8,7 @@
  * @jest-environment ./internal/jest/skia-env.js
  */
 
-import { strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -71,6 +71,18 @@ async function longBook(): Promise<Book> {
   ).join('\n');
   files['OEBPS/Text/ch1.xhtml'] = strToU8(chapterXhtml('One', `<h1>Chapter One</h1>${paragraphs}`));
   files['OEBPS/Text/ch2.xhtml'] = strToU8(chapterXhtml('Two', '<p>Another <b>targét</b> paragraph, in chapter two.</p>'));
+  return Book.open(zipSync(files));
+}
+
+/** A book that starts like many do: a title, a copyright page, a dedication… each one a tiny chapter. */
+async function shortChapters(count: number): Promise<Book> {
+  const files = unzipSync(makeEpub({ version: '3.0', withNav: true }));
+  const n = Array.from({ length: count }, (_, i) => i);
+  const opf = strFromU8(files['OEBPS/content.opf'])
+    .replace('</manifest>', n.map((i) => `<item id="s${i}" href="Text/s${i}.xhtml" media-type="application/xhtml+xml"/>`).join('') + '</manifest>')
+    .replace(/(<spine[^>]*>)[^]*<\/spine>/, (_, open) => `${open}${n.map((i) => `<itemref idref="s${i}"/>`).join('')}</spine>`);
+  files['OEBPS/content.opf'] = strToU8(opf);
+  for (const i of n) files[`OEBPS/Text/s${i}.xhtml`] = strToU8(chapterXhtml(`Short ${i}`, `<p>Short chapter ${i}.</p>`));
   return Book.open(zipSync(files));
 }
 
@@ -227,6 +239,40 @@ async function longBook(): Promise<Book> {
     await oldDone;
     await reported;
     expect(seen).toBe(fresh.pageCount);
+  });
+
+  it('keeps every chapter on display laid out, however many short ones there are (they pushed each other out, and flickered)', async () => {
+    const e = new ReaderEngine(await shortChapters(9), { theme: lightTheme, width: 300, height: 480, fontProvider: provider });
+    engines.push(e);
+    const shown = [0, 1, 2, 3, 4, 5];
+    const release = shown.map((s) => e.hold(s, 0));
+    for (const s of shown) await e.layout(s);
+    const pictures = shown.map((s) => e.tile(s, 0, 480));
+    expect(pictures.every(Boolean)).toBe(true);
+    // another chapter arrives: nothing on display goes, and neither does the new one
+    await e.layout(6);
+    expect(shown.every((s, i) => e.tile(s, 0, 480) === pictures[i])).toBe(true);
+    expect(e.tile(6, 0, 480)).toBeDefined();
+    // scrolled away: back to the usual few
+    release.forEach((r) => r());
+    release[0](); // (twice does nothing)
+    await e.layout(7);
+    expect(e.stats().layouts).toBe(3);
+  });
+
+  it('keeps the pictures of tiles on display, and drops the others', async () => {
+    const e = make({ experiments: { maxPictures: 6 } });
+    await e.layout(0);
+    const tiles = [0, 1, 2, 3, 4, 5, 6, 7];
+    const release = tiles.map((k) => e.hold(0, k));
+    const shown = tiles.map((k) => e.tile(0, k, 200));
+    expect(shown.every(Boolean)).toBe(true);
+    const next = e.tile(0, 8, 200); // about to be shown
+    expect(tiles.every((k) => e.tile(0, k, 200) === shown[k])).toBe(true);
+    expect(e.tile(0, 8, 200) === next).toBe(true);
+    release.forEach((r) => r());
+    e.tile(0, 9, 200);
+    expect(e.stats().pictures).toBe(6);
   });
 
   it('reuses cached content in a new engine, and keys it by paragraph spacing', async () => {
