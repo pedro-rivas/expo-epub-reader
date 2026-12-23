@@ -250,6 +250,8 @@ export class ReaderEngine {
   private pictures = new Map<string, PageDrawable>();
   private flags: ExperimentFlags;
   private lru: number[] = [];
+  /** Scroll tiles on display (`t:section:tile`), once per holder. */
+  private held: string[] = [];
   private contentLru: number[] = [];
   private generation = 0;
 
@@ -760,8 +762,10 @@ export class ReaderEngine {
   private touch(index: number): void {
     this.touchContent(index);
     this.lru = [index, ...this.lru.filter((i) => i !== index)];
-    while (this.lru.length > Math.max(1, this.flags.maxLayouts)) {
-      const evict = this.lru.pop()!;
+    for (let i = this.lru.length - 1; i > 0 && this.lru.length > this.flags.maxLayouts; i--) {
+      const evict = this.lru[i];
+      if (this.held.some((h) => h.startsWith(`t:${evict}:`))) continue; // on display
+      this.lru.splice(i, 1);
       const l = this.ready.get(evict);
       this.ready.delete(evict);
       this.layouts.delete(evict);
@@ -807,11 +811,13 @@ export class ReaderEngine {
     return d;
   }
 
-  /** Drop the oldest pages and tiles beyond `maxPictures` (and at least `min`). */
+  /** Drop the oldest pages and tiles beyond `maxPictures` (and at least `min`). Tiles on display stay, and don't count: a new one, not held yet, mustn't go in their place. */
   private trimPictures(min: number): void {
-    while (this.pictures.size > Math.max(min, this.flags.maxPictures)) {
-      const [oldKey, old] = this.pictures.entries().next().value as [string, PageDrawable];
-      this.pictures.delete(oldKey);
+    if (this.pictures.size <= Math.max(min, this.flags.maxPictures)) return;
+    const loose = [...this.pictures.keys()].filter((key) => !this.held.some((h) => key.startsWith(`${h}:`)));
+    for (const key of loose.slice(0, -Math.max(min, this.flags.maxPictures))) {
+      const old = this.pictures.get(key)!;
+      this.pictures.delete(key);
       disposeLater(old.picture, old.image);
     }
   }
@@ -873,6 +879,21 @@ export class ReaderEngine {
       pageImages,
       paragraphs,
       decodedImages: this.images.size,
+    };
+  }
+
+  /**
+   * Keep a scroll tile, and its chapter's layout, while it's on display; call the result to let go.
+   * A column of short chapters shows more of them at once than `maxLayouts`: without this they
+   * push each other out, and each one that comes back pushes out the next, over and over.
+   */
+  hold(sectionIndex: number, k: number): () => void {
+    const key = `t:${sectionIndex}:${k}`;
+    this.held.push(key);
+    let holding = true;
+    return () => {
+      if (holding) this.held.splice(this.held.indexOf(key), 1);
+      holding = false;
     };
   }
 

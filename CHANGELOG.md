@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.3 — 2026-12-23
+
+### Fixes
+
+- **Scrolled flow:** short chapters in a row (a title page, a copyright page, a dedication…) no longer flicker. More of them fit on the screen than the engine kept laid out, so each one that was laid out pushed out another, which went blank and came back, over and over. What's on display is now kept, whatever `maxLayouts` and `maxPictures` say.
+
 ## 0.12.2 — 2026-12-22
 
 ### Fixes

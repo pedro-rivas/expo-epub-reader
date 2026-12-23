@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { Canvas, Path, Picture } from 'react-native-skia';
 
+import { HoldTile } from './HoldTile';
 import { SelectionHandles, solidColor, type HandleSide } from './SelectionHandles';
 import { AccessibilityLayer, useAccessibilityLayer } from './a11y';
 import type { ReaderLocation } from './engine';
@@ -515,6 +516,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
           onTouchMove={onRowTouchMove}
           onTouchEnd={(e) => onRowTouchEndRef.current(item, e)}
         >
+          <HoldTile engine={engine} section={item.section} tile={item.tile} />
           <Canvas style={{ width, height: item.length }} pointerEvents="none">
             {picture
               ? engine.tileHighlights(item.section, item.tile, tileHeight).map((m) => <Path key={m.color} path={m.path} color={m.color} />)
