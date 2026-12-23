@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.2 — 2026-12-22
+
+### Fixes
+
+- **Saved positions:** folding, unfolding or turning a phone no longer moves the reading position. When the size changed twice in a row (new insets, then a new size), the old page number was read against the new pages and saved, so the book went back or forward a few pages each time. Applies to the paged views and the scrolled flow.
+- **Locations after a size change:** the exact page count and the end of the page (`endCfi`) are reported again when the chapter is laid out. A dropped layout used to take the new one's unfinished pages with it, and the estimate stayed on screen.
+
 ## 0.12.1 — 2026-12-22
 
 ### Fixes
