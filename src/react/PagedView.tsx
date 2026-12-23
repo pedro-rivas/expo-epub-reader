@@ -20,9 +20,10 @@ import { AccessibilityLayer, useReduceMotion, useAccessibilityLayer, type ViewRe
 import { boundsOf, LONG_PRESS_MS, type ViewHandle, type ViewProps } from './viewTypes';
 import { comparePositions, unionRanges, type ContentRange } from '../content/ranges';
 import type { PagePosition } from '../layout/paginator';
+import { keepsPosition, type Placed } from './readerView';
 import { now } from '../perf';
 
-interface Pos {
+interface Pos extends Placed {
   section: number;
   /** -1 = last page of the section (resolved once laid out). */
   page: number;
@@ -37,8 +38,6 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   const cb = useRef(props);
   cb.current = props;
 
-  /** Position produced by an anchored jump: reported as anchored until the user moves. */
-  const anchoredPos = useRef<Pos | null>(null);
   const readyFired = useRef(false);
 
   // layouts invalidated without a jump (e.g. before the first location): just redraw
@@ -57,15 +56,13 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
       .then((layout) => {
         if (cancelled) return;
         if (pos.page < 0 || (layout.complete && pos.page >= layout.pageCount)) {
-          const clamped = { section: pos.section, page: Math.max(0, layout.pageCount - 1) };
-          if (anchoredPos.current === pos) anchoredPos.current = clamped;
-          setPos(clamped);
+          setPos({ ...pos, page: Math.max(0, layout.pageCount - 1) });
           return;
         }
         bump();
         const report = () => {
           const loc = engine.location(pos.section, pos.page);
-          if (loc) cb.current.report(loc, anchoredPos.current === pos);
+          if (loc) cb.current.report(loc, keepsPosition(pos, engine.layoutGeneration));
         };
         report();
         if (!readyFired.current) {
@@ -110,13 +107,15 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
       const layout = engine.peekPartial(from.section);
       if (!layout) return null;
       const page = from.page + dir;
-      if (page >= 0 && page < layout.pageCount) return { section: from.section, page };
+      // turning is the reader moving: the saved position follows
+      const placed = { anchored: false, generation: engine.layoutGeneration };
+      if (page >= 0 && page < layout.pageCount) return { section: from.section, page, ...placed };
       if (dir === 1 && !layout.complete) return null; // more pages of this chapter are coming
       const s = dir === 1 ? engine.nextLinear(from.section) : engine.prevLinear(from.section);
       if (s === undefined) return null;
-      if (dir === 1) return { section: s, page: 0 };
+      if (dir === 1) return { section: s, page: 0, ...placed };
       const prevLayout = engine.peekLayout(s);
-      return { section: s, page: prevLayout ? prevLayout.pageCount - 1 : -1 };
+      return { section: s, page: prevLayout ? prevLayout.pageCount - 1 : -1, ...placed };
     },
     [engine],
   );
@@ -159,15 +158,14 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
   // ---- jumps from the shell (initial location, display(), relayout, mode switch) -----
   useEffect(() => {
     if (!jump) return;
-    const next = { section: jump.target.section, page: jump.target.page };
-    anchoredPos.current = jump.anchored ? next : null;
+    const next = { section: jump.target.section, page: jump.target.page, anchored: jump.anchored, generation: engine.layoutGeneration };
     // the page changes anyway: a good moment to bring a long-travelled strip back to 0
     if (Math.abs(slotBase.current) > 1000 && !animating.current) {
       slotBase.current = 0;
       translateX.setValue(0);
     }
     setPos(next);
-  }, [jump, translateX]);
+  }, [jump, engine, translateX]);
 
   const settle = useCallback(
     () => Animated.spring(translateX, { toValue: rest(), useNativeDriver: true, bounciness: 0 }).start(),
@@ -187,7 +185,6 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
       Animated.timing(translateX, { toValue: rest() - signRef.current * dir * widthRef.current, duration, useNativeDriver: true }).start(() => {
         animating.current = false;
         slotBase.current += dir; // the strip is already at the new rest position
-        anchoredPos.current = null; // user navigation: the anchor follows the reader
         cb.current.select(null);
         setPos(target);
       });
@@ -284,8 +281,7 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
         return true;
       }
       if (animating.current) return true; // a turn is under way: the next mark retries
-      anchoredPos.current = null; // following the voice moves the reading position
-      setPos({ section, page });
+      setPos({ section, page, anchored: false, generation: engine.layoutGeneration }); // following the voice moves the reading position
       return true;
     },
     [engine, neighbour, turn],
@@ -299,7 +295,7 @@ export const PagedView = forwardRef<ViewHandle, ViewProps>(function PagedView(pr
       getLocation: () => (pos && pos.page >= 0 ? engine.location(pos.section, pos.page) : undefined),
       refresh: () => {
         const loc = pos && pos.page >= 0 ? engine.location(pos.section, pos.page) : undefined;
-        if (loc) cb.current.report(loc, anchoredPos.current === pos);
+        if (loc && pos) cb.current.report(loc, keepsPosition(pos, engine.layoutGeneration));
       },
       reveal,
       selectionRect: (sel) => {

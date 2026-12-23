@@ -213,6 +213,22 @@ async function longBook(): Promise<Book> {
     expect(early.pageCount).toBe(sync.length);
   });
 
+  it('keeps the new pages findable when an older layout is dropped late (a phone that folds changes size twice)', async () => {
+    const base: EngineOptions = { theme: lightTheme, width: 300, height: 480, fontProvider: provider, experiments: { layoutMode: 'sliced', sliceMs: 0.1 } };
+    const e = make({ experiments: base.experiments });
+    const old = e.layoutUntil(0, { page: 1 });
+    const oldDone = old.then((l) => l && e.layout(0)).catch((err: Error) => err.message);
+    await old;
+    e.setOptions({ ...base, width: 280 }); // the first layout is half way: it stops at its next slice
+    const fresh = await e.layoutUntil(0, { page: 1 });
+    expect(fresh.complete).toBe(false);
+    let seen: number | undefined;
+    const reported = fresh.whenComplete.then(() => (seen = e.location(0, 1)?.totalPagesInSection));
+    await oldDone;
+    await reported;
+    expect(seen).toBe(fresh.pageCount);
+  });
+
   it('reuses cached content in a new engine, and keys it by paragraph spacing', async () => {
     const store = memoryContentStore();
     const first = make({ experiments: { contentCache: 'disk' } }, store);
@@ -250,7 +266,11 @@ async function longBook(): Promise<Book> {
       fontProvider: provider,
       experiments: { layoutMode: 'sync' },
     };
+    const generation = e.layoutGeneration;
     expect(e.setOptions(opts)).toBe(true);
+    expect(e.layoutGeneration).not.toBe(generation); // places counted before no longer count
+    expect(e.setOptions(opts)).toBe(false);
+    expect(e.layoutGeneration).toBe(generation + 1);
     await expect(before).rejects.toThrow('stale layout');
     const after = await e.layout(0);
     expect(after.complete).toBe(true);

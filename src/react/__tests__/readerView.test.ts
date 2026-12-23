@@ -4,7 +4,7 @@
  * from slide to curl used to swap the view without a restore and reopen the book at its
  * start.
  */
-import { readerView } from '../readerView';
+import { keepsPosition, readerView } from '../readerView';
 
 describe('readerView', () => {
   it('scrolls in the scrolled flow, whatever the page turn', () => {
@@ -28,5 +28,16 @@ describe('readerView', () => {
   it('slides with the Animated pager when the UI-thread pager is not installed', () => {
     expect(readerView('paginated', 'curl', false, false)).toBe('paged');
     expect(readerView('paginated', 'slide', true, false)).toBe('paged');
+  });
+});
+
+describe('keepsPosition', () => {
+  it('follows the reader, and stays put for a restore', () => {
+    expect(keepsPosition({ anchored: false, generation: 3 }, 3)).toBe(false);
+    expect(keepsPosition({ anchored: true, generation: 3 }, 3)).toBe(true);
+  });
+
+  it('stays put when the pages were made anew since (folding or turning a phone moved the book back)', () => {
+    expect(keepsPosition({ anchored: false, generation: 3 }, 4)).toBe(true);
   });
 });

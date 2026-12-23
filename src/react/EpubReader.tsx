@@ -457,7 +457,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
 
   // ---- callbacks shared by both views -----------------------------------------------
   const report = useCallback((loc: ReaderLocation, anchored: boolean) => {
-    if (!anchored) lastCfi.current = loc.cfi;
+    if (!anchored || !lastCfi.current) lastCfi.current = loc.cfi;
     const key = `${loc.cfi}|${loc.endCfi}|${loc.page}|${loc.totalPagesInSection}|${loc.progress.toFixed(5)}|${loc.progressIsEstimate}|${Math.round(loc.minutesLeftInChapter)}`;
     if (key === lastReported.current) return;
     lastReported.current = key;

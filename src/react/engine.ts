@@ -334,6 +334,11 @@ export class ReaderEngine {
     this.lru = [];
   }
 
+  /** Changes whenever the pages are made anew: a page number only counts within one generation. */
+  get layoutGeneration(): number {
+    return this.generation;
+  }
+
   get sectionCount(): number {
     return this.book.spine.length;
   }
@@ -682,6 +687,7 @@ export class ReaderEngine {
         const direction = await this.direction();
         const { theme, width, height, hyphenate } = this.opts;
         const fontProvider = fonts.size ? this.fontHost : this.opts.fontProvider;
+        let started: ChapterLayout | undefined;
         const layout = await layoutChapter(
           section,
           content,
@@ -700,7 +706,7 @@ export class ReaderEngine {
           {
             onStart: (l) => {
               if (gen !== this.generation) return;
-              this.partial.set(index, l);
+              this.partial.set(index, (started = l));
               l.onProgress(() => this.notifyProgress(index));
               this.notifyProgress(index);
             },
@@ -709,12 +715,13 @@ export class ReaderEngine {
             shouldYield: () => !this.urgent.has(index) && !(this.progress.get(index)?.size ?? 0),
           },
         ).catch((e) => {
-          if (this.partial.get(index)?.complete === false) this.partial.delete(index);
-          this.urgent.delete(index);
+          // only its own: after a change of size or theme, the chapter's new pages are already there
+          if (started && this.partial.get(index) === started) this.partial.delete(index);
+          if (gen === this.generation) this.urgent.delete(index);
           throw e instanceof StaleLayoutError ? new Error('stale layout') : e;
         });
         if (this.partial.get(index) === layout) this.partial.delete(index);
-        this.urgent.delete(index);
+        if (gen === this.generation) this.urgent.delete(index);
         if (gen !== this.generation) {
           layout.dispose();
           throw new Error('stale layout');

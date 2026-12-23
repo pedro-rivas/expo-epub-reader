@@ -25,6 +25,7 @@ import { comparePositions } from '../content/ranges';
 import { tileCount } from '../layout/flow';
 import type { PagePosition } from '../layout/paginator';
 import { now } from '../perf';
+import { keepsPosition } from './readerView';
 
 interface Chapter {
   section: number;
@@ -64,6 +65,12 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
   const scrollY = useRef(0);
   /** Position was set programmatically by an anchored jump and the user hasn't moved since. */
   const anchored = useRef(false);
+  /** The layouts the user last scrolled in: offsets don't count in newer ones (see keepsPosition). */
+  const generation = useRef(engine.layoutGeneration);
+  const userMoved = useCallback(() => {
+    anchored.current = false;
+    generation.current = engine.layoutGeneration;
+  }, [engine]);
   const pendingScroll = useRef<PendingScroll | null>(null);
   const extending = useRef(false);
   const readyFired = useRef(false);
@@ -128,7 +135,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       const loc = engine.scrollLocation(at.section, at.local, height);
       if (!loc) return;
       lastLoc.current = loc;
-      cb.current.report(loc, anchored.current);
+      cb.current.report(loc, keepsPosition({ anchored: anchored.current, generation: generation.current }, engine.layoutGeneration));
     },
     [engine, chapterAt, height],
   );
@@ -170,6 +177,7 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       const key = jump.id;
       pendingScroll.current = { offset, anchored: jump.anchored, listKey: key };
       anchored.current = jump.anchored;
+      generation.current = engine.layoutGeneration;
       scrollY.current = offset;
       contentHeight.current = 0;
       nativeY.current = -1;
@@ -290,11 +298,11 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
   );
 
   const onUserScroll = useCallback(() => {
-    anchored.current = false; // the reader moved: the anchor follows them again
+    userMoved(); // the reader moved: the anchor follows them again
     // a drag is not a long-press (programmatic scrolls, e.g. settling after a jump, don't
     // fire onScrollBeginDrag, so they don't cancel one)
     cancelLongPress();
-  }, []);
+  }, [userMoved]);
 
   const onScrollEnd = useCallback(() => {
     reportAt(scrollY.current, true);
@@ -304,12 +312,12 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
   // ---- imperative API -------------------------------------------------------------------
   const scrollBy = useCallback(
     (dir: 1 | -1) => {
-      anchored.current = false;
+      userMoved();
       const total = chaptersRef.current.reduce((a, c) => a + c.height, 0);
       const offset = Math.max(0, Math.min(total - height, scrollY.current + dir * height * 0.9));
       listRef.current?.scrollToOffset({ offset, animated: true });
     },
-    [height],
+    [height, userMoved],
   );
 
   /** Read aloud: scroll `pos` into view when it's off screen (or about to leave it). */
@@ -322,13 +330,13 @@ export const ScrolledView = forwardRef<ViewHandle, ViewProps>(function ScrolledV
       const line = theme.fontSize * theme.lineHeight;
       const top = scrollY.current;
       if (y >= top && y + line * 2 <= top + height) return true;
-      anchored.current = false; // following the voice moves the reading position
+      userMoved(); // following the voice moves the reading position
       const total = chaptersRef.current.reduce((a, c) => a + c.height, 0);
       const offset = Math.max(0, Math.min(total - height, y - line));
       listRef.current?.scrollToOffset({ offset, animated: true });
       return true;
     },
-    [engine, height, theme.fontSize, theme.lineHeight],
+    [engine, height, theme.fontSize, theme.lineHeight, userMoved],
   );
 
   useImperativeHandle(
