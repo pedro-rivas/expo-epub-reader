@@ -65,7 +65,7 @@ interface BlockBase {
   pageBreakBefore?: boolean;
   /** CSS `clear`: start below the floated pictures before it on that side (or both). */
   clearFloats?: 'left' | 'right' | 'both';
-  /** Right inset in em from the column's right edge (inside a box). */
+  /** Right inset in em from the column's right edge (inside a box; the margins around a picture). */
   marginRight?: number;
   /** The boxes (borders/backgrounds) the block is in, outermost first (`ChapterContent.boxes`). */
   boxes?: number[];
@@ -414,6 +414,12 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
     blocks.push(b);
   };
 
+  /** A picture's right inset: of the boxes it is in, and of the margins around it. */
+  const pictureRight = (ctx: Ctx): { marginRight?: number } => {
+    const right = (ctx.block.marginRight ?? 0) + (ctx.block.pictureRight ?? 0);
+    return right ? { marginRight: right } : {};
+  };
+
   const ensureBlock = (ctx: Ctx): TextBlock => {
     if (cur) return cur;
     const level = headingLevel(ctx.tag);
@@ -558,7 +564,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       marginTop: Math.max(ctx.block.marginTop, 0.4),
       marginBottom: 0.4,
       marginLeft: ctx.block.marginLeft,
-      ...(ctx.block.marginRight ? { marginRight: ctx.block.marginRight } : {}),
+      ...pictureRight(ctx),
       anchors: [],
       fullPage: false,
     };
@@ -770,6 +776,9 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         if (b.marginTop !== undefined) blockStyle.marginTop = b.marginTop;
         if (b.marginBottom !== undefined) blockStyle.marginBottom = b.marginBottom;
         if (b.marginLeft !== undefined) blockStyle.marginLeft = ctx.block.marginLeft + b.marginLeft;
+        // (a floated box is placed at its edge of the column)
+        const right = floated ? 0 : (css.margins?.right ?? 0) + (css.padding?.right ?? 0);
+        if (right) blockStyle.pictureRight = Math.max(0, (ctx.block.pictureRight ?? 0) + right);
         if (b.lineHeight !== undefined) blockStyle.lineHeight = b.lineHeight;
         if (b.keepAll !== undefined) blockStyle.keepAll = b.keepAll;
         if (b.pageBreakBefore) blockStyle.pageBreakBefore = true;
@@ -795,9 +804,14 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
         boxes.push({ left: edge, right, ...decoration, first: -1, last: -1, insetTop: 0, insetBottom: 0 });
         blockStyle.marginLeft = edge + width('left') + (pad.left ?? 0);
         blockStyle.marginRight = right + width('right') + (pad.right ?? 0);
+        blockStyle.pictureRight = ctx.block.pictureRight; // (the box's own are in `marginRight`)
         // the box's own margins are outside it (text right inside it has none)
         blockStyle.marginTop = 0;
         blockStyle.marginBottom = 0;
+      }
+      if (tag === 'figcaption' && blockStyle.pictureRight) {
+        blockStyle.marginRight = (blockStyle.marginRight ?? 0) + blockStyle.pictureRight;
+        blockStyle.pictureRight = undefined;
       }
       if (blockStyle.pageBreakBefore && blocks.length) pendingBreak = true;
       if (css?.block.clear) pendingClear = css.block.clear;
@@ -867,7 +881,7 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       marginTop: Math.max(ctx.block.marginTop, 0.4),
       marginBottom: 0.4,
       marginLeft: ctx.block.marginLeft,
-      ...(ctx.block.marginRight ? { marginRight: ctx.block.marginRight } : {}),
+      ...pictureRight(ctx),
       anchors: [],
       fullPage: false,
       svg: new XMLSerializer().serializeToString(svg),

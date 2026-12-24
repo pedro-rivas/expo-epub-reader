@@ -94,6 +94,18 @@ async function book(body: string): Promise<Book> {
   const em = lightTheme.fontSize;
   const left = lightTheme.margins.left;
 
+  it('centres an ordinary picture between the margins around it', async () => {
+    const column = 400 - left - lightTheme.margins.right;
+    for (const width of [100, 2000]) {
+      const { layout } = await lay(`<p>Before.</p><figure style="margin: 1em 2.5em"><img src="../Images/pic.png" alt="" width="${width}"/></figure><p>After.</p>`);
+      const pic = layout.blocks[1];
+      expect(pic.image).toBeTruthy();
+      const at = pic.x + (pic.width - pic.imageWidth!) / 2;
+      expect(at).toBeGreaterThanOrEqual(2.5 * em - 0.01);
+      expect(at + pic.imageWidth! / 2).toBeCloseTo(column / 2, 1);
+    }
+  });
+
   it('wraps the text after a left float beside it, then uses the full width', async () => {
     const { e, layout } = await lay(`<div style="float: left; width: 6em"><img src="../Images/pic.png" alt="A picture"/></div><p>${TEXT}</p><p>After.</p>`);
     const [pic, para] = layout.blocks;
