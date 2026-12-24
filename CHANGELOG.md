@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.5 — 2026-12-24
+
+### Fixes
+
+- **Pictures:** a picture with margins on both sides is centred between them. Its left margin was kept and its right one ignored, so it sat too far right and was too wide: every figure in Standard Ebooks' editions, for example. Its caption follows it. Text still uses the column's full width on the right.
+
 ## 0.12.4 — 2026-12-23
 
 ### Fixes
