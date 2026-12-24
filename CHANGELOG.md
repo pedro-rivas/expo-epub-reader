@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.4 — 2026-12-23
+
+### Fixes
+
+- **Memory after closing a book:** `destroy()` (also called by `useEpub`) now lets go of the EPUB file. It only emptied a small cache, so the whole file stayed in memory for as long as anything pointed at the closed book: one more copy each time a book was opened. Reading a book after `destroy()` now fails with the new error code `BOOK_CLOSED`.
+- **Pictures:** a chapter's pictures are let go a few seconds after its pages, instead of all staying until the book closes. `ImageCache` has `hold()` for this; what is loaded without it stays until `clear()`, as before.
+
 ## 0.12.3 — 2026-12-23
 
 ### Fixes
