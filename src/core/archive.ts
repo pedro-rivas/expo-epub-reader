@@ -111,7 +111,8 @@ export function readCentralDirectory(data: Uint8Array): CentralEntry[] | null {
 }
 
 export class Archive implements ResourceProvider {
-  private readonly data: Uint8Array;
+  private data: Uint8Array;
+  private destroyed = false;
   private readonly entries: Map<string, string>; // lower-cased key -> real zip name
   private readonly names: string[];
   private readonly cache = new Map<string, Uint8Array>();
@@ -176,6 +177,7 @@ export class Archive implements ResourceProvider {
   }
 
   getBytesSync(path: string): Uint8Array {
+    if (this.destroyed) throw new EpubError('BOOK_CLOSED', `The book was closed: ${path} can't be read`);
     const name = this.realName(path);
     if (!name) throw new ResourceNotFoundError(path);
     const cached = this.cache.get(name);
@@ -202,7 +204,10 @@ export class Archive implements ResourceProvider {
     return decodeText(this.getBytesSync(path));
   }
 
+  /** Lets go of the file: whatever still points at the closed book doesn't keep it in memory. */
   destroy(): void {
+    this.destroyed = true;
     this.cache.clear();
+    this.data = new Uint8Array(0);
   }
 }

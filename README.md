@@ -382,6 +382,7 @@ if (isEpubError(error, 'DRM_PROTECTED')) showMessage('This book is protected by 
 | `INVALID_PACKAGE` | the OPF is missing, malformed, or lacks metadata/manifest/spine |
 | `RESOURCE_NOT_FOUND` | a referenced file isn't in the archive (`ResourceNotFoundError`) |
 | `DRM_PROTECTED` | content is encrypted (Adobe DRM, Readium LCP, …); font obfuscation alone is fine |
+| `BOOK_CLOSED` | the book was read after `destroy()` |
 | `MISSING_DEPENDENCY` | opening a `uri`/`url` without `expo-file-system` installed |
 
 ### epub.js → expo-epub-reader

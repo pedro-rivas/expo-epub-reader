@@ -47,9 +47,20 @@ export function drawPageImage(canvas: SkCanvas, image: PageImage, x: number, y: 
   canvas.drawImageRect(image, Skia.XYWHRect(0, 0, image.width(), image.height() * shown), Skia.XYWHRect(x, y, width, height * shown), Skia.Paint());
 }
 
+/** How long a picture nobody uses stays: a chapter laid out again (new size or font) finds it still decoded. */
+const UNUSED_MS = 4000;
+
+/** The pictures of one laid-out chapter: they stay decoded until `release()`. */
+export interface ImageHold {
+  load(path: string): Promise<PageImage | null>;
+  loadInlineSvg(markup: string, baseHref: string): Promise<PageImage | null>;
+  release(): void;
+}
+
 /**
  * Decoded-image cache for one book. Images are decoded once and shared by every page
- * that shows them; `clear()` disposes them when the book closes. SVG files and inline
+ * that shows them. Those loaded through `hold()` go a little after the last hold on them is
+ * released; the others when `clear()` disposes everything, as the book closes. SVG files and inline
  * `<svg>` drawings become Skia SVG drawings (the pictures they reference are passed in
  * as assets).
  */
@@ -58,6 +69,11 @@ export class ImageCache {
   private pending = new Map<string, Promise<PageImage | null>>();
   /** Bumped by `clear()`: decodes started before it are dropped when they finish. */
   private generation = 0;
+  /** Holds on each picture. */
+  private holds = new Map<string, number>();
+  /** Loaded without a hold: kept until `clear()`. */
+  private kept = new Set<string>();
+  private unused = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(private readonly book: Book) {}
 
@@ -74,12 +90,67 @@ export class ImageCache {
 
   /** An image file in the book (raster or SVG). */
   load(path: string): Promise<PageImage | null> {
+    this.kept.add(path);
     return this.cached(path, () => this.decode(path));
   }
 
   /** An inline `<svg>` drawing from the chapter at `baseHref` (relative links resolve against it). */
   loadInlineSvg(markup: string, baseHref: string): Promise<PageImage | null> {
-    return this.cached(`svg:${baseHref}:${markup}`, () => this.decodeSvg(markup, baseHref));
+    const key = inlineKey(markup, baseHref);
+    this.kept.add(key);
+    return this.cached(key, () => this.decodeSvg(markup, baseHref));
+  }
+
+  /** For a laid-out chapter: what it loads stays until it releases it (and no other chapter holds it). */
+  hold(): ImageHold {
+    const mine = new Set<string>();
+    const generation = this.generation;
+    let released = false;
+    const take = (key: string) => {
+      if (released || generation !== this.generation || mine.has(key)) return;
+      mine.add(key);
+      this.holds.set(key, (this.holds.get(key) ?? 0) + 1);
+      clearTimeout(this.unused.get(key));
+      this.unused.delete(key);
+    };
+    return {
+      load: (path) => {
+        take(path);
+        return this.cached(path, () => this.decode(path));
+      },
+      loadInlineSvg: (markup, baseHref) => {
+        const key = inlineKey(markup, baseHref);
+        take(key);
+        return this.cached(key, () => this.decodeSvg(markup, baseHref));
+      },
+      release: () => {
+        if (released) return;
+        released = true;
+        if (generation !== this.generation) return;
+        for (const key of mine) {
+          const left = this.holds.get(key)! - 1;
+          if (left) this.holds.set(key, left);
+          else {
+            this.holds.delete(key);
+            this.dropLater(key);
+          }
+        }
+      },
+    };
+  }
+
+  private dropLater(key: string): void {
+    if (this.kept.has(key) || this.unused.has(key)) return;
+    this.unused.set(
+      key,
+      setTimeout(() => {
+        this.unused.delete(key);
+        if (this.holds.has(key) || this.kept.has(key) || !this.images.has(key)) return;
+        const img = this.images.get(key);
+        this.images.delete(key);
+        disposeLater(img && isSvgImage(img) ? img.svg : img);
+      }, UNUSED_MS),
+    );
   }
 
   private cached(key: string, make: () => Promise<PageImage | null>): Promise<PageImage | null> {
@@ -94,6 +165,7 @@ export class ImageCache {
         }
         this.images.set(key, img);
         this.pending.delete(key);
+        if (!this.holds.has(key)) this.dropLater(key); // released before it was decoded
         return img;
       });
       this.pending.set(key, p);
@@ -109,7 +181,10 @@ export class ImageCache {
       if (isSvgPath(path, this.book.mimeOf(path)) || looksLikeSvg(bytes)) {
         return this.decodeSvg(decodeText(gzipped ? gunzipSync(bytes) : bytes), path);
       }
-      return Skia.Image.MakeFromEncoded(Skia.Data.fromBytes(bytes));
+      const data = Skia.Data.fromBytes(bytes);
+      const image = Skia.Image.MakeFromEncoded(data);
+      data.dispose?.(); // the image keeps its own reference; this one would wait for the garbage collector
+      return image;
     } catch {
       return null;
     }
@@ -142,8 +217,14 @@ export class ImageCache {
     disposeLater(...[...this.images.values()].map((img) => (img && isSvgImage(img) ? img.svg : img)));
     this.images.clear();
     this.pending.clear();
+    this.holds.clear();
+    this.kept.clear();
+    for (const timer of this.unused.values()) clearTimeout(timer);
+    this.unused.clear();
   }
 }
+
+const inlineKey = (markup: string, baseHref: string) => `svg:${baseHref}:${markup}`;
 
 let systemFonts: ReturnType<typeof Skia.FontMgr.System> | null | undefined;
 /** System fonts for text inside SVGs (once). */

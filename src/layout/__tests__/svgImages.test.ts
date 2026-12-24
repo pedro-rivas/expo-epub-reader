@@ -109,6 +109,84 @@ describe('SVG images', () => {
     expect(cache.size).toBe(1);
   });
 
+  it('lets go of a picture once no chapter holds it', async () => {
+    const b = await book();
+    jest.useFakeTimers();
+    try {
+      const cache = new ImageCache(b);
+      const path = 'OEBPS/Images/map.svg';
+      const [one, two] = [cache.hold(), cache.hold()];
+      const first = one.load(path);
+      const second = two.load(path);
+      await jest.advanceTimersByTimeAsync(10);
+      expect(await first).toBe(await second);
+      one.release();
+      one.release(); // twice counts once
+      await jest.advanceTimersByTimeAsync(20000);
+      expect(cache.size).toBe(1);
+      // laid out again in time (a new font size): the same picture, not decoded again
+      two.release();
+      await jest.advanceTimersByTimeAsync(1000);
+      const three = cache.hold();
+      expect(await three.load(path)).toBe(await first);
+      await jest.advanceTimersByTimeAsync(20000);
+      expect(cache.size).toBe(1);
+      expect(made).toHaveLength(1);
+      three.release();
+      await jest.advanceTimersByTimeAsync(20000);
+      expect(cache.size).toBe(0);
+      // and it comes back when it's needed
+      const again = cache.hold().load(path);
+      await jest.advanceTimersByTimeAsync(10);
+      expect(await again).toMatchObject({ kind: 'svg' });
+      expect(made).toHaveLength(2);
+      // without a hold it stays until the cache is cleared
+      await cache.load(path);
+      await jest.advanceTimersByTimeAsync(20000);
+      expect(cache.size).toBe(1);
+      cache.clear();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('lets go of a picture released before it was decoded', async () => {
+    const b = await book();
+    jest.useFakeTimers();
+    try {
+      const cache = new ImageCache(b);
+      const hold = cache.hold();
+      const pending = hold.load('OEBPS/Images/map.svg');
+      hold.release();
+      await jest.advanceTimersByTimeAsync(10);
+      await pending;
+      await jest.advanceTimersByTimeAsync(20000);
+      expect(cache.size).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  (FONT ? it : it.skip)('keeps only the pictures of the chapters that are laid out', async () => {
+    const b = await book();
+    const e = new ReaderEngine(b, { theme: lightTheme, width: 320, height: 480, fontProvider: fontProvider(), experiments: { layoutMode: 'sync', maxLayouts: 1 } });
+    e.store = memoryContentStore();
+    await e.layout(0);
+    const held = e.images.size;
+    expect(held).toBeGreaterThan(0);
+    const before = new Set(((await e.layout(0)).blocks ?? []).map((lb) => lb.image).filter(Boolean));
+    await e.layout(1);
+    await new Promise((done) => setTimeout(done, 4300));
+    const now = (await e.layout(1)).blocks.filter((lb) => lb.image).length;
+    expect(e.images.size).toBe(now);
+    // back to the first chapter: its pictures are decoded again
+    const back = await e.layout(0);
+    const images = back.blocks.map((lb) => lb.image).filter(Boolean);
+    expect(images).toHaveLength(before.size);
+    for (const image of images) expect(before.has(image)).toBe(false);
+    e.dispose();
+  }, 15000);
+
   it('cuts a raster image at a page break instead of squeezing it', () => {
     const { drawPageImage } = require('../images') as typeof import('../images');
     const rects: number[][] = [];

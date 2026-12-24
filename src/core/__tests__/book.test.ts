@@ -261,4 +261,15 @@ describe('Book errors', () => {
       expect([archiveIndex, isEpubError(err, 'INVALID_ARCHIVE')]).toEqual([archiveIndex, true]);
     }
   });
+
+  it('lets go of the file when it is destroyed', async () => {
+    const book = await Book.open(makeEpub({ version: '3.0', withNav: true }));
+    const { href } = book.spine.first()!;
+    expect(await book.getText(href)).toContain('<');
+    book.destroy();
+    expect((book.resources as unknown as { data: Uint8Array }).data).toHaveLength(0);
+    await expect(book.getText(href)).rejects.toMatchObject({ code: 'BOOK_CLOSED' });
+    await expect(book.getBytes(href)).rejects.toMatchObject({ code: 'BOOK_CLOSED' });
+    book.destroy(); // twice is fine
+  });
 });
