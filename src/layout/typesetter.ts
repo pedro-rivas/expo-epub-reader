@@ -22,7 +22,7 @@ import {
 import { DEFAULT_EXPERIMENTS, type ExperimentFlags } from '../experiments';
 import { now } from '../perf';
 import { blocksInRange, flowLayout, positionAtY, yForPosition, type Flow } from './flow';
-import { drawPageImage, pageImageSize, type ImageCache, type PageImage } from './images';
+import { drawPageImage, pageImageSize, type ImageCache, type ImageHold, type PageImage } from './images';
 import { cjkJoins, joinedLetters, WORD_JOINER } from './linebreak';
 import { Paginator, paginate, pageForPosition, type MeasuredBlock, type MeasuredLine, type Page, type PagePosition, type PageSlice } from './paginator';
 import type { ReaderTheme } from './theme';
@@ -1285,6 +1285,8 @@ export class ChapterLayout {
   pages: Page[] = [];
   /** Timings/counters of the last layout pass. */
   stats?: LayoutStats;
+  /** The pictures on its pages, let go of with the layout. */
+  images?: ImageHold;
   /** Width of one column of text (the page's text width with one column). */
   readonly contentWidth: number;
   readonly contentHeight: number;
@@ -2164,6 +2166,7 @@ export class ChapterLayout {
   }
 
   dispose(): void {
+    this.images?.release();
     // Paragraphs are only used synchronously on the JS thread (painting into pictures,
     // hit-testing); the render thread draws the recorded SkPictures, which own their
     // own copies of the text. So they can be released right away.
@@ -2230,7 +2233,8 @@ const yieldToEventLoop = () =>
  * handed out through `hooks.onStart` before it is complete.
  */
 export async function layoutChapter(section: Section, content: ChapterContent, opts: TypesetOptions, hooks: LayoutHooks = {}): Promise<ChapterLayout> {
-  const { images, fontProvider } = opts;
+  const { fontProvider } = opts;
+  const images = opts.images.hold(); // released with the layout
   const flags = opts.experiments ?? DEFAULT_EXPERIMENTS;
   const columns = opts.columns ?? 1;
   // a vertical chapter is laid out in a frame turned 90°: a column of the page (of one half
@@ -2378,6 +2382,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
     const blocks: LaidOutBlock[] = content.blocks.map(build);
     const t2 = now();
     const layout = new ChapterLayout(section, content, blocks, theme, width, height, false, columns, frame);
+    layout.images = images;
     const t3 = now();
     layout.stats = {
       imagesMs: t1 - t0,
@@ -2393,6 +2398,7 @@ export async function layoutChapter(section: Section, content: ChapterContent, o
 
   // ---- time-sliced ----------------------------------------------------------------
   const layout = new ChapterLayout(section, content, [], theme, width, height, true, columns, frame);
+  layout.images = images;
   hooks.onStart?.(layout);
   const budget = Math.max(1, flags.sliceMs);
   let typesetMs = 0;

@@ -14,6 +14,8 @@ export type EpubErrorCode =
   | 'RESOURCE_NOT_FOUND'
   /** The book's content is encrypted (Adobe ADEPT, Readium LCP or other DRM). */
   | 'DRM_PROTECTED'
+  /** The book was read after `destroy()`. */
+  | 'BOOK_CLOSED'
   /** An optional peer dependency needed for this call is not installed. */
   | 'MISSING_DEPENDENCY';
 

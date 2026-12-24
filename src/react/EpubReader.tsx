@@ -30,6 +30,7 @@ import { spreadColumns, type ReaderFlow, type ReaderSpread } from './spread';
 import type { HighlightPressHandler, Jump, PageTurn, ViewHandle, ViewProps, ViewRect } from './viewTypes';
 import type { Book } from '../core/book';
 import { EpubCFI } from '../core/epubcfi';
+import { isEpubError } from '../core/errors';
 import { isAbsoluteUrl } from '../core/utils/path';
 import { resolveExperiments, type ExperimentFlags } from '../experiments';
 import { mergeTheme, type ReaderTheme } from '../layout/theme';
@@ -317,6 +318,7 @@ export const EpubReader = forwardRef<EpubReaderRef, EpubReaderProps>(function Ep
 
   const reportError = useCallback((e: unknown) => {
     if (e instanceof Error && e.message === 'stale layout') return;
+    if (isEpubError(e, 'BOOK_CLOSED')) return; // a chapter was still loading
     callbacks.current.onError?.(e instanceof Error ? e : new Error(String(e)));
   }, []);
 
