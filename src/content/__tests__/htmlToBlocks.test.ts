@@ -360,6 +360,50 @@ describe('book stylesheets', () => {
   });
 });
 
+describe('side margins around pictures', () => {
+  const image = (body: string) => {
+    const c = htmlToBlocks(wrap(body), { href: HREF });
+    return { image: c.blocks.find((b) => b.kind === 'image') as ImageBlock, blocks: c.blocks };
+  };
+
+  it('keeps both margins of a figure, so the picture and its caption stay centred', () => {
+    // (Standard Ebooks' figures)
+    const { image: img, blocks } = image(
+      `<p>Before</p><figure style="margin: 1em 2.5em"><img src="a.jpg" alt="" style="display: block; margin: auto"/><figcaption>Caption</figcaption></figure><p>After</p>`,
+    );
+    expect(img).toMatchObject({ marginLeft: 2.5, marginRight: 2.5 });
+    const caption = blocks[blocks.indexOf(img) + 1];
+    expect(caption).toMatchObject({ marginLeft: 2.5, marginRight: 2.5 });
+    expect(blocks[blocks.length - 1].marginRight).toBeUndefined();
+  });
+
+  it('adds up the margins and padding of the elements around, on both sides', () => {
+    const { image: img } = image(`<p>Before</p><div style="margin: 0 1em; padding: 0 0.5em"><div style="margin-left: 2em; margin-right: 3em"><img src="a.jpg" alt=""/></div></div>`);
+    expect(img).toMatchObject({ marginLeft: 3.5, marginRight: 4.5 });
+  });
+
+  it('counts a margin around a box once', () => {
+    const { image: img, blocks } = image(`<p>Before</p><div style="margin: 0 2em; padding: 0 1em; background: #eee"><p>In</p><img src="a.jpg" alt=""/></div>`);
+    expect(img).toMatchObject({ marginLeft: 3, marginRight: 3 });
+    expect(blocks[1].marginRight).toBe(3);
+  });
+
+  it('leaves text and floated pictures as they were', () => {
+    const { image: img, blocks } = image(
+      `<blockquote style="margin: 1em 2.5em"><p>Quoted</p></blockquote><div style="float: left; margin-right: 1em; width: 30%"><img src="a.jpg" alt=""/></div><p>Beside</p>`,
+    );
+    expect(blocks[0]).toMatchObject({ marginLeft: 2.5 });
+    expect(blocks[0].marginRight).toBeUndefined();
+    expect(img.float?.side).toBe('left');
+    expect(img.marginRight).toBeUndefined();
+  });
+
+  it('survives the content cache', () => {
+    const c = htmlToBlocks(wrap(`<p>Before</p><figure style="margin: 0 2em"><img src="a.jpg" alt=""/></figure>`), { href: HREF });
+    expect(deserializeContent(serializeContent(c))!.blocks[1].marginRight).toBe(2);
+  });
+});
+
 describe('boxes (borders and backgrounds)', () => {
   const px = (n: number) => n / 16;
 

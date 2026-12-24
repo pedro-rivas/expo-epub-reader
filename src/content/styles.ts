@@ -44,6 +44,11 @@ export interface BlockStyle {
   keepAll?: boolean;
   /** Right inset in em from the column's right edge (inside boxes: their borders and padding). */
   marginRight?: number;
+  /**
+   * The right margins and padding (em) of the elements around, which pictures and their
+   * captions keep, so they stay centred. Text ignores them, to use a phone's whole column.
+   */
+  pictureRight?: number;
 }
 
 export const DEFAULT_RUN_STYLE: RunStyle = {
