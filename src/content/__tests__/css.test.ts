@@ -108,6 +108,41 @@ describe('StyleResolver', () => {
   });
 });
 
+describe('darkPictureFor', () => {
+  // as in Standard Ebooks' core.css
+  const sheet = parseStyleSheet(`
+    img.black { background: #fff !important }
+    @media all and (prefers-color-scheme: dark){
+      @supports(filter: invert(100%)){
+        img.black{ filter: invert(100%); }
+        img.black.realistic{ background: currentColor; filter: none; }
+      }
+      p { display: none }
+    }
+    @supports (display: grid) { img { display: none } }
+    @media (prefers-color-scheme: light) { p { margin-left: 1em } }`);
+  const r = new StyleResolver([sheet]);
+  const d = doc(`<p id="p">x</p><img id="a" class="black"/><img id="b" class="black realistic"/><img id="c"/>`);
+
+  it('reads how the book shows its drawings on a dark page', () => {
+    expect(r.darkPictureFor(byId(d, 'a'))).toBe('invert');
+    expect(r.darkPictureFor(byId(d, 'b'))).toBe('sheet');
+    expect(r.darkPictureFor(byId(d, 'c'))).toBeUndefined();
+  });
+
+  it('keeps the rules for a dark page out of the others', () => {
+    expect(r.declarationsFor(byId(d, 'a'))).toBe('background: #fff !important');
+    expect(r.declarationsFor(byId(d, 'c'))).toBe('');
+    expect(r.declarationsFor(byId(d, 'p'))).toBe('margin-left: 1em');
+  });
+
+  it('only takes a full inversion for one', () => {
+    const of = (filter: string) => new StyleResolver([parseStyleSheet(`@media (prefers-color-scheme:dark) { img { filter: ${filter} } }`)]).darkPictureFor(byId(d, 'c'));
+    expect(['invert(1)', 'invert()', 'invert(100%) hue-rotate(180deg)'].map(of)).toEqual(['invert', 'invert', 'invert']);
+    expect(['invert(0)', 'invert(10%)', 'brightness(.8)', 'none'].map(of)).toEqual([undefined, undefined, undefined, undefined]);
+  });
+});
+
 describe('stylesheetRefs', () => {
   it('lists linked and embedded sheets for screen, in order', () => {
     const d = doc(
