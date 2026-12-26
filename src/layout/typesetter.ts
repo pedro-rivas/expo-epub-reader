@@ -1113,6 +1113,12 @@ function parseColor(css: string | undefined): Float32Array | undefined {
   }
 }
 
+/** The theme's page is dark, as in night mode. */
+function isDarkPage(theme: ReaderTheme): boolean {
+  const page = parseColor(theme.backgroundColor);
+  return !!page && lightness(page) < 0.5;
+}
+
 /**
  * A box's background as drawn: the book's colour on a light theme when it is light too
  * (the theme's dark text reads on it); otherwise a faint wash of the theme's text colour,
@@ -1517,6 +1523,19 @@ export class ChapterLayout {
     return this.turned ? this.fromTurned(slice.column ?? 0, r) : r;
   }
 
+  /** A drawing the book wants inverted, on a dark page. */
+  private inverts(block: ImageBlock): boolean {
+    return block.dark === 'invert' && isDarkPage(this.theme);
+  }
+
+  /** On a dark page: a sheet of the text's colour behind a picture the book doesn't want inverted. */
+  private paintSheet(canvas: SkCanvas, block: ImageBlock, x: number, y: number, width: number, height: number): void {
+    if (block.dark !== 'sheet' || !isDarkPage(this.theme)) return;
+    const paint = Skia.Paint();
+    paint.setColor(Skia.Color(this.theme.textColor));
+    canvas.drawRect(Skia.XYWHRect(x, y, width, height), paint);
+  }
+
   /**
    * Draw a vertical chapter's upright characters in a slice of a text block (they're in the
    * paragraph, invisible): each turned back at its place, centred across the column.
@@ -1745,10 +1764,12 @@ export class ChapterLayout {
         canvas.save();
         canvas.translate(left + h / 2, top + w / 2);
         canvas.rotate(-90, 0, 0);
-        drawPageImage(canvas, lb.image, -w / 2, -h / 2, w, h, h);
+        this.paintSheet(canvas, lb.block, -w / 2, -h / 2, w, h);
+        drawPageImage(canvas, lb.image, -w / 2, -h / 2, w, h, h, this.inverts(lb.block));
         canvas.restore();
       } else if (lb.image) {
-        drawPageImage(canvas, lb.image, left, top, lb.imageWidth!, lb.imageHeight!, height);
+        this.paintSheet(canvas, lb.block, left, top, lb.imageWidth!, Math.min(height, lb.imageHeight!));
+        drawPageImage(canvas, lb.image, left, top, lb.imageWidth!, lb.imageHeight!, height, this.inverts(lb.block));
       } else {
         paint.setColor(Skia.Color(this.theme.mutedColor));
         paint.setStyle(1); // stroke

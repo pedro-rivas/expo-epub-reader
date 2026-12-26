@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.6 — 2026-12-26
+
+### Fixes
+
+- **Dark themes:** black drawings without a background are readable on a dark page. The book's `@media (prefers-color-scheme: dark)` rules are now followed for pictures: `filter: invert(100%)` inverts them, and a `background` puts a light sheet behind the ones that shouldn't be inverted. Title pages, logos, maps and signatures in Standard Ebooks' editions were black on black.
+- **Light themes:** other rules in `@media (prefers-color-scheme: dark)` no longer apply; they did on every page.
+
 ## 0.12.5 — 2026-12-24
 
 ### Fixes

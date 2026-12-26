@@ -27,13 +27,20 @@ export function pageImageSize(image: PageImage): { width: number; height: number
   return isSvgImage(image) ? { width: image.width, height: image.height } : { width: image.width(), height: image.height() };
 }
 
+/** Every colour's opposite; what's transparent stays so. */
+const INVERTED = [-1, 0, 0, 0, 1, 0, -1, 0, 0, 1, 0, 0, -1, 0, 1, 0, 0, 0, 1, 0];
+
 /**
  * Draw `image` scaled into the box (x, y, width, height), showing only its top `visible`
- * pixels (an image cut by a page break).
+ * pixels (an image cut by a page break). `invert`: in the opposite colours (a black drawing
+ * on a dark page).
  */
-export function drawPageImage(canvas: SkCanvas, image: PageImage, x: number, y: number, width: number, height: number, visible = height): void {
+export function drawPageImage(canvas: SkCanvas, image: PageImage, x: number, y: number, width: number, height: number, visible = height, invert = false): void {
+  const paint = Skia.Paint();
+  if (invert) paint.setColorFilter(Skia.ColorFilter.MakeMatrix(INVERTED));
   if (isSvgImage(image)) {
-    canvas.save();
+    if (invert) canvas.saveLayer(paint, Skia.XYWHRect(x, y, width, Math.min(height, visible)));
+    else canvas.save();
     canvas.clipRect(Skia.XYWHRect(x, y, width, Math.min(height, visible)), 1, true);
     canvas.translate(x, y);
     // an SVG with a fixed size ignores the container size, so scale from its own size
@@ -44,7 +51,7 @@ export function drawPageImage(canvas: SkCanvas, image: PageImage, x: number, y: 
   }
   // the visible part of the box shows the same part of the picture (cut, not squeezed)
   const shown = Math.min(1, visible / height);
-  canvas.drawImageRect(image, Skia.XYWHRect(0, 0, image.width(), image.height() * shown), Skia.XYWHRect(x, y, width, height * shown), Skia.Paint());
+  canvas.drawImageRect(image, Skia.XYWHRect(0, 0, image.width(), image.height() * shown), Skia.XYWHRect(x, y, width, height * shown), paint);
 }
 
 /** How long a picture nobody uses stays: a chapter laid out again (new size or font) finds it still decoded. */

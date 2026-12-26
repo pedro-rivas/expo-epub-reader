@@ -14,6 +14,9 @@
  * At-rules: `@media` blocks apply when the query mentions `screen`/`all`, is a bare feature
  * query (`(min-width: …)`) or is empty (not `print` or `speech`, not negated); `@font-face` rules are collected (`StyleSheet.fontFaces`);
  * `@import`, `@page`, `@namespace`, … are ignored.
+ *
+ * Rules for a dark page (`@media (prefers-color-scheme: dark)`) are kept apart: the page's
+ * colours are the reader's, so they only say how a picture is shown there (`darkPictureFor`).
  */
 import { ELEMENT_NODE, localName, type Element, type Node } from '../core/utils/xml';
 
@@ -43,7 +46,15 @@ export interface CssRule {
   selector: Selector;
   /** Raw declarations, `prop: value; …`. */
   declarations: string;
+  /** Only for a dark page: from `@media (prefers-color-scheme: dark)`. */
+  dark?: boolean;
 }
+
+/**
+ * What the book asks for a picture on a dark page: a black drawing without a background is
+ * inverted, or stands on a sheet of the text's colour when inverting would spoil it (an engraving).
+ */
+export type DarkPicture = 'invert' | 'sheet';
 
 /** An `@font-face` rule: an embedded font for a family. */
 export interface FontFace {
@@ -79,7 +90,7 @@ function mediaApplies(query: string): boolean {
 }
 
 /** Split `css` into top-level statements, recursing into applicable @media blocks. */
-function walkBlocks(css: string, onRule: (prelude: string, body: string) => void): void {
+function walkBlocks(css: string, onRule: (prelude: string, body: string, dark: boolean) => void, dark = false): void {
   let i = 0;
   const n = css.length;
   while (i < n) {
@@ -116,11 +127,12 @@ function walkBlocks(css: string, onRule: (prelude: string, body: string) => void
     const body = css.slice(j + 1, k - 1);
     if (prelude.startsWith('@')) {
       const m = /^@media\b([\s\S]*)$/i.exec(prelude);
-      if (m && mediaApplies(m[1])) walkBlocks(body, onRule);
-      else if (/^@font-face\b/i.test(prelude)) onRule('@font-face', body);
+      if (m && mediaApplies(m[1])) walkBlocks(body, onRule, dark || /prefers-color-scheme\s*:\s*dark/i.test(m[1]));
+      else if (dark && /^@supports\s*\(\s*filter\s*:[^()]*(\([^()]*\))?\s*\)$/i.test(prelude)) walkBlocks(body, onRule, dark);
+      else if (/^@font-face\b/i.test(prelude)) onRule('@font-face', body, dark);
       // other at-rules (@page, @supports, @keyframes…) are ignored
     } else if (prelude) {
-      onRule(prelude, body);
+      onRule(prelude, body, dark);
     }
     i = k;
   }
@@ -259,7 +271,7 @@ function parseFontFace(body: string): FontFace | null {
 export function parseStyleSheet(css: string): StyleSheet {
   const rules: CssRule[] = [];
   const fontFaces: FontFace[] = [];
-  walkBlocks(stripComments(css), (prelude, body) => {
+  walkBlocks(stripComments(css), (prelude, body, dark) => {
     if (prelude === '@font-face') {
       const face = parseFontFace(body);
       if (face) fontFaces.push(face);
@@ -269,7 +281,7 @@ export function parseStyleSheet(css: string): StyleSheet {
     if (!declarations) return;
     for (const sel of splitList(prelude)) {
       const selector = parseSelector(sel);
-      if (selector) rules.push({ selector, declarations });
+      if (selector) rules.push(dark ? { selector, declarations, dark } : { selector, declarations });
     }
   });
   return { rules, fontFaces };
@@ -376,6 +388,8 @@ export class StyleResolver {
   readonly memo = new Map<string, unknown>();
   /** `::first-letter` rules, matched separately (`firstLetterFor`). */
   private letters: StyleResolver | null = null;
+  /** Rules for a dark page, matched separately (`darkPictureFor`). */
+  private dark: StyleResolver | null = null;
   /**
    * Source order of each rule among these sheets, in the order given. (A sheet is parsed
    * once and shared by every chapter that links it, so its own rule numbers say nothing
@@ -386,6 +400,7 @@ export class StyleResolver {
   constructor(sheets: StyleSheet[]) {
     let size = 0;
     const letterRules: CssRule[] = [];
+    const darkRules: CssRule[] = [];
     const add = (map: Map<string, CssRule[]>, key: string, r: CssRule) => {
       const list = map.get(key);
       if (list) list.push(r);
@@ -394,6 +409,10 @@ export class StyleResolver {
     for (const sheet of sheets) {
       for (const r of sheet.rules) {
         this.rank.set(r, size++);
+        if (r.dark) {
+          darkRules.push(r);
+          continue;
+        }
         if (r.selector.firstLetter) {
           letterRules.push(r);
           continue;
@@ -410,6 +429,21 @@ export class StyleResolver {
       const plain = letterRules.map((r) => ({ ...r, selector: { ...r.selector, firstLetter: undefined } }));
       this.letters = new StyleResolver([{ rules: plain, fontFaces: [] }]);
     }
+    if (darkRules.length) this.dark = new StyleResolver([{ rules: darkRules.map((r) => ({ ...r, dark: undefined })), fontFaces: [] }]);
+  }
+
+  /** How the book wants a picture shown on a dark page, if it says. */
+  darkPictureFor(el: Element): DarkPicture | undefined {
+    const declarations = this.dark?.declarationsFor(el);
+    if (!declarations) return undefined;
+    let inverted = false;
+    let sheet = false;
+    for (const decl of declarations.split(';')) {
+      const [prop, value] = decl.split(':').map((s) => s.trim().toLowerCase());
+      if (prop === 'filter') inverted = /\binvert\(\s*(100%|1(\.0+)?)?\s*\)/.test(value ?? '');
+      else if (prop === 'background' || prop === 'background-color') sheet = !!value && !/^(none|transparent|initial|unset|inherit)\b/.test(value);
+    }
+    return inverted ? 'invert' : sheet ? 'sheet' : undefined;
   }
 
   /** Declarations of the `::first-letter` rules matching an element, or ''. */

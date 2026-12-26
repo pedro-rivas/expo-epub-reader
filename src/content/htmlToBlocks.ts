@@ -6,7 +6,7 @@
 import { XMLSerializer } from '@xmldom/xmldom';
 
 import { PathMemo, sameSteps } from './cfiPath';
-import { readerDeclarations, type StyleResolver } from './css';
+import { readerDeclarations, type DarkPicture, type StyleResolver } from './css';
 import {
   DEFAULT_RUN_STYLE,
   blockDefaults,
@@ -193,6 +193,8 @@ export interface ImageBlock extends BlockBase {
    * follows wraps beside it. `width` is the floated box's CSS width, if it has one.
    */
   float?: { side: 'left' | 'right'; width?: { pct: number } | { em: number } };
+  /** What the book's stylesheet asks for this picture on a dark page. */
+  dark?: DarkPicture;
 }
 
 export interface RuleBlock extends BlockBase {
@@ -569,6 +571,8 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       fullPage: false,
     };
     if (ctx.float) img.float = ctx.float;
+    const dark = styles?.darkPictureFor(el);
+    if (dark) img.dark = dark;
     const id = el.getAttribute('id');
     if (id) pendingAnchors.push(id);
     pushBlock(img);
@@ -887,6 +891,8 @@ export function htmlToBlocks(doc: Document, options: HtmlToBlocksOptions): Chapt
       svg: new XMLSerializer().serializeToString(svg),
     };
     if (ctx.float) img.float = ctx.float;
+    const dark = styles?.darkPictureFor(svg);
+    if (dark) img.dark = dark;
     const id = svg.getAttribute('id');
     if (id) pendingAnchors.push(id);
     pushBlock(img);
